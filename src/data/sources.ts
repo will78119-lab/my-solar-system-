@@ -1,0 +1,59 @@
+export interface DataSource {
+  id: string;
+  url: string;
+  host: string;
+  titleKey: string;
+  descKey: string;
+}
+
+export const DATA_SOURCES: DataSource[] = [
+  {
+    id: 'textureCredit',
+    url: 'https://www.solarsystemscope.com/textures/',
+    host: 'solarsystemscope.com',
+    titleKey: 'sources.textureCredit.title',
+    descKey: 'sources.textureCredit.desc',
+  },
+  {
+    id: 'nssdc',
+    url: 'https://nssdc.gsfc.nasa.gov/planetary/factsheet/',
+    host: 'nssdc.gsfc.nasa.gov',
+    titleKey: 'sources.nssdc.title',
+    descKey: 'sources.nssdc.desc',
+  },
+  {
+    id: 'nasaScience',
+    url: 'https://science.nasa.gov/solar-system/planets/',
+    host: 'science.nasa.gov',
+    titleKey: 'sources.nasaScience.title',
+    descKey: 'sources.nasaScience.desc',
+  },
+  {
+    id: 'nasaSun',
+    url: 'https://science.nasa.gov/sun/facts/',
+    host: 'science.nasa.gov',
+    titleKey: 'sources.nasaSun.title',
+    descKey: 'sources.nasaSun.desc',
+  },
+  {
+    id: 'nasaMoons',
+    url: 'https://spaceplace.nasa.gov/how-many-moons',
+    host: 'spaceplace.nasa.gov',
+    titleKey: 'sources.nasaMoons.title',
+    descKey: 'sources.nasaMoons.desc',
+  },
+  {
+    id: 'jpl',
+    url: 'https://ssd.jpl.nasa.gov/sats/discovery.html',
+    host: 'ssd.jpl.nasa.gov',
+    titleKey: 'sources.jpl.title',
+    descKey: 'sources.jpl.desc',
+  },
+  {
+    id: 'esa',
+    url: 'https://www.esa.int/what-we-do/explore-discover-space/solar-system',
+    host: 'esa.int',
+    titleKey: 'sources.esa.title',
+    descKey: 'sources.esa.desc',
+  },
+];

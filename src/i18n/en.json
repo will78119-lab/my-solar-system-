@@ -1,0 +1,353 @@
+{
+  "brand": {
+    "title": "Solar System",
+    "subtitle": "Interactive 3D Explorer"
+  },
+  "topbar": {
+    "languageLabel": "Language",
+    "numeralsHint": "Switch numeral style. Current: {{style}}",
+    "numeralsLatin": "123",
+    "numeralsMyanmar": "၁၂၃",
+    "numeralsLatinName": "Arabic numerals (123)",
+    "numeralsMyanmarName": "Myanmar numerals (၁၂၃)",
+    "sources": "Data sources",
+    "sourcesShort": "Sources"
+  },
+  "controls": {
+    "groupLabel": "View controls",
+    "scaleLabel": "Scale",
+    "educational": "Educational",
+    "realistic": "Realistic",
+    "educationalDesc": "Educational view: planets are enlarged and outer orbits are pulled closer so every world is easy to see.",
+    "realisticDesc": "Realistic scale: planet sizes keep true proportions and orbit spacing follows real distance in AU, with a small offset so Mercury clears the Sun. The Sun is drawn smaller so it stays visible.",
+    "orbits": "Orbits",
+    "orbitsDesc": "Show or hide orbital paths",
+    "moons": "Moons",
+    "moonsDesc": "Show or hide major moons",
+    "compare": "Compare",
+    "compareDesc": "Compare all eight planets side by side",
+    "reset": "Reset to Solar System",
+    "resetDesc": "Return to the full solar system view"
+  },
+  "hero": {
+    "eyebrow": "A journey through our cosmic neighborhood",
+    "title": "Every planet is a world of its own",
+    "subtitle": "Travel through a 3D model of our solar system. Select any planet to fly in close and explore its real science data.",
+    "hint": "Click a planet, or pick one from the planet dock below",
+    "statsPlanets": "Planets",
+    "statsStar": "Star",
+    "statsMoons": "Confirmed moons",
+    "statsAgeValue": "4.6",
+    "statsAgeUnit": "billion years",
+    "moonsNote": "Moon counts from NASA, updated 2026",
+    "scaleNoteEducational": "Orbit spacing and planet sizes are adjusted for clarity. All facts in the inspector are real NASA data.",
+    "scaleNoteRealistic": "Planet sizes keep true proportions and orbit spacing follows real distance in AU, with an offset so Mercury clears the Sun. The Sun is drawn smaller so it remains visible.",
+    "cta": "Start with Earth"
+  },
+  "scene": {
+    "loading": "Building the cosmos…",
+    "loadingSub": "Painting planetary surfaces and plotting orbits",
+    "hintOrbit": "Drag to orbit",
+    "hintZoom": "Scroll to zoom",
+    "hintPan": "Right-drag to pan",
+    "hintClick": "Click a planet to fly there",
+    "travelling": "Travelling to {{name}}",
+    "warpLabel": "Space travel in progress",
+    "errorWebglTitle": "WebGL is not available",
+    "errorWebglBody": "This 3D solar system needs WebGL to draw the planets. Your browser or device has turned it off.",
+    "errorLoadTitle": "The 3D scene could not start",
+    "errorLoadBody": "The planet textures could not be prepared for this session.",
+    "errorHint": "Turn on hardware acceleration, or open this page in a current version of Chrome, Edge, Firefox or Safari, then reload.",
+    "retry": "Reload"
+  },
+  "dock": {
+    "label": "Planets",
+    "sun": "Sun"
+  },
+  "bodies": {
+    "sun": {
+      "name": "Sun",
+      "shortName": "Sun",
+      "type": "G2 V yellow dwarf star",
+      "tagline": "The star at the heart of our solar system",
+      "overview": "The Sun is a glowing ball of hot plasma that holds about 99.8% of the solar system's mass. Its gravity keeps the planets, moons and smaller bodies in orbit, and its light and heat make life on Earth possible. It is an average-sized star that has shone for about 4.6 billion years and is a little less than halfway through its life.",
+      "facts": [
+        "The photosphere — the visible surface — is about 5,500 °C, while the core reaches about 15 million °C.",
+        "It is about 109 times wider than Earth and holds more than 330,000 Earth masses.",
+        "The Sun rotates faster at its equator (about 25 days) than at its poles (about 36 days).",
+        "Hydrogen and helium make up almost all of its mass. Nuclear fusion in the core turns hydrogen into helium and releases energy."
+      ],
+      "ringStatus": "No planetary ring system",
+      "atmosphereNote": "Composition of the photosphere by mass. Other elements include neon, nitrogen, iron, magnesium and silicon."
+    },
+    "mercury": {
+      "name": "Mercury",
+      "shortName": "Mercury",
+      "type": "Terrestrial planet",
+      "tagline": "The smallest planet, nearest to the Sun",
+      "overview": "Mercury is the closest planet to the Sun and the smallest of the eight planets. Its surface is heavily cratered like our Moon, with a huge iron-rich core inside. With almost no atmosphere to hold heat, Mercury swings from scorching daytime heat to bitter nighttime cold. Water ice survives in permanently shadowed craters near its poles.",
+      "facts": [
+        "A year on Mercury lasts only 88 Earth days — the shortest orbit of any planet.",
+        "One solar day, from sunrise to sunrise, takes 176 Earth days.",
+        "It has almost no atmosphere, so heat escapes quickly after sunset.",
+        "Its iron-rich core takes up about 85% of the planet's radius."
+      ],
+      "ringStatus": "No ring system",
+      "atmosphereNote": "Mercury has no true atmosphere, only an extremely thin exosphere of atoms blasted from the surface and captured from the solar wind."
+    },
+    "venus": {
+      "name": "Venus",
+      "shortName": "Venus",
+      "type": "Terrestrial planet",
+      "tagline": "The hottest planet, wrapped in thick clouds",
+      "overview": "Venus is almost the same size as Earth, but a runaway greenhouse effect makes it the hottest planet in the solar system. A thick carbon dioxide atmosphere and clouds of sulfuric acid trap heat so well that the surface stays around 464 °C. Venus also spins backwards, and it turns so slowly that a day lasts longer than its year.",
+      "facts": [
+        "Surface pressure is about 92 times higher than at sea level on Earth.",
+        "Venus rotates backwards; one turn on its axis takes about 243 Earth days.",
+        "One solar day on Venus lasts about 117 Earth days — longer than its 225-day year.",
+        "Its cloud deck circles the planet in about four Earth days, far faster than the surface rotates."
+      ],
+      "ringStatus": "No ring system",
+      "atmosphereNote": "Near-surface composition by volume. The clouds are made mainly of sulfuric acid droplets, with water and sulfur dioxide traces."
+    },
+    "earth": {
+      "name": "Earth",
+      "shortName": "Earth",
+      "type": "Terrestrial planet",
+      "tagline": "Our home — the only known world with life",
+      "overview": "Earth is the only planet known to support life. Liquid water covers about 71% of its surface, and an atmosphere rich in nitrogen and oxygen shelters the biosphere. A magnetic field generated by the churning liquid iron core deflects harmful solar particles, while the Moon helps steady the planet's axial tilt and keeps its climate stable over long periods.",
+      "facts": [
+        "About 71% of Earth's surface is covered by water, mostly in global oceans.",
+        "A liquid iron outer core generates the magnetic field that shields the surface from solar particles.",
+        "An axial tilt of 23.4 degrees gives Earth its four seasons.",
+        "The Moon is unusually large for its planet and helps keep Earth's tilt stable."
+      ],
+      "ringStatus": "No ring system",
+      "atmosphereNote": "Dry air composition by volume. Water vapour is variable and usually makes up roughly 1% of the atmosphere near the surface."
+    },
+    "mars": {
+      "name": "Mars",
+      "shortName": "Mars",
+      "type": "Terrestrial planet",
+      "tagline": "The red planet, sculpted by wind, ice and ancient water",
+      "overview": "Mars looks red because iron oxide dust covers its surface. It is a cold desert world with a thin carbon dioxide atmosphere, polar ice caps and seasons much like Earth's. Mars is home to Olympus Mons, the tallest volcano on any planet, and Valles Marineris, a canyon system that would stretch across the United States. Dry river valleys and lake beds show that liquid water once flowed there.",
+      "facts": [
+        "Olympus Mons rises about 22 km, roughly 2.5 times the height of Mount Everest.",
+        "Valles Marineris runs for about 4,000 km and reaches up to 7 km deep.",
+        "Both polar caps contain water ice; they also grow a seasonal layer of frozen carbon dioxide.",
+        "Its two small moons, Phobos and Deimos, are probably captured asteroids."
+      ],
+      "ringStatus": "No ring system",
+      "atmosphereNote": "Composition by volume. Surface pressure is only about 0.6% of Earth's, and the atmosphere is about 95% carbon dioxide."
+    },
+    "jupiter": {
+      "name": "Jupiter",
+      "shortName": "Jupiter",
+      "type": "Gas giant",
+      "tagline": "The giant of the solar system, ruled by storms",
+      "overview": "Jupiter is the largest planet in the solar system — more than 11 times wider than Earth and more massive than all the other planets combined. It is made mostly of hydrogen and helium, with no solid surface. Fast rotation stretches its clouds into dark belts and pale zones, and the Great Red Spot is a storm wider than Earth that has been observed for hundreds of years.",
+      "facts": [
+        "Jupiter is 11 times wider than Earth and 318 times more massive.",
+        "Its day lasts under 10 hours — the shortest of all the planets.",
+        "Galileo discovered its four largest moons — Io, Europa, Ganymede and Callisto — in 1610.",
+        "Ganymede is the largest moon in the solar system, bigger than the planet Mercury.",
+        "The Great Red Spot is a giant storm wider than Earth that has lasted for centuries."
+      ],
+      "ringStatus": "Faint dusty ring system",
+      "atmosphereNote": "Composition by volume of the upper atmosphere. Trace gases include hydrogen deuteride, ethane and water; clouds form from ammonia, water ice and ammonium hydrosulfide."
+    },
+    "saturn": {
+      "name": "Saturn",
+      "shortName": "Saturn",
+      "type": "Gas giant",
+      "tagline": "The ringed jewel of the solar system",
+      "overview": "Saturn is the second-largest planet and the least dense — on average it would float in water. Its spectacular rings are made of billions of pieces of ice and rock, mostly no bigger than a house, and stretch hundreds of thousands of kilometres into space while staying only about ten metres thick in their main sections. Saturn also has a strange six-sided jet stream at its north pole and a remarkably diverse family of moons.",
+      "facts": [
+        "The main rings span about 282,000 km from the planet, yet are only around 10 m thick in places.",
+        "Saturn's average density is 0.687 g/cm³, less than water — the only planet that could float in a bathtub.",
+        "A six-sided jet stream, the hexagon, circles its north pole.",
+        "Titan has a thick nitrogen atmosphere and lakes of liquid methane and ethane on its surface.",
+        "Enceladus sprays jets of water ice and vapour from an ocean beneath its icy shell."
+      ],
+      "ringStatus": "Bright icy ring system (A–G rings)",
+      "atmosphereNote": "Composition by volume. Winds reach up to 500 m/s near the equator, and the upper clouds are mostly ammonia ice."
+    },
+    "uranus": {
+      "name": "Uranus",
+      "shortName": "Uranus",
+      "type": "Ice giant",
+      "tagline": "The tilted ice giant that rolls around the Sun",
+      "overview": "Uranus is an ice giant with a peculiar tilt of about 98 degrees, so it rolls around the Sun on its side. Methane in its atmosphere absorbs red light and gives the planet a soft blue-green colour. It has 13 faint, narrow rings and 29 known moons named after characters from Shakespeare and Alexander Pope. Its atmosphere is the coldest ever measured in the solar system, dipping to about −224 °C.",
+      "facts": [
+        "An axial tilt of 97.8 degrees makes Uranus appear to spin on its side.",
+        "Each polar region spends about 21 Earth years in continuous sunlight, then about 21 years in darkness.",
+        "It has 13 known narrow rings, mostly dark and faint.",
+        "Its moons are named after characters from Shakespeare's plays and Alexander Pope's poetry.",
+        "The lowest atmospheric temperature measured is about −224 °C, colder than Neptune."
+      ],
+      "ringStatus": "13 narrow, dark rings",
+      "atmosphereNote": "Composition by volume. Methane is the gas that absorbs red light and gives Uranus its blue-green colour."
+    },
+    "neptune": {
+      "name": "Neptune",
+      "shortName": "Neptune",
+      "type": "Ice giant",
+      "tagline": "The windiest world, farthest from the Sun",
+      "overview": "Neptune is the eighth and most distant planet, an ice giant with a deep blue colour from methane in its atmosphere. It is the windiest world in the solar system, with gusts that can exceed 2,000 km/h. It is also the densest of the giant planets. Its largest moon, Triton, orbits backwards and has nitrogen geysers on its icy surface.",
+      "facts": [
+        "Winds on Neptune can top 2,000 km/h, faster than on any other planet.",
+        "A year on Neptune lasts about 165 Earth years; it completed its first full orbit after discovery in 2011.",
+        "Methane in the atmosphere absorbs red light, giving Neptune its blue colour.",
+        "Triton orbits in the opposite direction to Neptune's spin and erupts nitrogen gas from geysers.",
+        "Neptune was found in 1846 by Johann Galle, using predictions made with mathematics from Uranus's orbit."
+      ],
+      "ringStatus": "Five main rings with dust arcs",
+      "atmosphereNote": "Composition by volume. Methane is the gas that absorbs red light and gives Neptune its blue colour."
+    }
+  },
+  "moons": {
+    "moon": "Moon",
+    "phobos": "Phobos",
+    "deimos": "Deimos",
+    "io": "Io",
+    "europa": "Europa",
+    "ganymede": "Ganymede",
+    "callisto": "Callisto",
+    "enceladus": "Enceladus",
+    "rhea": "Rhea",
+    "titan": "Titan",
+    "titania": "Titania",
+    "oberon": "Oberon",
+    "triton": "Triton"
+  },
+  "inspector": {
+    "planetEyebrow": "Planet profile",
+    "starEyebrow": "Star profile",
+    "close": "Close inspector",
+    "overview": "Overview",
+    "highlights": "What makes it special",
+    "scienceData": "Scientific data",
+    "atmosphere": "Atmosphere",
+    "composition": "Share",
+    "distanceFromSun": "Mean distance from the Sun",
+    "distanceFromEarth": "Mean distance from Earth",
+    "orbitalPeriod": "Orbital period",
+    "orbitalPeriodSun": "Orbit around the Milky Way",
+    "galacticYear": "about 230 million years",
+    "rotationPeriod": "Rotation period",
+    "rotationSun": "Rotation at the equator",
+    "diameter": "Diameter",
+    "radius": "Radius",
+    "mass": "Mass",
+    "gravity": "Surface gravity",
+    "temperature": "Temperature",
+    "temperatureOneBar": "Temperature at 1 bar",
+    "confirmedMoons": "Confirmed moons",
+    "ringSystem": "Ring system",
+    "axialTilt": "Axial tilt",
+    "earthMasses": "{{n}} × Earth's mass",
+    "earthGravity": "{{n}} × Earth's gravity",
+    "range": "{{min}} to {{max}}",
+    "meanValue": "mean {{value}}",
+    "retrograde": "Retrograde spin",
+    "tiltUnit": "degrees",
+    "days": "days",
+    "hours": "hours",
+    "years": "years",
+    "millionKm": "million km",
+    "billionKm": "billion km",
+    "millionMi": "million mi",
+    "billionMi": "billion mi",
+    "unitDistance": "Distance",
+    "unitTemperature": "Temperature",
+    "unitKm": "km",
+    "unitMi": "mi",
+    "unitC": "°C",
+    "unitK": "K",
+    "unitKmLong": "kilometres",
+    "unitMiLong": "miles",
+    "unitCLong": "degrees Celsius",
+    "unitKLong": "kelvin",
+    "moonLayerNote": "Selected major moons are shown in the scene; toggle “Moons” to hide or show them.",
+    "moonCountNote": "Confirmed moon counts follow NASA listings updated through August 2026.",
+    "moonNameLabel": "Shown in scene",
+    "noAtmosphere": "No atmosphere",
+    "traceOnly": "Detected species in the exosphere",
+    "otherElement": "Other",
+    "previous": "Previous",
+    "next": "Next",
+    "backToOverview": "Back to solar system",
+    "orbitPositionsNote": "Orbit positions are illustrative and are not an ephemeris."
+  },
+  "compare": {
+    "eyebrow": "Quick comparison",
+    "title": "Compare planets",
+    "subtitle": "Eight worlds, side by side. Sizes, gravity, temperature and moon counts use NASA data.",
+    "close": "Close comparison",
+    "planet": "Planet",
+    "distance": "Distance from Sun",
+    "orbitalPeriod": "Orbital period",
+    "rotationPeriod": "Rotation period",
+    "diameter": "Diameter",
+    "mass": "Mass",
+    "gravity": "Gravity",
+    "temperature": "Temperature",
+    "moons": "Confirmed moons",
+    "rings": "Rings",
+    "earthUnits": "× Earth",
+    "gravityUnits": "m/s²",
+    "days": "d",
+    "hours": "h",
+    "years": "yr",
+    "yes": "Yes",
+    "no": "No",
+    "retrograde": "Retrograde",
+    "note": "Moon counts: NASA, as of August 2026. Other values: NASA NSSDC Planetary Fact Sheet. Gas giant temperatures are means at the 1-bar level; dwarf planet Pluto is not included."
+  },
+  "sources": {
+    "eyebrow": "Transparency",
+    "title": "Data sources & notes",
+    "subtitle": "Every numerical value in this explorer is based on published NASA and ESA reference data. Nothing is invented or estimated as live telemetry.",
+    "close": "Close sources",
+    "dataSection": "Reference data",
+    "notesTitle": "About the 3D scene",
+    "notes": [
+      "Orbit positions move continuously for visualization only. They are not real-time ephemerides or a planetarium.",
+      "In Educational view, planet radii and orbital distances are compressed so every world stays visible. In Realistic view, planet radii keep true relative proportions and each orbit distance follows its real distance in AU, shifted outward by a constant so Mercury clears the Sun. The Sun, moons and ring thickness are adjusted for visibility.",
+      "Planet, Moon and ring textures use NASA-derived maps from Solar System Scope (CC BY 4.0), adapted at runtime to the selected quality tier. Colours and cloud patterns are approximate, and the Sun, stars and nebula are procedural.",
+      "Moon counts change as new moons are confirmed. Counts shown here follow NASA listings updated through August 2026: Jupiter 115, Saturn 293, Uranus 29, Neptune 16, Mars 2, Earth 1.",
+      "Values are rounded for display. For exact definitions and uncertainties, open the linked NASA fact sheets."
+    ],
+    "linksNote": "Links open in a new tab.",
+    "checked": "Data checked on 27 December 2026",
+    "visualNote": "NASA-derived textures (Solar System Scope, CC BY 4.0) · Real-time WebGL rendering",
+    "textureCredit": {
+      "title": "Solar System Scope — Textures (CC BY 4.0)",
+      "desc": "NASA-derived planet, Moon and ring texture maps, downscaled for each quality tier. Used under the Creative Commons Attribution 4.0 International licence."
+    },
+    "nssdc": {
+      "title": "NASA NSSDC — Planetary Fact Sheet (Metric)",
+      "desc": "Primary source for mass, radius, gravity, rotation, orbit, distance, temperature and atmosphere data for the Sun and eight planets."
+    },
+    "nasaScience": {
+      "title": "NASA Science — Planets",
+      "desc": "Planet overviews, discoveries and mission findings used for the written profiles."
+    },
+    "nasaSun": {
+      "title": "NASA Science — Sun Facts",
+      "desc": "Solar structure, surface and core temperatures, rotation and composition."
+    },
+    "nasaMoons": {
+      "title": "NASA Space Place — How Many Moons Does Each Planet Have?",
+      "desc": "Current confirmed moon counts, updated 31 July 2026."
+    },
+    "jpl": {
+      "title": "NASA JPL Solar System Dynamics — Planetary Satellite Discovery Circumstances",
+      "desc": "Official satellite discovery table maintained by the International Astronomical Union records."
+    },
+    "esa": {
+      "title": "ESA — Solar System",
+      "desc": "European Space Agency overview of the Solar System and its exploration, used as a cross-check."
+    }
+  }
+}

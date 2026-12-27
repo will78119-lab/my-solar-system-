@@ -1,0 +1,510 @@
+import { useMemo, useRef, useState } from 'react';
+import { useFrame } from '@react-three/fiber';
+import { Detailed, Html } from '@react-three/drei';
+import * as THREE from 'three';
+import {
+  getOrbitForMode,
+  getRadiusForMode,
+  type BodyData,
+  type MoonDef,
+  type ScaleMode,
+} from '../../data/solarSystem';
+import { useI18n } from '../../i18n';
+import { useSceneRegistry } from './registry';
+import {
+  FRESNEL_FRAGMENT,
+  FRESNEL_VERTEX,
+  NIGHT_FRAGMENT,
+  NIGHT_VERTEX,
+} from './shaders';
+import { getRingTexture, type PlanetTextureSet, type SceneTextureAssets } from './textures';
+import type { QualitySettings } from './quality';
+
+const DEG = Math.PI / 180;
+const ORBIT_SEGMENTS = 256;
+
+function solveKepler(meanAnomaly: number, eccentricity: number): number {
+  let eccentricAnomaly = meanAnomaly;
+  for (let i = 0; i < 4; i += 1) {
+    eccentricAnomaly -=
+      (eccentricAnomaly - eccentricity * Math.sin(eccentricAnomaly) - meanAnomaly) /
+      (1 - eccentricity * Math.cos(eccentricAnomaly));
+  }
+  return eccentricAnomaly;
+}
+
+function makeFresnelMaterial(
+  color: string,
+  intensity: number,
+  power: number,
+  side: THREE.Side,
+  lit: boolean,
+): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uColor: { value: new THREE.Color(color) },
+      uIntensity: { value: intensity },
+      uPower: { value: power },
+      uLit: { value: lit ? 1 : 0 },
+    },
+    vertexShader: FRESNEL_VERTEX,
+    fragmentShader: FRESNEL_FRAGMENT,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side,
+  });
+}
+
+function OrbitPath({
+  body,
+  radiusRef,
+  visible,
+  focused,
+}: {
+  body: BodyData;
+  radiusRef: React.MutableRefObject<number>;
+  visible: boolean;
+  focused: boolean;
+}) {
+  const groupRef = useRef<THREE.Group>(null);
+  const materialRef = useRef<THREE.LineBasicMaterial>(null);
+
+  const positions = useMemo(() => {
+    const e = body.eccentricity;
+    const b = Math.sqrt(1 - e * e);
+    const array = new Float32Array(ORBIT_SEGMENTS * 3);
+    for (let i = 0; i < ORBIT_SEGMENTS; i += 1) {
+      const E = (i / ORBIT_SEGMENTS) * Math.PI * 2;
+      array[i * 3] = Math.cos(E) - e;
+      array[i * 3 + 1] = 0;
+      array[i * 3 + 2] = -b * Math.sin(E);
+    }
+    return array;
+  }, [body.eccentricity]);
+
+  useFrame((_, delta) => {
+    if (groupRef.current) {
+      const r = radiusRef.current;
+      groupRef.current.scale.set(r, 1, r);
+    }
+    if (materialRef.current) {
+      const target = focused ? 0.62 : 0.26;
+      materialRef.current.opacity = THREE.MathUtils.damp(
+        materialRef.current.opacity,
+        target,
+        5,
+        delta,
+      );
+    }
+  });
+
+  return (
+    <group ref={groupRef} visible={visible}>
+      <lineLoop frustumCulled={false} renderOrder={-1}>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[positions, 3]} />
+        </bufferGeometry>
+        <lineBasicMaterial
+          ref={materialRef}
+          color={body.accent}
+          transparent
+          opacity={0.26}
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+          toneMapped={false}
+        />
+      </lineLoop>
+    </group>
+  );
+}
+
+function PlanetRings({
+  body,
+  radiusRef,
+  assets,
+}: {
+  body: BodyData;
+  radiusRef: React.MutableRefObject<number>;
+  assets: SceneTextureAssets;
+}) {
+  const meshRef = useRef<THREE.Mesh>(null);
+  const ring = body.ringDef;
+
+  const geometry = useMemo(() => {
+    if (!ring) return null;
+    const geo = new THREE.RingGeometry(ring.inner, ring.outer, 192, 1);
+    const position = geo.attributes.position;
+    const uv = geo.attributes.uv;
+    for (let i = 0; i < position.count; i += 1) {
+      const x = position.getX(i);
+      const y = position.getY(i);
+      const radius = Math.sqrt(x * x + y * y);
+      uv.setXY(i, (radius - ring.inner) / (ring.outer - ring.inner), i % 2);
+    }
+    uv.needsUpdate = true;
+    geo.rotateX(-Math.PI / 2);
+    return geo;
+  }, [ring]);
+
+  const map = useMemo(() => {
+    if (!ring) return null;
+    return ring.kind === 'saturn' ? assets.saturnRingMap : getRingTexture(ring.kind);
+  }, [assets.saturnRingMap, ring]);
+
+  useFrame(() => {
+    if (meshRef.current && radiusRef.current) {
+      meshRef.current.scale.setScalar(radiusRef.current);
+    }
+  });
+
+  if (!ring || !geometry || !map) return null;
+
+  return (
+    <mesh
+      ref={meshRef}
+      geometry={geometry}
+      receiveShadow
+      renderOrder={2}
+      frustumCulled={false}
+    >
+      <meshStandardMaterial
+        map={map}
+        color={ring.kind === 'saturn' ? '#fff8ea' : ring.color}
+        transparent
+        opacity={ring.opacity}
+        alphaTest={ring.kind === 'saturn' ? 0.015 : 0.008}
+        side={THREE.DoubleSide}
+        roughness={0.92}
+        metalness={0}
+        depthWrite={false}
+      />
+    </mesh>
+  );
+}
+
+function Moon({
+  moon,
+  radiusRef,
+  assets,
+}: {
+  moon: MoonDef;
+  radiusRef: React.MutableRefObject<number>;
+  assets: SceneTextureAssets;
+}) {
+  const orbitRef = useRef<THREE.Group>(null);
+  const meshRef = useRef<THREE.Mesh>(null);
+
+  useFrame((state, delta) => {
+    const r = radiusRef.current;
+    const direction = moon.retrograde ? -1 : 1;
+    const speed = (0.3 / Math.pow(Math.max(0.25, moon.periodDays), 0.4)) * direction;
+    const angle = moon.phaseDeg * DEG + state.clock.elapsedTime * speed;
+    const distance = r * moon.orbitFactor;
+    if (orbitRef.current) {
+      orbitRef.current.position.set(Math.cos(angle) * distance, 0, -Math.sin(angle) * distance);
+    }
+    if (meshRef.current) {
+      meshRef.current.scale.setScalar(Math.max(r * moon.sizeFactor, 0.004));
+      meshRef.current.rotation.y += delta * 0.22 * direction;
+    }
+  });
+
+  return (
+    <group rotation={[moon.inclinationDeg * DEG, 0, 0]}>
+      <group ref={orbitRef}>
+        <mesh ref={meshRef} castShadow receiveShadow>
+          <sphereGeometry args={[1, 24, 16]} />
+          <meshStandardMaterial
+            map={assets.moonMap}
+            bumpMap={assets.moonBump}
+            bumpScale={0.012}
+            color={moon.color}
+            roughness={0.96}
+            metalness={0}
+          />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+interface PlanetProps {
+  body: BodyData;
+  scaleMode: ScaleMode;
+  showOrbits: boolean;
+  showMoons: boolean;
+  focused: boolean;
+  assets: SceneTextureAssets;
+  quality: QualitySettings;
+  onSelect: (id: BodyData['id']) => void;
+}
+
+export function Planet({
+  body,
+  scaleMode,
+  showOrbits,
+  showMoons,
+  focused,
+  assets,
+  quality,
+  onSelect,
+}: PlanetProps) {
+  const { t } = useI18n();
+  const registry = useSceneRegistry();
+  const textures = body.id === 'sun' ? undefined : assets.planets[body.id];
+  const [hovered, setHovered] = useState(false);
+
+  const targetRadius = getRadiusForMode(body.id, scaleMode);
+  const targetOrbit = getOrbitForMode(body.id, scaleMode);
+
+  const bodyRootRef = useRef<THREE.Group>(null);
+  const tiltRef = useRef<THREE.Group>(null);
+  const spinRef = useRef<THREE.Group>(null);
+  const cloudRef = useRef<THREE.Mesh>(null);
+  const nightRef = useRef<THREE.Mesh>(null);
+  const atmosphereRef = useRef<THREE.Group>(null);
+  const hitRef = useRef<THREE.Mesh>(null);
+
+  const currentRadius = useRef(targetRadius);
+  const currentOrbit = useRef(targetOrbit);
+  const targetRadiusRef = useRef(targetRadius);
+  const targetOrbitRef = useRef(targetOrbit);
+  targetRadiusRef.current = targetRadius;
+  targetOrbitRef.current = targetOrbit;
+
+  const flattening = body.polarRadiusKm / body.radiusKm;
+  const spinSpeed = useMemo(() => {
+    const direction = Math.sign(body.rotationHours) || 1;
+    return (direction * 0.42) / Math.pow(Math.max(Math.abs(body.rotationHours), 6), 0.4);
+  }, [body.rotationHours]);
+
+  const geometries = useMemo(() => {
+    const make = (segments: number) =>
+      new THREE.SphereGeometry(1, segments, Math.max(8, Math.round(segments * 0.62)));
+    return {
+      high: make(quality.sphereDetail.high),
+      medium: make(quality.sphereDetail.medium),
+      low: make(quality.sphereDetail.low),
+    };
+  }, [quality.sphereDetail]);
+
+  const surfaceMaterial = useMemo(() => {
+    if (!textures) return null;
+    const isEarth = body.id === 'earth';
+    const isGas = body.id === 'jupiter' || body.id === 'saturn' || body.id === 'uranus' || body.id === 'neptune';
+    return new THREE.MeshStandardMaterial({
+      map: textures.map,
+      bumpMap: textures.bumpMap,
+      bumpScale: isEarth ? 0.028 : isGas ? 0.006 : 0.03,
+      roughnessMap: textures.roughnessMap ?? null,
+      roughness: isEarth ? 1 : isGas ? 0.96 : 0.93,
+      metalness: 0,
+    });
+  }, [body.id, textures]);
+
+  const cloudMaterial = useMemo(() => {
+    if (!textures?.cloudMap) return null;
+    return new THREE.MeshStandardMaterial({
+      map: textures.cloudMap,
+      transparent: true,
+      opacity: 0.92,
+      depthWrite: false,
+      alphaTest: 0.008,
+      roughness: 1,
+      metalness: 0,
+    });
+  }, [textures?.cloudMap]);
+
+  const nightMaterial = useMemo(() => {
+    if (!textures?.nightMap) return null;
+    return new THREE.ShaderMaterial({
+      uniforms: { uMap: { value: textures.nightMap } },
+      vertexShader: NIGHT_VERTEX,
+      fragmentShader: NIGHT_FRAGMENT,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+  }, [textures?.nightMap]);
+
+  const atmosphereMaterials = useMemo(() => {
+    if (!body.atmosphereColor) return null;
+    const strength = body.atmosphereStrength ?? 0.6;
+    return {
+      inner: makeFresnelMaterial(body.atmosphereColor, strength * 0.62, 2.7, THREE.FrontSide, true),
+      outer: makeFresnelMaterial(body.atmosphereColor, strength * 0.36, 3.1, THREE.BackSide, true),
+    };
+  }, [body.atmosphereColor, body.atmosphereStrength]);
+
+  useFrame((state, delta) => {
+    if (!bodyRootRef.current || !spinRef.current) return;
+    const clock = state.clock.elapsedTime;
+
+    currentOrbit.current = THREE.MathUtils.damp(
+      currentOrbit.current,
+      targetOrbitRef.current,
+      2.7,
+      delta,
+    );
+    currentRadius.current = THREE.MathUtils.damp(
+      currentRadius.current,
+      targetRadiusRef.current,
+      3.1,
+      delta,
+    );
+    const r = currentRadius.current;
+    const a = currentOrbit.current;
+
+    const eccentricity = body.eccentricity;
+    const meanAnomaly = body.visual.startMeanAnomaly + clock * body.visual.meanMotion;
+    const eccentricAnomaly = solveKepler(meanAnomaly, eccentricity);
+    const x = a * (Math.cos(eccentricAnomaly) - eccentricity);
+    const z = -a * Math.sqrt(1 - eccentricity * eccentricity) * Math.sin(eccentricAnomaly);
+    bodyRootRef.current.position.set(x, 0, z);
+
+    spinRef.current.scale.set(r, r * flattening, r);
+    spinRef.current.rotation.y += spinSpeed * delta;
+
+    if (cloudRef.current) {
+      cloudRef.current.scale.set(r * 1.012, r * flattening * 1.012, r * 1.012);
+      cloudRef.current.rotation.y += spinSpeed * 1.16 * delta;
+    }
+    if (nightRef.current) {
+      nightRef.current.scale.setScalar(r * 1.0025);
+    }
+    if (atmosphereRef.current) {
+      atmosphereRef.current.scale.setScalar(r);
+    }
+    if (hitRef.current) {
+      hitRef.current.scale.setScalar(Math.max(r * 1.12, 0.24));
+    }
+
+    let entry = registry.current[body.id];
+    if (!entry) {
+      entry = { position: new THREE.Vector3(), radius: r };
+      registry.current[body.id] = entry;
+    }
+    bodyRootRef.current.getWorldPosition(entry.position);
+    entry.radius = r;
+  });
+
+  if (!textures || !surfaceMaterial) return null;
+
+  const labelY = getRadiusForMode(body.id, scaleMode) * 1.4 + (scaleMode === 'realistic' ? 0.04 : 0.16);
+  const ring = body.ringDef;
+
+  return (
+    <group rotation={[body.inclinationDeg * DEG, 0, 0]}>
+      <OrbitPath body={body} radiusRef={currentOrbit} visible={showOrbits} focused={focused} />
+
+      <group ref={bodyRootRef}>
+        <group ref={tiltRef} rotation={[0, 0, body.renderTiltDeg * DEG]}>
+          {/* Rotating surface with distance-based LOD */}
+          <group ref={spinRef}>
+            <Detailed distances={[0, 36, 92]}>
+              <mesh
+                geometry={geometries.high}
+                material={surfaceMaterial}
+                castShadow
+                receiveShadow
+              />
+              <mesh
+                geometry={geometries.medium}
+                material={surfaceMaterial}
+                castShadow
+                receiveShadow
+              />
+              <mesh
+                geometry={geometries.low}
+                material={surfaceMaterial}
+                castShadow
+                receiveShadow
+              />
+            </Detailed>
+          </group>
+
+          {cloudMaterial && (
+            <mesh
+              ref={cloudRef}
+              material={cloudMaterial}
+              renderOrder={1}
+              receiveShadow
+              frustumCulled={false}
+            >
+              <sphereGeometry args={[1, 64, 40]} />
+            </mesh>
+          )}
+
+          {nightMaterial && textures?.nightMap && (
+            <mesh ref={nightRef} material={nightMaterial} renderOrder={1} frustumCulled={false}>
+              <sphereGeometry args={[1, 64, 40]} />
+            </mesh>
+          )}
+
+          {atmosphereMaterials && (
+            <group ref={atmosphereRef}>
+              <mesh
+                material={atmosphereMaterials.inner}
+                scale={1.028}
+                renderOrder={1}
+                frustumCulled={false}
+              >
+                <sphereGeometry args={[1, 48, 32]} />
+              </mesh>
+              <mesh
+                material={atmosphereMaterials.outer}
+                scale={1.15}
+                renderOrder={1}
+                frustumCulled={false}
+              >
+                <sphereGeometry args={[1, 48, 32]} />
+              </mesh>
+            </group>
+          )}
+
+          {ring && <PlanetRings body={body} radiusRef={currentRadius} assets={assets} />}
+
+          {showMoons &&
+            body.moons.map((moon) => (
+              <Moon key={moon.id} moon={moon} radiusRef={currentRadius} assets={assets} />
+            ))}
+        </group>
+
+        {/* Generous invisible hit target for small planets in Realistic view */}
+        <mesh
+          ref={hitRef}
+          onPointerOver={(event) => {
+            event.stopPropagation();
+            setHovered(true);
+            document.body.style.cursor = 'pointer';
+          }}
+          onPointerOut={() => {
+            setHovered(false);
+            document.body.style.cursor = 'auto';
+          }}
+          onClick={(event) => {
+            event.stopPropagation();
+            setHovered(false);
+            document.body.style.cursor = 'auto';
+            onSelect(body.id);
+          }}
+        >
+          <sphereGeometry args={[1, 16, 12]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+        </mesh>
+
+        {hovered && (
+          <Html position={[0, labelY, 0]} center zIndexRange={[30, 0]} style={{ pointerEvents: 'none' }}>
+            <div className="planet-tag">
+              <span className="planet-tag-dot" style={{ background: body.accent }} />
+              <span className="planet-tag-name">{t(`bodies.${body.id}.shortName`)}</span>
+            </div>
+          </Html>
+        )}
+      </group>
+    </group>
+  );
+}
+
+export type { PlanetTextureSet };
