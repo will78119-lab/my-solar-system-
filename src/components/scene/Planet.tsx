@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Detailed, Html } from '@react-three/drei';
 import * as THREE from 'three';
@@ -7,8 +7,16 @@ import {
   getRadiusForMode,
   type BodyData,
   type MoonDef,
+  type PlanetId,
   type ScaleMode,
 } from '../../data/solarSystem';
+import {
+  meanAnomalyAt,
+  moonAngleAt,
+  perihelionRad,
+  spinAngleAt,
+  type SimClock,
+} from '../../sim/simulation';
 import { useI18n } from '../../i18n';
 import { useSceneRegistry } from './registry';
 import {
@@ -100,7 +108,7 @@ function OrbitPath({
   });
 
   return (
-    <group ref={groupRef} visible={visible}>
+    <group ref={groupRef} visible={visible} rotation={[0, perihelionRad(body.id as PlanetId), 0]}>
       <lineLoop frustumCulled={false} renderOrder={-1}>
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[positions, 3]} />
@@ -187,26 +195,32 @@ function Moon({
   moon,
   radiusRef,
   assets,
+  clockRef,
 }: {
   moon: MoonDef;
   radiusRef: React.MutableRefObject<number>;
   assets: SceneTextureAssets;
+  clockRef: MutableRefObject<SimClock>;
 }) {
   const orbitRef = useRef<THREE.Group>(null);
   const meshRef = useRef<THREE.Mesh>(null);
 
-  useFrame((state, delta) => {
+  useFrame(() => {
     const r = radiusRef.current;
-    const direction = moon.retrograde ? -1 : 1;
-    const speed = (0.3 / Math.pow(Math.max(0.25, moon.periodDays), 0.4)) * direction;
-    const angle = moon.phaseDeg * DEG + state.clock.elapsedTime * speed;
+    const angle = moonAngleAt(
+      moon.phaseDeg,
+      moon.periodDays,
+      Boolean(moon.retrograde),
+      clockRef.current.ms,
+    );
     const distance = r * moon.orbitFactor;
     if (orbitRef.current) {
       orbitRef.current.position.set(Math.cos(angle) * distance, 0, -Math.sin(angle) * distance);
     }
     if (meshRef.current) {
       meshRef.current.scale.setScalar(Math.max(r * moon.sizeFactor, 0.004));
-      meshRef.current.rotation.y += delta * 0.22 * direction;
+      // Tidally locked look: the same face keeps pointing at the planet.
+      meshRef.current.rotation.y = -angle;
     }
   });
 
@@ -234,6 +248,8 @@ interface PlanetProps {
   scaleMode: ScaleMode;
   showOrbits: boolean;
   showMoons: boolean;
+  showLabel: boolean;
+  clockRef: MutableRefObject<SimClock>;
   focused: boolean;
   assets: SceneTextureAssets;
   quality: QualitySettings;
@@ -245,6 +261,8 @@ export function Planet({
   scaleMode,
   showOrbits,
   showMoons,
+  showLabel,
+  clockRef,
   focused,
   assets,
   quality,
@@ -274,10 +292,6 @@ export function Planet({
   targetOrbitRef.current = targetOrbit;
 
   const flattening = body.polarRadiusKm / body.radiusKm;
-  const spinSpeed = useMemo(() => {
-    const direction = Math.sign(body.rotationHours) || 1;
-    return (direction * 0.42) / Math.pow(Math.max(Math.abs(body.rotationHours), 6), 0.4);
-  }, [body.rotationHours]);
 
   const geometries = useMemo(() => {
     const make = (segments: number) =>
@@ -337,9 +351,9 @@ export function Planet({
     };
   }, [body.atmosphereColor, body.atmosphereStrength]);
 
-  useFrame((state, delta) => {
+  useFrame((_, delta) => {
     if (!bodyRootRef.current || !spinRef.current) return;
-    const clock = state.clock.elapsedTime;
+    const simMs = clockRef.current.ms;
 
     currentOrbit.current = THREE.MathUtils.damp(
       currentOrbit.current,
@@ -357,18 +371,27 @@ export function Planet({
     const a = currentOrbit.current;
 
     const eccentricity = body.eccentricity;
-    const meanAnomaly = body.visual.startMeanAnomaly + clock * body.visual.meanMotion;
+    const periodDays = body.orbitalPeriodDays ?? 365.256;
+    const meanAnomaly = meanAnomalyAt(body.id as PlanetId, periodDays, simMs);
     const eccentricAnomaly = solveKepler(meanAnomaly, eccentricity);
-    const x = a * (Math.cos(eccentricAnomaly) - eccentricity);
-    const z = -a * Math.sqrt(1 - eccentricity * eccentricity) * Math.sin(eccentricAnomaly);
-    bodyRootRef.current.position.set(x, 0, z);
+    const trueAnomaly = Math.atan2(
+      Math.sqrt(1 - eccentricity * eccentricity) * Math.sin(eccentricAnomaly),
+      Math.cos(eccentricAnomaly) - eccentricity,
+    );
+    const longitude = perihelionRad(body.id as PlanetId) + trueAnomaly;
+    const distance = a * (1 - eccentricity * Math.cos(eccentricAnomaly));
+    bodyRootRef.current.position.set(
+      distance * Math.cos(longitude),
+      0,
+      -distance * Math.sin(longitude),
+    );
 
     spinRef.current.scale.set(r, r * flattening, r);
-    spinRef.current.rotation.y += spinSpeed * delta;
+    spinRef.current.rotation.y = spinAngleAt(body.rotationHours, simMs);
 
     if (cloudRef.current) {
       cloudRef.current.scale.set(r * 1.012, r * flattening * 1.012, r * 1.012);
-      cloudRef.current.rotation.y += spinSpeed * 1.16 * delta;
+      cloudRef.current.rotation.y = spinAngleAt(body.rotationHours / 1.16, simMs);
     }
     if (nightRef.current) {
       nightRef.current.scale.setScalar(r * 1.0025);
@@ -467,7 +490,13 @@ export function Planet({
 
           {showMoons &&
             body.moons.map((moon) => (
-              <Moon key={moon.id} moon={moon} radiusRef={currentRadius} assets={assets} />
+              <Moon
+                key={moon.id}
+                moon={moon}
+                radiusRef={currentRadius}
+                assets={assets}
+                clockRef={clockRef}
+              />
             ))}
         </group>
 
@@ -494,7 +523,7 @@ export function Planet({
           <meshBasicMaterial transparent opacity={0} depthWrite={false} />
         </mesh>
 
-        {hovered && (
+        {(showLabel || hovered) && (
           <Html position={[0, labelY, 0]} center zIndexRange={[30, 0]} style={{ pointerEvents: 'none' }}>
             <div className="planet-tag">
               <span className="planet-tag-dot" style={{ background: body.accent }} />

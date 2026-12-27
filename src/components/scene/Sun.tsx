@@ -1,9 +1,10 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { SUN_RADIUS, type ScaleMode } from '../../data/solarSystem';
 import { useI18n } from '../../i18n';
+import { spinAngleAt, type SimClock } from '../../sim/simulation';
 import { useSceneRegistry } from './registry';
 import { FRESNEL_FRAGMENT, FRESNEL_VERTEX, SUN_FRAGMENT, SUN_VERTEX } from './shaders';
 import { getGlowTexture } from './textures';
@@ -12,10 +13,12 @@ import type { QualitySettings } from './quality';
 interface SunProps {
   scaleMode: ScaleMode;
   quality: QualitySettings;
+  showLabel: boolean;
+  clockRef: MutableRefObject<SimClock>;
   onSelect: (id: 'sun') => void;
 }
 
-export function Sun({ scaleMode, quality, onSelect }: SunProps) {
+export function Sun({ scaleMode, quality, showLabel, clockRef, onSelect }: SunProps) {
   const { t } = useI18n();
   const registry = useSceneRegistry();
   const [hovered, setHovered] = useState(false);
@@ -88,8 +91,13 @@ export function Sun({ scaleMode, quality, onSelect }: SunProps) {
     );
     const r = currentRadius.current;
     groupRef.current.scale.setScalar(r);
-    surfaceMaterial.uniforms.uTime.value += delta;
-    if (surfaceRef.current) surfaceRef.current.rotation.y += delta * 0.035;
+    if (clockRef.current.playing) {
+      surfaceMaterial.uniforms.uTime.value += delta;
+    }
+    if (surfaceRef.current) {
+      // Equatorial rotation period is about 25.4 days.
+      surfaceRef.current.rotation.y = spinAngleAt(25.4 * 24, clockRef.current.ms);
+    }
 
     registry.current.sun = {
       position: registry.current.sun?.position ?? new THREE.Vector3(),
@@ -152,7 +160,7 @@ export function Sun({ scaleMode, quality, onSelect }: SunProps) {
         />
       </sprite>
 
-      {hovered && (
+      {(showLabel || hovered) && (
         <Html position={[0, 1.65, 0]} center zIndexRange={[30, 0]} style={{ pointerEvents: 'none' }}>
           <div className="planet-tag">
             <span className="planet-tag-dot" style={{ background: '#ffb347' }} />

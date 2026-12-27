@@ -1,6 +1,8 @@
 import { useId } from 'react';
 import { ArrowLeftRight, Database } from 'lucide-react';
+import type { BodyId } from '../../data/solarSystem';
 import { useI18n } from '../../i18n';
+import { SearchBox } from './SearchBox';
 
 export function BrandMark({ className = 'h-9 w-9' }: { className?: string }) {
   const rawId = useId();
@@ -50,9 +52,10 @@ export function BrandMark({ className = 'h-9 w-9' }: { className?: string }) {
 interface TopBarProps {
   onOpenSources: () => void;
   onHome: () => void;
+  onSelectBody: (id: BodyId) => void;
 }
 
-export function TopBar({ onOpenSources, onHome }: TopBarProps) {
+export function TopBar({ onOpenSources, onHome, onSelectBody }: TopBarProps) {
   const { lang, setLang, numeralStyle, toggleNumeralStyle, t } = useI18n();
 
   const numeralName =
@@ -90,6 +93,8 @@ export function TopBar({ onOpenSources, onHome }: TopBarProps) {
         </button>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <SearchBox onSelect={onSelectBody} />
+
           <div
             className="inline-flex items-center rounded-full border border-white/10 bg-white/[0.045] p-0.5"
             role="group"

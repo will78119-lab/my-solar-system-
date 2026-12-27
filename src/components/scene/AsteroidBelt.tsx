@@ -1,13 +1,15 @@
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef, type MutableRefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { ScaleMode } from '../../data/solarSystem';
+import { daysSinceJ2000, type SimClock } from '../../sim/simulation';
 import type { QualitySettings } from './quality';
 
 const ORBIT_EDU = 23.5;
 // Matches the Realistic orbit formula: offset 2.5 + 2.5 AU × 2.62.
 const ORBIT_REALISTIC = 2.5 + 2.5 * 2.62;
-const BELT_SPEED = 0.03;
+/** Typical belt asteroid orbital period, in days (~4.6 years). */
+const BELT_PERIOD_DAYS = 1680;
 
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
@@ -24,9 +26,11 @@ const ROCK_TINTS = ['#9e9183', '#80756c', '#b3a28f', '#6d645e', '#a8998d', '#8d7
 export function AsteroidBelt({
   scaleMode,
   quality,
+  clockRef,
 }: {
   scaleMode: ScaleMode;
   quality: QualitySettings;
+  clockRef: MutableRefObject<SimClock>;
 }) {
   const groupRef = useRef<THREE.Group>(null);
   const meshRef = useRef<THREE.InstancedMesh>(null);
@@ -87,7 +91,7 @@ export function AsteroidBelt({
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }, [rocks]);
 
-  useFrame((state, delta) => {
+  useFrame((_, delta) => {
     currentOrbit.current = THREE.MathUtils.damp(
       currentOrbit.current,
       targetOrbitRef.current,
@@ -96,7 +100,8 @@ export function AsteroidBelt({
     );
     if (groupRef.current) {
       groupRef.current.scale.setScalar(currentOrbit.current);
-      groupRef.current.rotation.y = -state.clock.elapsedTime * BELT_SPEED;
+      groupRef.current.rotation.y =
+        (-2 * Math.PI * daysSinceJ2000(clockRef.current.ms)) / BELT_PERIOD_DAYS;
     }
   });
 

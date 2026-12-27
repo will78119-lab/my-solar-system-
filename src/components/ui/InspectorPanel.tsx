@@ -115,7 +115,7 @@ export function InspectorPanel({
   return (
     <aside
       aria-label={t(`bodies.${body.id}.name`)}
-      className="inspector-panel animate-fade-up fixed bottom-[86px] left-2 right-2 z-40 flex max-h-[62dvh] flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#060a19]/95 shadow-glass backdrop-blur-2xl lg:bottom-[102px] lg:left-auto lg:right-5 lg:top-[158px] lg:max-h-none lg:w-[404px]"
+      className="inspector-panel animate-fade-up fixed bottom-[86px] left-2 right-2 z-40 flex max-h-[62dvh] flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#060a19]/95 shadow-glass backdrop-blur-2xl lg:bottom-[102px] lg:left-auto lg:right-5 lg:top-[224px] lg:max-h-none lg:w-[404px]"
     >
       {/* Header */}
       <div

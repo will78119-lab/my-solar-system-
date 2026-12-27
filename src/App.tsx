@@ -15,8 +15,37 @@ import { SourcesModal } from './components/ui/SourcesModal';
 import { TopBar } from './components/ui/TopBar';
 import { WarpOverlay, type WarpState } from './components/ui/WarpOverlay';
 import type { DistanceUnit, TempUnit } from './components/ui/format';
-import type { BodyId, ScaleMode } from './data/solarSystem';
+import { BODIES, type BodyId, type ScaleMode } from './data/solarSystem';
+import {
+  DEFAULT_SPEED,
+  dateInputToMs,
+  msToDateInput,
+  speedDaysPerSec,
+  type SimClock,
+  type SpeedId,
+} from './sim/simulation';
 import { useI18n } from './i18n';
+
+interface InitialView {
+  planetId: BodyId | null;
+  dateMs: number | null;
+}
+
+/** Read ?planet=<id>&date=YYYY-MM-DD deep-link parameters, if present. */
+function readInitialView(): InitialView {
+  if (typeof window === 'undefined') return { planetId: null, dateMs: null };
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const planet = params.get('planet');
+    const planetId =
+      planet && planet in BODIES ? (planet as BodyId) : null;
+    const date = params.get('date');
+    const dateMs = date ? dateInputToMs(date) : null;
+    return { planetId, dateMs };
+  } catch {
+    return { planetId: null, dateMs: null };
+  }
+}
 
 function hasWebGLSupport(): boolean {
   if (typeof document === 'undefined') return true;
@@ -44,6 +73,17 @@ export default function App() {
   const [scaleMode, setScaleMode] = useState<ScaleMode>('educational');
   const [showOrbits, setShowOrbits] = useState(true);
   const [showMoons, setShowMoons] = useState(true);
+  const [showLabels, setShowLabels] = useState(true);
+  const [shareCopied, setShareCopied] = useState(false);
+
+  const [initialView] = useState(readInitialView);
+  const clockRef = useRef<SimClock>({
+    ms: initialView.dateMs ?? Date.now(),
+    speedDaysPerSec: speedDaysPerSec(DEFAULT_SPEED),
+    playing: true,
+  });
+  const [playing, setPlaying] = useState(true);
+  const [speedId, setSpeedId] = useState<SpeedId>(DEFAULT_SPEED);
   const [compareOpen, setCompareOpen] = useState(false);
   const [sourcesOpen, setSourcesOpen] = useState(false);
 
@@ -90,16 +130,105 @@ export default function App() {
 
   const handleSceneReady = useCallback(() => setSceneReady(true), []);
 
-  const handleSelect = useCallback((id: BodyId) => {
-    setCompareOpen(false);
-    setSourcesOpen(false);
-    setCommand((prev) => ({ focusId: id, nonce: prev.nonce + 1 }));
-    setInspectorOpen(true);
+  const updateUrl = useCallback((planetId: BodyId | null) => {
+    try {
+      const url = new URL(window.location.href);
+      if (planetId) {
+        url.searchParams.set('planet', planetId);
+      } else {
+        url.searchParams.delete('planet');
+      }
+      url.searchParams.set('date', msToDateInput(clockRef.current.ms));
+      window.history.replaceState(null, '', url.toString());
+    } catch {
+      /* URL update is best-effort */
+    }
   }, []);
+
+  const handleSelect = useCallback(
+    (id: BodyId) => {
+      setCompareOpen(false);
+      setSourcesOpen(false);
+      setCommand((prev) => ({ focusId: id, nonce: prev.nonce + 1 }));
+      setInspectorOpen(true);
+      updateUrl(id);
+    },
+    [updateUrl],
+  );
 
   const handleReset = useCallback(() => {
     setCommand((prev) => ({ focusId: null, nonce: prev.nonce + 1 }));
     setInspectorOpen(false);
+    updateUrl(null);
+  }, [updateUrl]);
+
+  // Open the deep-linked body once the scene is ready.
+  const initialPlanetOpenedRef = useRef(false);
+  useEffect(() => {
+    if (!loaded || initialPlanetOpenedRef.current) return;
+    initialPlanetOpenedRef.current = true;
+    if (initialView.planetId) handleSelect(initialView.planetId);
+  }, [loaded, initialView.planetId, handleSelect]);
+
+  const handleTogglePlay = useCallback(() => {
+    setPlaying((prev) => {
+      clockRef.current.playing = !prev;
+      return !prev;
+    });
+  }, []);
+
+  const handleSpeedChange = useCallback((id: SpeedId) => {
+    setSpeedId(id);
+    clockRef.current.speedDaysPerSec = speedDaysPerSec(id);
+  }, []);
+
+  const handleJumpToDate = useCallback((ms: number) => {
+    clockRef.current.ms = ms;
+  }, []);
+
+  const handleToday = useCallback(() => {
+    clockRef.current.ms = Date.now();
+  }, []);
+
+  const handleShare = useCallback(async () => {
+    const url = new URL(window.location.href);
+    if (command.focusId) {
+      url.searchParams.set('planet', command.focusId);
+    } else {
+      url.searchParams.delete('planet');
+    }
+    url.searchParams.set('date', msToDateInput(clockRef.current.ms));
+    const link = url.toString();
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: document.title, url: link });
+        return;
+      }
+      throw new Error('Web Share unavailable');
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+      try {
+        await navigator.clipboard.writeText(link);
+        setShareCopied(true);
+        window.setTimeout(() => setShareCopied(false), 2200);
+      } catch {
+        /* Clipboard can be blocked; the address bar already holds the link. */
+        updateUrl(command.focusId);
+      }
+    }
+  }, [command.focusId, updateUrl]);
+
+  const handleScreenshot = useCallback(() => {
+    const canvas = document.querySelector('canvas');
+    if (!canvas) return;
+    try {
+      const link = document.createElement('a');
+      link.download = `solar-system-${msToDateInput(clockRef.current.ms)}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    } catch {
+      /* Canvas readback can be blocked in rare cases. */
+    }
   }, []);
 
   const handleCloseInspector = useCallback(() => setInspectorOpen(false), []);
@@ -154,6 +283,8 @@ export default function App() {
             scaleMode={scaleMode}
             showOrbits={showOrbits}
             showMoons={showMoons}
+            showLabels={showLabels}
+            clockRef={clockRef}
             dpr={dpr}
             onSelectBody={handleSelect}
             onFlightStart={handleFlightStart}
@@ -175,7 +306,11 @@ export default function App() {
         aria-hidden="true"
       />
 
-      <TopBar onOpenSources={() => setSourcesOpen(true)} onHome={handleReset} />
+      <TopBar
+        onOpenSources={() => setSourcesOpen(true)}
+        onHome={handleReset}
+        onSelectBody={handleSelect}
+      />
 
       {sceneUnavailable ? (
         <div className="fixed inset-0 z-20 flex items-center justify-center px-4 sm:px-6">
@@ -224,8 +359,20 @@ export default function App() {
             onToggleOrbits={() => setShowOrbits((prev) => !prev)}
             showMoons={showMoons}
             onToggleMoons={() => setShowMoons((prev) => !prev)}
+            showLabels={showLabels}
+            onToggleLabels={() => setShowLabels((prev) => !prev)}
             onOpenCompare={() => setCompareOpen(true)}
             onReset={handleReset}
+            onShare={handleShare}
+            shareCopied={shareCopied}
+            onScreenshot={handleScreenshot}
+            clockRef={clockRef}
+            playing={playing}
+            speedId={speedId}
+            onTogglePlay={handleTogglePlay}
+            onSpeedChange={handleSpeedChange}
+            onJumpToDate={handleJumpToDate}
+            onToday={handleToday}
           />
 
           {focusId === null && loaded ? (

@@ -1,10 +1,11 @@
-import { useCallback, useRef } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { useCallback, useRef, type MutableRefObject } from 'react';
+import { Canvas, useFrame } from '@react-three/fiber';
 import { PerformanceMonitor } from '@react-three/drei';
 import { Bloom, EffectComposer, ToneMapping, Vignette } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
 import { BODIES, PLANET_ORDER, type BodyId, type ScaleMode } from '../../data/solarSystem';
+import type { SimClock } from '../../sim/simulation';
 import { AsteroidBelt } from './AsteroidBelt';
 import { Background } from './Background';
 import { CameraRig, type CameraCommand } from './CameraRig';
@@ -21,6 +22,8 @@ interface SolarSystemSceneProps {
   scaleMode: ScaleMode;
   showOrbits: boolean;
   showMoons: boolean;
+  showLabels: boolean;
+  clockRef: MutableRefObject<SimClock>;
   dpr: number;
   onSelectBody: (id: BodyId) => void;
   onFlightStart: (duration: number, target: BodyId | null) => void;
@@ -28,6 +31,17 @@ interface SolarSystemSceneProps {
   onReady: () => void;
   onPerformanceDecline: () => void;
   onPerformanceIncline: () => void;
+}
+
+/** Advances the shared simulation clock once per frame. */
+function SimDriver({ clockRef }: { clockRef: MutableRefObject<SimClock> }) {
+  useFrame((_, delta) => {
+    const clock = clockRef.current;
+    if (clock.playing) {
+      clock.ms += Math.min(delta, 0.1) * clock.speedDaysPerSec * 86_400_000;
+    }
+  });
+  return null;
 }
 
 function Effects({ quality }: { quality: QualitySettings }) {
@@ -57,6 +71,8 @@ export function SolarSystemScene({
   scaleMode,
   showOrbits,
   showMoons,
+  showLabels,
+  clockRef,
   dpr,
   onSelectBody,
   onFlightStart,
@@ -91,6 +107,8 @@ export function SolarSystemScene({
         alpha: false,
         powerPreference: 'high-performance',
         stencil: false,
+        // Allows the screenshot button to read the canvas back.
+        preserveDrawingBuffer: true,
       }}
       camera={{ fov: 44, near: 0.05, far: 6000, position: [0, 35, 70] }}
       onCreated={handleCreated}
@@ -100,6 +118,7 @@ export function SolarSystemScene({
     >
       <color attach="background" args={['#02030a']} />
       <SceneRegistryContext.Provider value={registry}>
+        <SimDriver clockRef={clockRef} />
         <Background quality={quality} />
 
         <ambientLight intensity={0.08} color="#a7bdff" />
@@ -118,7 +137,13 @@ export function SolarSystemScene({
           shadow-camera-far={170}
         />
 
-        <Sun scaleMode={scaleMode} quality={quality} onSelect={onSelectBody} />
+        <Sun
+          scaleMode={scaleMode}
+          quality={quality}
+          showLabel={showLabels && command.focusId === null}
+          clockRef={clockRef}
+          onSelect={onSelectBody}
+        />
 
         {PLANET_ORDER.map((id) => (
           <Planet
@@ -127,6 +152,8 @@ export function SolarSystemScene({
             scaleMode={scaleMode}
             showOrbits={showOrbits}
             showMoons={showMoons}
+            showLabel={showLabels && (command.focusId === null || command.focusId === id)}
+            clockRef={clockRef}
             focused={command.focusId === id}
             assets={assets}
             quality={quality}
@@ -134,7 +161,7 @@ export function SolarSystemScene({
           />
         ))}
 
-        <AsteroidBelt scaleMode={scaleMode} quality={quality} />
+        <AsteroidBelt scaleMode={scaleMode} quality={quality} clockRef={clockRef} />
 
         <CameraRig
           command={command}

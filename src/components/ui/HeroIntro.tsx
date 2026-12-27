@@ -21,7 +21,7 @@ export function HeroIntro({ scaleMode, onExploreEarth }: HeroIntroProps) {
   ];
 
   return (
-    <section className="pointer-events-none fixed inset-x-0 bottom-[88px] z-20 flex justify-start px-2.5 sm:bottom-auto sm:top-[160px] sm:px-6 lg:px-10">
+    <section className="pointer-events-none fixed inset-x-0 bottom-[88px] z-20 flex justify-start px-2.5 sm:bottom-auto sm:top-[232px] sm:px-6 lg:px-10">
       <div className="hero-card inspector-scroll pointer-events-auto w-full overflow-y-auto rounded-2xl border border-white/10 bg-[#050817]/62 p-4 shadow-glass backdrop-blur-2xl sm:max-w-[450px] sm:rounded-3xl sm:p-6 lg:max-w-[460px]">
         <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1">
           <span className="relative flex h-1.5 w-1.5" aria-hidden="true">

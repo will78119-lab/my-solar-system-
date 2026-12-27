@@ -27,7 +27,39 @@
     "compare": "Compare",
     "compareDesc": "Compare all eight planets side by side",
     "reset": "Reset to Solar System",
-    "resetDesc": "Return to the full solar system view"
+    "resetDesc": "Return to the full solar system view",
+    "labels": "Labels",
+    "labelsDesc": "Show or hide planet name labels",
+    "fullscreen": "Fullscreen",
+    "exitFullscreen": "Exit fullscreen",
+    "share": "Share",
+    "shareDesc": "Copy a link to this view",
+    "copied": "Link copied",
+    "screenshot": "Save image",
+    "screenshotDesc": "Download a screenshot of the current view"
+  },
+  "search": {
+    "label": "Search planets",
+    "placeholder": "Search the Sun or a planet…",
+    "noResults": "No matching world found"
+  },
+  "time": {
+    "label": "Simulation date",
+    "pause": "Pause time",
+    "play": "Resume time",
+    "today": "Today",
+    "todayDesc": "Jump back to today's date",
+    "dateLabel": "Choose a date",
+    "speedLabel": "Time speed",
+    "birthdayHint": "Pick your birthday to see where the planets were on the day you were born.",
+    "approxNote": "Planet positions are approximate, calculated from mean orbital elements.",
+    "speeds": {
+      "realtime": "Real time",
+      "hour": "1 hour/sec",
+      "day": "1 day/sec",
+      "month": "1 month/sec",
+      "year": "1 year/sec"
+    }
   },
   "hero": {
     "eyebrow": "A journey through our cosmic neighborhood",

@@ -1,0 +1,168 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Search, X } from 'lucide-react';
+import { BODIES, BODY_ORDER, type BodyId } from '../../data/solarSystem';
+import en from '../../i18n/en.json';
+import my from '../../i18n/my.json';
+import { useI18n } from '../../i18n';
+
+interface BodyNames {
+  name: string;
+  shortName: string;
+}
+
+const NAMES: Record<'my' | 'en', Record<string, BodyNames>> = {
+  my: my.bodies as Record<string, BodyNames>,
+  en: en.bodies as Record<string, BodyNames>,
+};
+
+function normalize(value: string): string {
+  return value.toLowerCase().replace(/[\s_-]+/g, '');
+}
+
+interface SearchBoxProps {
+  onSelect: (id: BodyId) => void;
+}
+
+export function SearchBox({ onSelect }: SearchBoxProps) {
+  const { lang, t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [highlight, setHighlight] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (open) inputRef.current?.focus();
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => document.removeEventListener('pointerdown', handlePointerDown);
+  }, [open]);
+
+  const results = useMemo(() => {
+    const needle = normalize(query.trim());
+    if (!needle) return BODY_ORDER;
+    return BODY_ORDER.filter((id) => {
+      const candidates = [
+        id,
+        NAMES.my[id]?.name ?? '',
+        NAMES.my[id]?.shortName ?? '',
+        NAMES.en[id]?.name ?? '',
+        NAMES.en[id]?.shortName ?? '',
+      ];
+      return candidates.some((candidate) => normalize(candidate).includes(needle));
+    });
+  }, [query]);
+
+  useEffect(() => {
+    setHighlight(0);
+  }, [query, open]);
+
+  const choose = (id: BodyId) => {
+    setOpen(false);
+    setQuery('');
+    onSelect(id);
+  };
+
+  const handleKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key === 'Escape') {
+      setOpen(false);
+    } else if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setHighlight((prev) => Math.min(prev + 1, results.length - 1));
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setHighlight((prev) => Math.max(prev - 1, 0));
+    } else if (event.key === 'Enter' && results[highlight]) {
+      event.preventDefault();
+      choose(results[highlight]);
+    }
+  };
+
+  return (
+    <div ref={rootRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        aria-expanded={open}
+        aria-label={t('search.label')}
+        title={t('search.label')}
+        className={`inline-flex h-[34px] w-[34px] items-center justify-center rounded-full border transition-all ${
+          open
+            ? 'border-cyan-300/30 bg-cyan-400/10 text-white'
+            : 'border-white/10 bg-white/[0.045] text-slate-200 hover:border-cyan-300/30 hover:bg-cyan-400/10 hover:text-white'
+        }`}
+      >
+        {open ? (
+          <X className="h-4 w-4" aria-hidden="true" />
+        ) : (
+          <Search className="h-4 w-4" aria-hidden="true" />
+        )}
+      </button>
+
+      {open && (
+        <div className="absolute right-0 top-[calc(100%+10px)] z-50 w-[min(86vw,300px)] rounded-2xl border border-white/10 bg-[#050817]/94 p-2 shadow-glass backdrop-blur-2xl">
+          <input
+            ref={inputRef}
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder={t('search.placeholder')}
+            aria-label={t('search.label')}
+            className="w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-[12.5px] leading-[1.7] text-white placeholder:text-slate-500 focus:border-cyan-300/40 focus:outline-none"
+          />
+          <ul className="mt-1.5 max-h-[46dvh] overflow-y-auto" role="listbox" aria-label={t('search.label')}>
+            {results.map((id, index) => {
+              const body = BODIES[id];
+              const primary = lang === 'my' ? NAMES.my[id]?.name : NAMES.en[id]?.name;
+              const secondary = lang === 'my' ? NAMES.en[id]?.name : NAMES.my[id]?.name;
+              return (
+                <li key={id}>
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={index === highlight}
+                    onMouseEnter={() => setHighlight(index)}
+                    onClick={() => choose(id)}
+                    className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors ${
+                      index === highlight ? 'bg-cyan-400/[0.12]' : 'hover:bg-white/[0.05]'
+                    }`}
+                  >
+                    <span
+                      className="h-3 w-3 shrink-0 rounded-full"
+                      style={{
+                        background: `radial-gradient(circle at 32% 28%, ${body.accentSoft} 0%, ${body.accent} 55%, ${body.gradient[0]} 100%)`,
+                      }}
+                      aria-hidden="true"
+                    />
+                    <span className="min-w-0">
+                      <span className="block truncate text-[12.5px] font-medium leading-[1.7] text-white">
+                        {primary}
+                      </span>
+                      <span className="block truncate text-[10px] leading-[1.6] text-slate-400">
+                        {secondary}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+            {results.length === 0 && (
+              <li className="px-2.5 py-3 text-center text-[11.5px] leading-[1.8] text-slate-400">
+                {t('search.noResults')}
+              </li>
+            )}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
