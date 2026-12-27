@@ -15,7 +15,7 @@ export function PlanetDock({ selectedId, onSelect }: PlanetDockProps) {
       aria-label={t('dock.label')}
       className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center px-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))] sm:px-5 sm:pb-4"
     >
-      <div className="no-scrollbar dock pointer-events-auto flex max-w-full items-center gap-0.5 overflow-x-auto rounded-2xl border border-white/10 bg-[#050817]/80 px-1.5 py-1.5 shadow-glass backdrop-blur-2xl sm:gap-1 sm:rounded-[22px] sm:px-2 sm:py-2">
+      <div className="dock pointer-events-auto flex w-full max-w-full sm:w-auto items-center justify-between gap-0 rounded-2xl border border-white/10 bg-[#050817]/90 px-1 py-1.5 shadow-glass backdrop-blur-2xl sm:justify-center sm:gap-1 sm:rounded-[22px] sm:px-2 sm:py-2">
         {BODY_ORDER.map((id) => {
           const body = BODIES[id];
           const selected = selectedId === id;
@@ -29,7 +29,7 @@ export function PlanetDock({ selectedId, onSelect }: PlanetDockProps) {
               aria-current={selected ? 'true' : undefined}
               aria-label={name}
               title={`${name} — ${t(`bodies.${id}.tagline`)}`}
-              className={`group flex shrink-0 flex-col items-center gap-0.5 rounded-xl px-1.5 pb-1 pt-1.5 transition-all sm:min-w-[58px] sm:px-2.5 ${
+              className={`group flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl px-0.5 pb-1 pt-1.5 transition-all sm:min-w-[58px] sm:flex-none sm:px-2.5 ${
                 selected ? 'dock-item-active' : 'hover:bg-white/[0.055]'
               }`}
             >
@@ -44,7 +44,7 @@ export function PlanetDock({ selectedId, onSelect }: PlanetDockProps) {
                 aria-hidden="true"
               />
               <span
-                className={`whitespace-nowrap text-[9.5px] leading-[1.75] sm:text-[10.5px] ${
+                className={`max-w-full truncate whitespace-nowrap text-[9px] leading-[1.75] sm:text-[10.5px] ${
                   selected
                     ? 'font-semibold text-white'
                     : 'text-slate-400 group-hover:text-slate-200'

@@ -28,7 +28,8 @@ function makeCanvas(width: number, height: number) {
 }
 
 function solarTexture(base: string, cell: string, line: string): THREE.CanvasTexture {
-  const { canvas, ctx } = makeCanvas(256, 256);
+  const { canvas, ctx } = makeCanvas(512, 512);
+  ctx.scale(2, 2);
   ctx.fillStyle = base;
   ctx.fillRect(0, 0, 256, 256);
   const cols = 8;
@@ -60,12 +61,13 @@ function solarTexture(base: string, cell: string, line: string): THREE.CanvasTex
   ctx.stroke();
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 8;
+  texture.anisotropy = 16;
   return texture;
 }
 
 function hullTexture(base: string, panel: string, seed: number): THREE.CanvasTexture {
-  const { canvas, ctx } = makeCanvas(256, 128);
+  const { canvas, ctx } = makeCanvas(512, 256);
+  ctx.scale(2, 2);
   ctx.fillStyle = base;
   ctx.fillRect(0, 0, 256, 128);
   const random = seededRandom(seed);
@@ -108,13 +110,14 @@ function hullTexture(base: string, panel: string, seed: number): THREE.CanvasTex
   ctx.fillRect(196, 96, 28, 9);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 8;
+  texture.anisotropy = 16;
   texture.wrapS = THREE.RepeatWrapping;
   return texture;
 }
 
 function foilTexture(): THREE.CanvasTexture {
-  const { canvas, ctx } = makeCanvas(256, 256);
+  const { canvas, ctx } = makeCanvas(512, 512);
+  ctx.scale(2, 2);
   ctx.fillStyle = '#9a6a1e';
   ctx.fillRect(0, 0, 256, 256);
   const random = seededRandom(7);
@@ -136,14 +139,15 @@ function foilTexture(): THREE.CanvasTexture {
   ctx.globalAlpha = 1;
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 8;
+  texture.anisotropy = 16;
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
   return texture;
 }
 
 function radiatorTexture(): THREE.CanvasTexture {
-  const { canvas, ctx } = makeCanvas(256, 256);
+  const { canvas, ctx } = makeCanvas(512, 512);
+  ctx.scale(2, 2);
   ctx.fillStyle = '#e9edf2';
   ctx.fillRect(0, 0, 256, 256);
   const random = seededRandom(11);
@@ -171,7 +175,7 @@ function radiatorTexture(): THREE.CanvasTexture {
   ctx.stroke();
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 8;
+  texture.anisotropy = 16;
   return texture;
 }
 
@@ -531,7 +535,7 @@ export function IssModel() {
   return (
     <group>
       {/* Integrated truss structure */}
-      <Truss length={0.5} halfWidth={0.011} material={m.truss} segments={12} />
+      <Truss length={0.5} halfWidth={0.011} material={m.truss} segments={18} />
       {/* Solar alpha rotary joints */}
       {[-0.128, 0.128].map((x) => (
         <mesh key={x} position={[x, 0, 0]} rotation={[0, 0, Math.PI / 2]} material={m.darkMetal} castShadow>
@@ -620,6 +624,32 @@ export function IssModel() {
           <cylinderGeometry args={[0.011, 0.013, 0.026, 18]} />
         </mesh>
       </group>
+      {/* Handrails along the module axis */}
+      {[0.024, -0.024].map((x) => (
+        <Beam key={`rail-${x}`} from={[x, 0.012, -0.16]} to={[x, 0.012, 0.16]} radius={0.0011} material={m.truss} />
+      ))}
+      {[-0.12, -0.04, 0.04, 0.12].map((z) => (
+        <Beam key={`rail-post-${z}`} from={[-0.024, 0.012, z]} to={[0.024, 0.012, z]} radius={0.0009} material={m.truss} />
+      ))}
+      {/* Docking adapters / APAS rings */}
+      {[0.168, -0.168].map((z) => (
+        <mesh key={`dock-${z}`} position={[0, 0, z]} rotation={[Math.PI / 2, 0, 0]} material={m.darkMetal} castShadow>
+          <torusGeometry args={[0.014, 0.0032, 10, 28]} />
+        </mesh>
+      ))}
+      {/* Radiator coolant pipe runs */}
+      {[-0.082, -0.052, 0.052, 0.082].map((x) => (
+        <Beam key={`pipe-${x}`} from={[x, -0.045, 0.004]} to={[x, 0.045, 0.004]} radius={0.0012} material={m.darkMetal} />
+      ))}
+      {/* Antenna masts + GPS domes */}
+      <Beam from={[0.03, 0.02, -0.02]} to={[0.03, 0.055, -0.02]} radius={0.0014} material={m.truss} />
+      <mesh position={[0.03, 0.058, -0.02]} material={m.white} castShadow>
+        <sphereGeometry args={[0.006, 14, 10]} />
+      </mesh>
+      <Beam from={[-0.035, -0.02, 0.05]} to={[-0.035, -0.05, 0.05]} radius={0.0014} material={m.truss} />
+      <mesh position={[-0.035, -0.053, 0.05]} material={m.white} castShadow>
+        <sphereGeometry args={[0.005, 14, 10]} />
+      </mesh>
       {/* Antennas + equipment boxes (greebles) */}
       <Dish position={[0.02, 0.028, -0.06]} radius={0.016} material={m.white} rotation={[0.5, 0, -0.4]} />
       <Dish position={[-0.025, 0.024, 0.11]} radius={0.011} material={m.white} rotation={[-0.4, 0, 0.5]} />
@@ -684,6 +714,17 @@ export function TiangongModel() {
         </mesh>
       </group>
       <Module position={[0, 0, -0.095]} radius={0.018} length={0.07} material={m.foil} ringMaterial={m.darkMetal} />
+      {/* Handrails + docking ring + antenna mast */}
+      {[0.025, -0.025].map((x) => (
+        <Beam key={`tg-rail-${x}`} from={[x, 0.01, -0.12]} to={[x, 0.01, 0.1]} radius={0.0011} material={m.truss} />
+      ))}
+      <mesh position={[0, 0, 0.112]} rotation={[Math.PI / 2, 0, 0]} material={m.darkMetal} castShadow>
+        <torusGeometry args={[0.013, 0.003, 10, 28]} />
+      </mesh>
+      <Beam from={[-0.02, 0.02, -0.04]} to={[-0.02, 0.052, -0.04]} radius={0.0013} material={m.truss} />
+      <mesh position={[-0.02, 0.055, -0.04]} material={m.white} castShadow>
+        <sphereGeometry args={[0.0055, 14, 10]} />
+      </mesh>
       <Dish position={[0.018, 0.026, 0.05]} radius={0.013} material={m.white} rotation={[0.4, 0, -0.5]} />
       <Beam from={[-0.02, 0.018, 0.06]} to={[-0.07, 0.04, 0.03]} radius={0.0028} material={m.white} />
       <Beam from={[-0.07, 0.04, 0.03]} to={[-0.105, 0.026, 0.06]} radius={0.0028} material={m.white} />
@@ -729,6 +770,11 @@ export function HubbleModel() {
       {/* High-gain dish antennas */}
       <Dish position={[0.014, 0.026, -0.03]} radius={0.015} material={m.white} rotation={[0.7, 0, -0.6]} />
       <Dish position={[-0.014, -0.026, 0.02]} radius={0.015} material={m.white} rotation={[-2.2, 0, 0.6]} />
+      {/* Aft shroud ring + grapple fixture */}
+      <mesh position={[0, 0, -0.062]} rotation={[Math.PI / 2, 0, 0]} material={m.darkMetal} castShadow>
+        <torusGeometry args={[0.02, 0.0028, 10, 30]} />
+      </mesh>
+      <Beam from={[0, -0.024, -0.02]} to={[0, -0.04, -0.02]} radius={0.002} material={m.truss} />
       {/* Handrails + equipment boxes */}
       {[0.5, 2.2, 3.9, 5.6].map((angle) => (
         <Beam

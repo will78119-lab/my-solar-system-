@@ -90,36 +90,36 @@ export function ControlBar({
         onClick={() => onScaleModeChange(mode)}
         aria-pressed={active}
         title={description}
-        className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11.5px] font-medium leading-[1.7] transition-all sm:px-3 sm:text-[12px] ${
+        className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1.5 text-[11px] sm:gap-1.5 sm:px-2.5 sm:text-[11.5px] font-medium leading-[1.7] transition-all sm:px-3 sm:text-[12px] ${
           active
             ? 'bg-gradient-to-r from-cyan-400/25 to-sky-400/10 text-white shadow-[inset_0_0_0_1px_rgba(125,211,252,0.26)]'
             : 'text-slate-400 hover:text-slate-100'
         }`}
       >
-        <Icon className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-cyan-200' : 'text-slate-500'}`} aria-hidden="true" />
+        <Icon className={`hidden h-3.5 w-3.5 shrink-0 sm:block ${active ? 'text-cyan-200' : 'text-slate-500'}`} aria-hidden="true" />
         {label}
       </button>
     );
   };
 
   const chipClass = (active: boolean) =>
-    `inline-flex h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-[11.5px] font-medium leading-[1.7] transition-all sm:text-[12px] ${
+    `inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl text-[11.5px] font-medium leading-[1.7] transition-all sm:h-[36px] sm:w-auto sm:px-2.5 sm:text-[12px] ${
       active
         ? 'bg-cyan-400/[0.12] text-cyan-50 shadow-[inset_0_0_0_1px_rgba(103,232,249,0.22)]'
         : 'text-slate-400 hover:bg-white/[0.06] hover:text-slate-100'
     }`;
 
   const iconButtonClass =
-    'inline-flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-xl text-slate-300 transition-all hover:bg-white/[0.07] hover:text-white';
+    'inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-xl text-slate-300 transition-all hover:bg-white/[0.07] hover:text-white sm:h-[36px] sm:w-[36px]';
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-[72px] z-40 flex justify-center px-2.5 sm:top-[88px] sm:px-5">
+    <div className="pointer-events-none fixed inset-x-0 top-[72px] z-[55] flex justify-center px-2.5 sm:top-[88px] sm:px-5">
       <div
         role="toolbar"
         aria-label={t('controls.groupLabel')}
-        className="pointer-events-auto flex w-full max-w-full flex-col items-center gap-1 rounded-2xl sm:w-auto border border-white/10 bg-[#050817]/85 p-1.5 shadow-glass backdrop-blur-2xl sm:p-2"
+        className="pointer-events-auto flex w-full max-w-full flex-col items-center gap-1 rounded-2xl sm:w-auto border border-white/10 bg-[#050817]/95 p-1.5 shadow-glass backdrop-blur-2xl sm:p-2"
       >
-        <div className="no-scrollbar flex max-w-full flex-nowrap items-center justify-start gap-1 overflow-x-auto sm:flex-wrap sm:justify-center sm:gap-1.5 sm:overflow-visible">
+        <div className="flex max-w-full flex-nowrap items-center justify-center gap-0.5 sm:flex-wrap sm:gap-1.5">
           <div
             className="flex shrink-0 items-center gap-0.5 rounded-xl bg-black/25 p-1"
             role="group"
@@ -142,7 +142,7 @@ export function ControlBar({
               className={`h-3.5 w-3.5 shrink-0 ${showOrbits ? 'text-cyan-300' : 'text-slate-500'}`}
               aria-hidden="true"
             />
-            {t('controls.orbits')}
+            <span className="hidden sm:inline">{t('controls.orbits')}</span>
           </button>
 
           <button
@@ -156,7 +156,7 @@ export function ControlBar({
               className={`h-3.5 w-3.5 shrink-0 ${showMoons ? 'text-cyan-300' : 'text-slate-500'}`}
               aria-hidden="true"
             />
-            {t('controls.moons')}
+            <span className="hidden sm:inline">{t('controls.moons')}</span>
           </button>
 
           <button
@@ -170,17 +170,17 @@ export function ControlBar({
               className={`h-3.5 w-3.5 shrink-0 ${showLabels ? 'text-cyan-300' : 'text-slate-500'}`}
               aria-hidden="true"
             />
-            {t('controls.labels')}
+            <span className="hidden sm:inline">{t('controls.labels')}</span>
           </button>
 
           <button
             type="button"
             onClick={onOpenCompare}
             title={t('controls.compareDesc')}
-            className="inline-flex h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-[11.5px] font-medium leading-[1.7] text-slate-200 transition-all hover:bg-white/[0.07] hover:text-white sm:text-[12px]"
+            className="inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl sm:h-[36px] sm:w-auto sm:px-2.5 text-[11.5px] font-medium leading-[1.7] text-slate-200 transition-all hover:bg-white/[0.07] hover:text-white sm:text-[12px]"
           >
             <GitCompareArrows className="h-3.5 w-3.5 shrink-0 text-indigo-200" aria-hidden="true" />
-            {t('controls.compare')}
+            <span className="hidden sm:inline">{t('controls.compare')}</span>
           </button>
 
           <span className="mx-0.5 hidden h-5 w-px shrink-0 bg-white/10 sm:block" aria-hidden="true" />
@@ -189,14 +189,14 @@ export function ControlBar({
             type="button"
             onClick={onShare}
             title={t('controls.shareDesc')}
-            className="inline-flex h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-[11.5px] font-medium leading-[1.7] text-slate-200 transition-all hover:bg-white/[0.07] hover:text-white sm:text-[12px]"
+            className="inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl sm:h-[36px] sm:w-auto sm:px-2.5 text-[11.5px] font-medium leading-[1.7] text-slate-200 transition-all hover:bg-white/[0.07] hover:text-white sm:text-[12px]"
           >
             {shareCopied ? (
               <Check className="h-3.5 w-3.5 shrink-0 text-emerald-300" aria-hidden="true" />
             ) : (
               <Share2 className="h-3.5 w-3.5 shrink-0 text-cyan-200" aria-hidden="true" />
             )}
-            {shareCopied ? t('controls.copied') : t('controls.share')}
+            <span className="hidden sm:inline">{shareCopied ? t('controls.copied') : t('controls.share')}</span>
           </button>
 
           <button
@@ -204,7 +204,7 @@ export function ControlBar({
             onClick={onScreenshot}
             title={t('controls.screenshotDesc')}
             aria-label={t('controls.screenshot')}
-            className={iconButtonClass}
+            className={`${iconButtonClass} max-sm:hidden`}
           >
             <Camera className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -215,7 +215,7 @@ export function ControlBar({
               onClick={toggleFullscreen}
               title={isFullscreen ? t('controls.exitFullscreen') : t('controls.fullscreen')}
               aria-label={isFullscreen ? t('controls.exitFullscreen') : t('controls.fullscreen')}
-              className={iconButtonClass}
+              className={`${iconButtonClass} max-sm:hidden`}
             >
               {isFullscreen ? (
                 <Minimize className="h-4 w-4" aria-hidden="true" />
@@ -229,10 +229,10 @@ export function ControlBar({
             type="button"
             onClick={onReset}
             title={t('controls.resetDesc')}
-            className="inline-flex h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-300/20 bg-amber-400/[0.09] px-2.5 text-[11.5px] font-medium leading-[1.7] text-amber-100 transition-all hover:border-amber-300/35 hover:bg-amber-400/[0.16] hover:text-white sm:px-3 sm:text-[12px]"
+            className="inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border sm:h-[36px] sm:w-auto border-amber-300/20 bg-amber-400/[0.09] px-2.5 text-[11.5px] font-medium leading-[1.7] text-amber-100 transition-all hover:border-amber-300/35 hover:bg-amber-400/[0.16] hover:text-white sm:px-3 sm:text-[12px]"
           >
             <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            {t('controls.reset')}
+            <span className="hidden sm:inline">{t('controls.reset')}</span>
           </button>
         </div>
 

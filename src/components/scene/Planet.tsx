@@ -270,10 +270,14 @@ interface PlanetProps {
   onSelect: (id: BodyData['id']) => void;
   /** Earth Detailed Mode: swap the surface for the interior cutaway. */
   detailMode?: boolean;
+  /** Stations study mode: Earth completely hidden. */
+  detailHidden?: boolean;
+  explode?: number;
   cutaway?: number;
   selectedLayerId?: EarthLayerId;
   onSelectLayer?: (id: EarthLayerId) => void;
   detailNonce?: number;
+  detailStationId?: string | null;
 }
 
 export function Planet({
@@ -288,10 +292,13 @@ export function Planet({
   quality,
   onSelect,
   detailMode = false,
+  detailHidden = false,
+  explode = 0,
   cutaway = 1,
   selectedLayerId = 'outer-core',
   onSelectLayer,
   detailNonce = 0,
+  detailStationId = null,
 }: PlanetProps) {
   const { t } = useI18n();
   const registry = useSceneRegistry();
@@ -461,12 +468,12 @@ export function Planet({
 
   return (
     <group rotation={[body.inclinationDeg * DEG, 0, 0]}>
-      <OrbitPath body={body} radiusRef={currentOrbit} visible={showOrbits} focused={focused} />
+      <OrbitPath body={body} radiusRef={currentOrbit} visible={showOrbits && !detailHidden} focused={focused} />
 
       <group ref={bodyRootRef}>
         <group ref={tiltRef} rotation={[0, 0, body.renderTiltDeg * DEG]}>
           {/* Rotating surface with distance-based LOD */}
-          <group ref={spinRef} visible={!detailMode}>
+          <group ref={spinRef} visible={!detailMode && !detailHidden}>
             <Detailed distances={[0, 36, 92]}>
               <mesh
                 geometry={geometries.high}
@@ -489,7 +496,7 @@ export function Planet({
             </Detailed>
           </group>
 
-          {cloudMaterial && !detailMode && (
+          {cloudMaterial && !detailMode && !detailHidden && (
             <mesh
               ref={cloudRef}
               material={cloudMaterial}
@@ -501,13 +508,13 @@ export function Planet({
             </mesh>
           )}
 
-          {nightMaterial && textures?.nightMap && !detailMode && (
+          {nightMaterial && textures?.nightMap && !detailMode && !detailHidden && (
             <mesh ref={nightRef} material={nightMaterial} renderOrder={1} frustumCulled={false}>
               <sphereGeometry args={[1, 64, 40]} />
             </mesh>
           )}
 
-          {atmosphereMaterials && !detailMode && (
+          {atmosphereMaterials && !detailMode && !detailHidden && (
             <group ref={atmosphereRef}>
               <mesh
                 material={atmosphereMaterials.inner}
@@ -533,16 +540,18 @@ export function Planet({
               textures={textures}
               radiusRef={currentRadius}
               cutaway={cutaway}
+              explode={explode}
               selectedLayerId={selectedLayerId}
               onSelectLayer={onSelectLayer}
               showLabels={showLabel}
               detailNonce={detailNonce}
+              focusedStationId={detailStationId}
             />
           )}
 
-          {ring && <PlanetRings body={body} radiusRef={currentRadius} assets={assets} />}
+          {ring && !detailHidden && <PlanetRings body={body} radiusRef={currentRadius} assets={assets} />}
 
-          {showMoons && !detailMode &&
+          {showMoons && !detailMode && !detailHidden &&
             body.moons.map((moon) => (
               <Moon
                 key={moon.id}
@@ -555,7 +564,7 @@ export function Planet({
         </group>
 
         {/* Generous invisible hit target for small planets in Realistic view */}
-        {!detailMode && (
+        {!detailMode && !detailHidden && (
         <mesh
           ref={hitRef}
           onPointerOver={(event) => {
@@ -579,8 +588,8 @@ export function Planet({
         </mesh>
         )}
 
-        {(showLabel || hovered) && !detailMode && (
-          <Html position={[0, labelY, 0]} center zIndexRange={[30, 0]} style={{ pointerEvents: 'none' }}>
+        {(showLabel || hovered) && !detailMode && !detailHidden && (
+          <Html position={[0, labelY, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
             <div className="planet-tag">
               <span className="planet-tag-dot" style={{ background: body.accent }} />
               <span className="planet-tag-name">{t(`bodies.${body.id}.shortName`)}</span>

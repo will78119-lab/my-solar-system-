@@ -65,7 +65,7 @@ export function TopBar({ onOpenSources, onHome, onSelectBody, onSelectSatellite 
 
   return (
     <header className="pointer-events-none fixed inset-x-0 top-0 z-50 px-2.5 pt-2.5 sm:px-5 sm:pt-4">
-      <div className="pointer-events-auto mx-auto flex h-[56px] max-w-[1680px] items-center justify-between gap-2 rounded-2xl border border-white/10 bg-[#050817]/70 px-2.5 shadow-glass backdrop-blur-2xl sm:h-[62px] sm:px-5">
+      <div className="pointer-events-auto mx-auto flex h-[56px] max-w-[1680px] items-center justify-between gap-2 rounded-2xl border border-white/10 bg-[#050817]/90 px-2.5 shadow-glass backdrop-blur-2xl sm:h-[62px] sm:px-5">
         <button
           type="button"
           onClick={onHome}

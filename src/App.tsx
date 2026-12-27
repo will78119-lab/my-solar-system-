@@ -39,15 +39,16 @@ interface InitialView {
   planetId: BodyId | null;
   dateMs: number | null;
   earthView: EarthView | null;
-  /** ?view=detail or ?view=iss opens Earth Detailed Mode. */
+  /** ?view=detail/interior/stations/iss opens Earth Detailed Mode. */
   earthDetail: boolean;
+  detailTab: 'interior' | 'stations';
   detailStationId: string | null;
 }
 
 /** Read ?planet=<id>&date=YYYY-MM-DD deep-link parameters, if present. */
 function readInitialView(): InitialView {
   if (typeof window === 'undefined')
-    return { planetId: null, dateMs: null, earthView: null, earthDetail: false, detailStationId: null };
+    return { planetId: null, dateMs: null, earthView: null, earthDetail: false, detailTab: 'interior', detailStationId: null };
   try {
     const params = new URLSearchParams(window.location.search);
     const planet = params.get('planet');
@@ -60,11 +61,15 @@ function readInitialView(): InitialView {
       viewParam === 'structure' || viewParam === 'satellites' || viewParam === 'history'
         ? viewParam
         : null;
-    const earthDetail = viewParam === 'detail' || viewParam === 'iss';
-    const detailStationId = viewParam === 'iss' ? 'iss' : null;
-    return { planetId, dateMs, earthView, earthDetail, detailStationId };
+    const earthDetail =
+      viewParam === 'detail' || viewParam === 'interior' ||
+      viewParam === 'stations' || viewParam === 'iss';
+    const detailTab: 'interior' | 'stations' =
+      viewParam === 'stations' || viewParam === 'iss' ? 'stations' : 'interior';
+    const detailStationId = viewParam === 'iss' ? 'iss' : detailTab === 'stations' ? 'iss' : null;
+    return { planetId, dateMs, earthView, earthDetail, detailTab, detailStationId };
   } catch {
-    return { planetId: null, dateMs: null, earthView: null, earthDetail: false, detailStationId: null };
+    return { planetId: null, dateMs: null, earthView: null, earthDetail: false, detailTab: 'interior', detailStationId: null };
   }
 }
 
@@ -113,11 +118,15 @@ export default function App() {
   const [satelliteLayers, setSatelliteLayers] =
     useState<SatelliteLayerState>(DEFAULT_SATELLITE_LAYERS);
   const [earthDetail, setEarthDetail] = useState(false);
+  const [detailTab, setDetailTab] = useState<'interior' | 'stations'>('interior');
   const [detailStationId, setDetailStationId] = useState<string | null>(null);
+  const [explode, setExplode] = useState(0);
+  const explodeAnimRef = useRef<number | null>(null);
   const [detailNonce, setDetailNonce] = useState(0);
   const [cutaway, setCutaway] = useState(1);
   const [selectedLayerId, setSelectedLayerId] = useState<EarthLayerId>('outer-core');
   const detailEnteredRef = useRef(false);
+  const playingBeforeDetailRef = useRef<boolean | null>(null);
 
   const [flight, setFlight] = useState<WarpState | null>(null);
   const flightKeyRef = useRef(0);
@@ -189,6 +198,11 @@ export default function App() {
       setEarthExplorerOpen(false);
       setEarthDetail(false);
       setDetailStationId(null);
+      if (playingBeforeDetailRef.current !== null) {
+        clockRef.current.playing = playingBeforeDetailRef.current;
+        setPlaying(playingBeforeDetailRef.current);
+        playingBeforeDetailRef.current = null;
+      }
       setCommand((prev) => ({ focusId: id, nonce: prev.nonce + 1 }));
       setInspectorOpen(true);
       updateUrl(id);
@@ -200,6 +214,11 @@ export default function App() {
     setEarthExplorerOpen(false);
     setEarthDetail(false);
     setDetailStationId(null);
+    if (playingBeforeDetailRef.current !== null) {
+      clockRef.current.playing = playingBeforeDetailRef.current;
+      setPlaying(playingBeforeDetailRef.current);
+      playingBeforeDetailRef.current = null;
+    }
     setCommand((prev) => ({ focusId: null, nonce: prev.nonce + 1 }));
     setInspectorOpen(false);
     updateUrl(null);
@@ -207,12 +226,15 @@ export default function App() {
 
 
   const detailViewParam = useCallback(
-    (stationId: string | null) => (stationId === 'iss' ? 'iss' : 'detail'),
+    (tab: 'interior' | 'stations', stationId: string | null) =>
+      tab === 'stations' ? (stationId === 'iss' ? 'iss' : 'stations') : 'interior',
     [],
   );
 
   const enterEarthDetail = useCallback(
-    (stationId: string | null = null) => {
+    (stationId: string | null = null, tab?: 'interior' | 'stations') => {
+      const nextTab = tab ?? (stationId ? 'stations' : 'interior');
+      const nextStation = nextTab === 'stations' ? (stationId ?? 'iss') : null;
       setCompareOpen(false);
       setSourcesOpen(false);
       setEarthExplorerOpen(false);
@@ -220,6 +242,13 @@ export default function App() {
         setCommand((prev) => ({ focusId: 'earth', nonce: prev.nonce + 1 }));
       }
       setInspectorOpen(false);
+      // Freeze simulation time in Detailed Mode so the cutaway Earth and
+      // its lighting stay put instead of rotating into night within seconds.
+      if (playingBeforeDetailRef.current === null) {
+        playingBeforeDetailRef.current = clockRef.current.playing;
+      }
+      clockRef.current.playing = false;
+      setPlaying(false);
       if (!detailEnteredRef.current) {
         detailEnteredRef.current = true;
         // Start uncluttered: stations + telescopes only, shells opt-in.
@@ -232,40 +261,94 @@ export default function App() {
           observation: false,
         });
       }
-      if (stationId) setSelectedSatelliteId(stationId);
-      setDetailStationId(stationId);
+      if (nextStation) setSelectedSatelliteId(nextStation);
+      setDetailTab(nextTab);
+      setDetailStationId(nextStation);
       setEarthDetail(true);
       setDetailNonce((prev) => prev + 1);
-      updateUrl('earth', detailViewParam(stationId));
+      updateUrl('earth', detailViewParam(nextTab, nextStation));
     },
     [command.focusId, detailViewParam, updateUrl],
   );
 
+  const restorePlayingAfterDetail = useCallback(() => {
+    if (playingBeforeDetailRef.current !== null) {
+      clockRef.current.playing = playingBeforeDetailRef.current;
+      setPlaying(playingBeforeDetailRef.current);
+      playingBeforeDetailRef.current = null;
+    }
+  }, []);
+
   const exitEarthDetail = useCallback(() => {
+    restorePlayingAfterDetail();
     setEarthDetail(false);
     setDetailStationId(null);
     setInspectorOpen(true);
     setCommand((prev) => ({ focusId: 'earth', nonce: prev.nonce + 1 }));
     updateUrl('earth');
-  }, [updateUrl]);
+  }, [restorePlayingAfterDetail, updateUrl]);
 
   const focusDetailStation = useCallback(
     (stationId: string | null) => {
-      if (stationId) setSelectedSatelliteId(stationId);
-      setDetailStationId(stationId);
+      const nextStation = stationId ?? 'iss';
+      setSelectedSatelliteId(nextStation);
+      setDetailTab('stations');
+      setDetailStationId(nextStation);
       setDetailNonce((prev) => prev + 1);
-      updateUrl('earth', detailViewParam(stationId));
+      updateUrl('earth', detailViewParam('stations', nextStation));
     },
     [detailViewParam, updateUrl],
   );
 
+  const switchDetailTab = useCallback(
+    (tab: 'interior' | 'stations') => {
+      setDetailTab(tab);
+      if (tab === 'stations') {
+        const stationId = detailStationId ?? 'iss';
+        setSelectedSatelliteId(stationId);
+        setDetailStationId(stationId);
+        updateUrl('earth', detailViewParam('stations', stationId));
+      } else {
+        setDetailStationId(null);
+        updateUrl('earth', detailViewParam('interior', null));
+      }
+      setDetailNonce((prev) => prev + 1);
+    },
+    [detailStationId, detailViewParam, updateUrl],
+  );
+
+  // Exploded-layer animation: play separates, play again reassembles.
+  const animateExplode = useCallback((target: number) => {
+    if (explodeAnimRef.current !== null) cancelAnimationFrame(explodeAnimRef.current);
+    const from = explodeRef.current;
+    const start = performance.now();
+    const duration = 3800 * Math.max(0.15, Math.abs(target - from));
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      const value = from + (target - from) * eased;
+      explodeRef.current = value;
+      setExplode(value);
+      if (t < 1) explodeAnimRef.current = requestAnimationFrame(step);
+      else explodeAnimRef.current = null;
+    };
+    explodeAnimRef.current = requestAnimationFrame(step);
+  }, []);
+  const explodeRef = useRef(0);
+  const handleExplodeChange = useCallback((value: number) => {
+    if (explodeAnimRef.current !== null) {
+      cancelAnimationFrame(explodeAnimRef.current);
+      explodeAnimRef.current = null;
+    }
+    explodeRef.current = value;
+    setExplode(value);
+  }, []);
+
   const handleSelectLayer = useCallback(
     (id: EarthLayerId) => {
       setSelectedLayerId(id);
-      // Tapping a layer label while zoomed on a station returns to Earth.
-      if (detailStationId) focusDetailStation(null);
     },
-    [detailStationId, focusDetailStation],
+    [],
   );
 
   // Open the deep-linked body once the scene is ready.
@@ -274,7 +357,7 @@ export default function App() {
     if (!loaded || initialPlanetOpenedRef.current) return;
     initialPlanetOpenedRef.current = true;
     if (initialView.planetId === 'earth' && initialView.earthDetail) {
-      enterEarthDetail(initialView.detailStationId);
+      enterEarthDetail(initialView.detailStationId, initialView.detailTab);
     } else if (initialView.planetId) {
       handleSelect(initialView.planetId);
       if (initialView.planetId === 'earth' && initialView.earthView) {
@@ -313,7 +396,7 @@ export default function App() {
       url.searchParams.delete('planet');
     }
     if (earthDetail && command.focusId === 'earth') {
-      url.searchParams.set('view', detailStationId === 'iss' ? 'iss' : 'detail');
+      url.searchParams.set('view', detailTab === 'stations' ? (detailStationId === 'iss' ? 'iss' : 'stations') : 'interior');
     } else if (earthExplorerOpen && command.focusId === 'earth') {
       url.searchParams.set('view', earthView);
     } else {
@@ -338,7 +421,7 @@ export default function App() {
         updateUrl(command.focusId);
       }
     }
-  }, [command.focusId, earthDetail, detailStationId, earthExplorerOpen, earthView, updateUrl]);
+  }, [command.focusId, earthDetail, detailTab, detailStationId, earthExplorerOpen, earthView, updateUrl]);
 
   const handleScreenshot = useCallback(() => {
     const canvas = document.querySelector('canvas');
@@ -461,6 +544,8 @@ export default function App() {
             satelliteLayers={satelliteLayers}
             onSelectSatellite={handleSelectSatellite}
             detailMode={earthDetail}
+            detailTab={detailTab}
+            explode={explode}
             detailStationId={detailStationId}
             detailNonce={detailNonce}
             cutaway={cutaway}
@@ -532,6 +617,7 @@ export default function App() {
         </div>
       ) : (
         <>
+          {!earthDetail && (
           <ControlBar
             scaleMode={scaleMode}
             onScaleModeChange={setScaleMode}
@@ -554,6 +640,7 @@ export default function App() {
             onJumpToDate={handleJumpToDate}
             onToday={handleToday}
           />
+          )}
 
           {focusId === null && loaded ? (
             <HeroIntro scaleMode={scaleMode} onExploreEarth={() => handleSelect('earth')} />
@@ -581,7 +668,7 @@ export default function App() {
             onNavigate={handleSelect}
             onOpenCompare={() => setCompareOpen(true)}
             onOpenEarthExplorer={handleOpenEarthExplorer}
-            onOpenEarthDetail={() => enterEarthDetail(null)}
+            onOpenEarthDetail={(tab) => enterEarthDetail(null, tab)}
             distanceUnit={distanceUnit}
             tempUnit={tempUnit}
             onDistanceUnitChange={setDistanceUnit}
@@ -592,13 +679,16 @@ export default function App() {
 
           <EarthDetailPanel
             open={earthDetail}
+            tab={detailTab}
+            onSwitchTab={switchDetailTab}
+            explode={explode}
+            onExplodeChange={handleExplodeChange}
+            onAnimateExplode={animateExplode}
             focusedStationId={detailStationId}
             selectedLayerId={selectedLayerId}
             onSelectLayer={handleSelectLayer}
             cutaway={cutaway}
             onCutawayChange={setCutaway}
-            layers={satelliteLayers}
-            onToggleLayer={handleToggleSatelliteLayer}
             onFocusStation={focusDetailStation}
             onExit={exitEarthDetail}
             onOpenExplorer={handleOpenEarthExplorer}
@@ -624,7 +714,7 @@ export default function App() {
         onClose={() => {
           setEarthExplorerOpen(false);
           if (earthDetail) {
-            updateUrl('earth', detailStationId === 'iss' ? 'iss' : 'detail');
+            updateUrl('earth', detailTab === 'stations' ? (detailStationId === 'iss' ? 'iss' : 'stations') : 'interior');
           } else {
             updateUrl(command.focusId);
           }

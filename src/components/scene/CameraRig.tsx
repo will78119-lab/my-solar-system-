@@ -164,7 +164,16 @@ function sunlitOffset(position: THREE.Vector3): THREE.Vector3 {
     .normalize();
 }
 
-/** Detailed Mode framing: Earth large in frame, or a station up close. */
+/**
+ * Detailed Mode framing: Earth large in frame, or a station up close.
+ *
+ * The fit is computed from the actual horizontal/vertical field of view and
+ * the *visible band* of the screen: on phones the reading panel is a bottom
+ * sheet (top ~half of the screen is visible, below the top bar), on desktop
+ * it is a right-hand panel. The previous fixed distance factors ignored the
+ * narrow portrait horizontal FOV, so Earth and the ISS wings were cropped
+ * on both sides.
+ */
 function computeDetailDestination(
   kind: FlightKind,
   stationId: string | null,
@@ -174,60 +183,68 @@ function computeDetailDestination(
   const earth = registry.current.earth;
   const earthPos = earth ? earth.position.clone() : fallbackPosition('earth', 'educational');
   const earthRadius = earth ? earth.radius : getRadiusForMode('earth', 'educational');
+  const fov = 40;
+  const tanV = Math.tan((fov * DEG) / 2);
+  const tanH = tanV * Math.max(0.35, aspect);
+  const portrait = aspect < 0.8;
+  const wide = aspect >= 1.2;
+  // Visible band (fractions of the viewport) not covered by chrome/panel,
+  // and where its centre sits in NDC (+y up, +x right).
+  const bandHeight = portrait ? 0.42 : 0.92;
+  const bandWidth = wide ? 0.66 : 0.96;
+  const centreNdcY = portrait ? 0.46 : 0;
+  const centreNdcX = wide ? -0.3 : 0;
+
+  const frame = (centre: THREE.Vector3, offset: THREE.Vector3, fitRadius: number) => {
+    const distance = Math.max(
+      fitRadius / (tanH * bandWidth * 0.97),
+      fitRadius / (tanV * bandHeight * 0.97),
+      0.09,
+    );
+    const viewDir = offset.clone().multiplyScalar(-1).normalize();
+    const right = new THREE.Vector3().crossVectors(viewDir, WORLD_UP);
+    if (right.lengthSq() < 1e-8) right.set(1, 0, 0);
+    right.normalize();
+    const camUp = new THREE.Vector3().crossVectors(right, viewDir).normalize();
+    // Shift the look-at target opposite the band centre so the subject
+    // renders in the middle of the visible band, not behind the panel.
+    const target = centre
+      .clone()
+      .addScaledVector(camUp, -centreNdcY * tanV * distance)
+      .addScaledVector(right, -centreNdcX * tanH * distance);
+    return {
+      position: centre.clone().addScaledVector(offset, distance),
+      target,
+      fov,
+    };
+  };
 
   if (kind === 'detail-station' && stationId) {
     const station = registry.current.stations[stationId];
     const stationPos = station
       ? station.position.clone()
-      : earthPos.clone().add(new THREE.Vector3(earthRadius * 1.44, 0, 0));
+      : earthPos.clone().add(new THREE.Vector3(earthRadius * 1.34, 0, 0));
     const stationRadius = station ? station.radius : earthRadius * 0.45;
     const radial = stationPos.clone().sub(earthPos);
     if (radial.lengthSq() < 1e-8) radial.set(1, 0, 0);
     radial.normalize();
     const tangent = new THREE.Vector3().crossVectors(WORLD_UP, radial).normalize();
-    // Camera outside the station, Earth as the backdrop.
+    // Camera outside the station, Earth as the backdrop, slightly above and
+    // to the side so the truss/wings read in three-quarter view.
     const offset = radial
       .clone()
-      .multiplyScalar(0.85)
-      .addScaledVector(WORLD_UP, 0.34)
-      .addScaledVector(tangent, 0.32)
+      .multiplyScalar(0.82)
+      .addScaledVector(WORLD_UP, 0.3)
+      .addScaledVector(tangent, 0.38)
       .normalize();
-    const factor = aspect < 0.8 ? 4.8 : aspect < 1.2 ? 3.8 : 3.0;
-    const distance = Math.max(stationRadius * factor, 0.09);
-    // Shift the framing so the reading panel (bottom sheet on phones,
-    // right panel on desktop) does not cover the station.
-    const target = stationPos.clone();
-    if (aspect < 0.8) {
-      target.addScaledVector(WORLD_UP, -stationRadius * 1.5);
-    } else if (aspect >= 1.2) {
-      const right = new THREE.Vector3()
-        .crossVectors(offset.clone().multiplyScalar(-1), WORLD_UP)
-        .normalize();
-      target.addScaledVector(right, stationRadius * 1.1);
-    }
-    return {
-      position: stationPos.clone().addScaledVector(offset, distance),
-      target,
-      fov: 38,
-    };
+    // Registry radius already over-estimates the wingspan a little; the
+    // extra margin keeps wing tips inside the portrait frame.
+    return frame(stationPos, offset, stationRadius * 1.12);
   }
 
-  const factor = aspect < 0.8 ? 5.6 : aspect < 1.2 ? 4.5 : 3.7;
   const offset = sunlitOffset(earthPos);
-  const target = earthPos.clone();
-  if (aspect < 0.8) {
-    target.addScaledVector(WORLD_UP, -earthRadius * 0.85);
-  } else if (aspect >= 1.2) {
-    const right = new THREE.Vector3()
-      .crossVectors(offset.clone().multiplyScalar(-1), WORLD_UP)
-      .normalize();
-    target.addScaledVector(right, earthRadius * 0.6);
-  }
-  return {
-    position: earthPos.clone().addScaledVector(offset, earthRadius * factor),
-    target,
-    fov: FOCUS_FOV,
-  };
+  // Fit Earth plus its layer labels and the station orbit ring.
+  return frame(earthPos, offset, earthRadius * 1.8);
 }
 
 export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, detailMode, detailStationId, detailNonce }: CameraRigProps) {

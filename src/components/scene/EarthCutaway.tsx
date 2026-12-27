@@ -22,11 +22,13 @@ function seededRandom(seed: number) {
   };
 }
 
+type TextureStyle = 'blotch' | 'streaks' | 'strata' | 'veins' | 'crystal';
+
 function noiseTexture(
   base: string,
   tones: string[],
   seed: number,
-  streaks = false,
+  style: TextureStyle = 'blotch',
 ): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
@@ -40,12 +42,53 @@ function noiseTexture(
     ctx.fillStyle = tones[Math.floor(random() * tones.length)];
     const x = random() * 256;
     const y = random() * 256;
-    if (streaks) {
+    if (style === 'streaks' || style === 'veins') {
       ctx.fillRect(x, y, 18 + random() * 70, 1 + random() * 2.5);
+    } else if (style === 'crystal') {
+      const r = 4 + random() * 14;
+      ctx.beginPath();
+      for (let k = 0; k < 6; k += 1) {
+        const a = (k / 6) * Math.PI * 2 + random() * 0.4;
+        const px = x + Math.cos(a) * r;
+        const py = y + Math.sin(a) * r;
+        if (k === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.globalAlpha = 0.5;
+      ctx.strokeStyle = tones[tones.length - 1];
+      ctx.stroke();
     } else {
       ctx.beginPath();
       ctx.ellipse(x, y, 3 + random() * 16, 2 + random() * 9, random() * Math.PI, 0, Math.PI * 2);
       ctx.fill();
+    }
+  }
+  if (style === 'strata') {
+    // Sedimentary rock bands on the crust cut face.
+    for (let y = 0; y < 256; y += 7 + random() * 10) {
+      ctx.globalAlpha = 0.16 + random() * 0.3;
+      ctx.fillStyle = tones[Math.floor(random() * tones.length)];
+      ctx.fillRect(0, y, 256, 2 + random() * 5);
+    }
+  }
+  if (style === 'veins') {
+    // Glowing magma veins threading through the mantle.
+    for (let i = 0; i < 46; i += 1) {
+      ctx.globalAlpha = 0.35 + random() * 0.55;
+      ctx.strokeStyle = random() > 0.4 ? '#ffb347' : '#ff7a1a';
+      ctx.lineWidth = 0.8 + random() * 1.8;
+      ctx.beginPath();
+      let x = random() * 256;
+      let y = random() * 256;
+      ctx.moveTo(x, y);
+      for (let k = 0; k < 5; k += 1) {
+        x += (random() - 0.3) * 46;
+        y += (random() - 0.5) * 30;
+        ctx.lineTo(x, y);
+      }
+      ctx.stroke();
     }
   }
   // Fine speckle
@@ -74,12 +117,12 @@ interface LayerStyle {
 }
 
 const LABEL_Y: Record<EarthLayerId, number> = {
-  atmosphere: 0.82,
-  crust: 0.56,
-  'upper-mantle': 0.32,
+  atmosphere: 0.72,
+  crust: 0.5,
+  'upper-mantle': 0.28,
   'lower-mantle': 0.02,
-  'outer-core': -0.36,
-  'inner-core': -0.66,
+  'outer-core': -0.3,
+  'inner-core': -0.56,
 };
 
 const ANCHOR_Y: Record<EarthLayerId, number> = {
@@ -96,25 +139,32 @@ interface EarthCutawayProps {
   radiusRef: MutableRefObject<number>;
   /** 0 = whole Earth, 1 = full wedge removed. */
   cutaway: number;
+  /** 0 = assembled, 1 = layers fully separated (exploded view). */
+  explode?: number;
   selectedLayerId: EarthLayerId;
   onSelectLayer: (id: EarthLayerId) => void;
   showLabels: boolean;
   /** Changes when Detailed Mode is (re)entered; re-aims the wedge. */
   detailNonce: number;
+  /** While a station is focused the wedge keeps its Earth-view aim. */
+  focusedStationId?: string | null;
 }
 
 export function EarthCutaway({
   textures,
   radiusRef,
   cutaway,
+  explode = 0,
   selectedLayerId,
   onSelectLayer,
   showLabels,
   detailNonce,
+  focusedStationId = null,
 }: EarthCutawayProps) {
   const { t } = useI18n();
   const groupRef = useRef<THREE.Group>(null);
   const aimedNonceRef = useRef(-1);
+  const aimUntilRef = useRef(0);
   const worldPos = useMemo(() => new THREE.Vector3(), []);
 
   // Quantise so dragging the slider does not rebuild geometry every pixel.
@@ -150,11 +200,11 @@ export function EarthCutaway({
   }, [surfaceMaps, phiLength, phiStart]);
 
   const styles = useMemo<Record<EarthLayerId, LayerStyle>>(() => {
-    const mantleMap = noiseTexture('#7a2408', ['#a83c0c', '#c8551a', '#5e1a05', '#e07a2e', '#8f2f0a'], 21);
-    const lowerMantleMap = noiseTexture('#5e1408', ['#8f2410', '#b03a16', '#420d04', '#d1602a'], 33);
-    const outerCoreMap = noiseTexture('#8a4d08', ['#c47c14', '#e8a83a', '#6e3c06', '#ffd27a'], 47, true);
-    const innerCoreMap = noiseTexture('#b97e1e', ['#e8bc5e', '#fff0bc', '#96650f', '#f7d98a'], 59, true);
-    const crustFace = noiseTexture('#6e4526', ['#8a5c34', '#54331a', '#a87c4c', '#3e2812'], 71);
+    const mantleMap = noiseTexture('#7a2408', ['#a83c0c', '#c8551a', '#5e1a05', '#e07a2e', '#8f2f0a'], 21, 'veins');
+    const lowerMantleMap = noiseTexture('#5e1408', ['#8f2410', '#b03a16', '#420d04', '#d1602a'], 33, 'veins');
+    const outerCoreMap = noiseTexture('#8a4d08', ['#c47c14', '#e8a83a', '#6e3c06', '#ffd27a'], 47, 'streaks');
+    const innerCoreMap = noiseTexture('#b97e1e', ['#e8bc5e', '#fff0bc', '#96650f', '#f7d98a'], 59, 'crystal');
+    const crustFace = noiseTexture('#6e4526', ['#8a5c34', '#54331a', '#a87c4c', '#3e2812'], 71, 'strata');
     return {
       atmosphere: {
         shellMap: null,
@@ -171,12 +221,12 @@ export function EarthCutaway({
         shellColor: '#ffffff',
         emissive: '#000000',
         emissiveIntensity: 0,
-        roughness: 0.95,
+        roughness: 0.55,
         metalness: 0,
       },
       'upper-mantle': {
         shellMap: mantleMap,
-        faceMap: noiseTexture('#93350c', ['#c8551a', '#6e2408', '#e8843a', '#4a1804'], 83),
+        faceMap: noiseTexture('#93350c', ['#c8551a', '#6e2408', '#e8843a', '#4a1804'], 83, 'veins'),
         shellColor: '#ffffff',
         emissive: '#7a2404',
         emissiveIntensity: 0.5,
@@ -185,7 +235,7 @@ export function EarthCutaway({
       },
       'lower-mantle': {
         shellMap: lowerMantleMap,
-        faceMap: noiseTexture('#7a1e0c', ['#b03a16', '#521206', '#d1602a', '#380c04'], 97),
+        faceMap: noiseTexture('#7a1e0c', ['#b03a16', '#521206', '#d1602a', '#380c04'], 97, 'veins'),
         shellColor: '#ffffff',
         emissive: '#8f1e04',
         emissiveIntensity: 0.65,
@@ -194,7 +244,7 @@ export function EarthCutaway({
       },
       'outer-core': {
         shellMap: outerCoreMap,
-        faceMap: noiseTexture('#a86a10', ['#e8a83a', '#7a4a08', '#ffd27a', '#5e3806'], 103, true),
+        faceMap: noiseTexture('#a86a10', ['#e8a83a', '#7a4a08', '#ffd27a', '#5e3806'], 103, 'streaks'),
         shellColor: '#ffffff',
         emissive: '#c47c0a',
         emissiveIntensity: 0.85,
@@ -203,7 +253,7 @@ export function EarthCutaway({
       },
       'inner-core': {
         shellMap: innerCoreMap,
-        faceMap: noiseTexture('#d9a83e', ['#fff0bc', '#b97e1e', '#f7d98a', '#8a5c10'], 113, true),
+        faceMap: noiseTexture('#d9a83e', ['#fff0bc', '#b97e1e', '#f7d98a', '#8a5c10'], 113, 'crystal'),
         shellColor: '#ffffff',
         emissive: '#e8a83a',
         emissiveIntensity: 1.5,
@@ -219,16 +269,44 @@ export function EarthCutaway({
     group.scale.setScalar(Math.max(radiusRef.current, 0.001));
     if (aimedNonceRef.current !== detailNonce) {
       aimedNonceRef.current = detailNonce;
+      // Aim throughout the entry flight (the camera is still travelling
+      // when the mode opens, so aiming once at entry pointed the wedge
+      // away from the final camera position), then freeze so the user
+      // can orbit around a stable cutaway.
+      if (!focusedStationId) aimUntilRef.current = state.clock.elapsedTime + 4;
+    }
+    if (!focusedStationId && state.clock.elapsedTime < aimUntilRef.current) {
       group.getWorldPosition(worldPos);
       const dx = state.camera.position.x - worldPos.x;
       const dz = state.camera.position.z - worldPos.z;
       if (dx * dx + dz * dz > 1e-8) {
-        group.rotation.y = Math.atan2(dx, dz);
+        const targetYaw = Math.atan2(dx, dz);
+        let deltaYaw = targetYaw - group.rotation.y;
+        while (deltaYaw > Math.PI) deltaYaw -= Math.PI * 2;
+        while (deltaYaw < -Math.PI) deltaYaw += Math.PI * 2;
+        group.rotation.y += deltaYaw * 0.12;
       }
     }
   });
 
   const solidLayers = EARTH_LAYERS.filter((layer) => layer.id !== 'atmosphere');
+  // Exploded view: layers peel away one by one, outermost first, along a
+  // diagonal so each separated shell stays visible beside the next.
+  const EXPLODE_DIR = new THREE.Vector3(0.84, 0.43, 0.31).normalize();
+  const EXPLODE_DIST: Record<EarthLayerId, number> = {
+    atmosphere: 0.8,
+    crust: 0.64,
+    'upper-mantle': 0.48,
+    'lower-mantle': 0.32,
+    'outer-core': 0.16,
+    'inner-core': 0,
+  };
+  const layerOffset = (id: EarthLayerId): THREE.Vector3 => {
+    const index = EARTH_LAYERS.findIndex((layer) => layer.id === id);
+    const raw = THREE.MathUtils.clamp(explode * 1.9 - index * 0.18, 0, 1);
+    const eased = raw * raw * (3 - 2 * raw);
+    return EXPLODE_DIR.clone().multiplyScalar(EXPLODE_DIST[id] * eased);
+  };
   const showInterior = amount > 0.03;
   const edgePhi = Math.PI / 2 + wedge / 2;
   const edgeDir = new THREE.Vector3(-Math.cos(edgePhi), 0, Math.sin(edgePhi));
@@ -253,6 +331,7 @@ export function EarthCutaway({
       {/* Atmosphere shell */}
       <mesh
         key={`atmo-${amount}`}
+        position={layerOffset('atmosphere')}
         renderOrder={3}
         frustumCulled={false}
       >
@@ -279,6 +358,7 @@ export function EarthCutaway({
         return (
           <mesh
             key={`${layer.id}-${amount}`}
+            position={layerOffset(layer.id)}
             castShadow={isCrust}
             receiveShadow
             frustumCulled={false}
@@ -290,9 +370,10 @@ export function EarthCutaway({
               bumpMap={isCrust ? surfaceMaps.bump : undefined}
               bumpScale={isCrust ? 0.028 : 0}
               color={style.shellColor}
-              emissive={selected && !isCrust ? '#ffb347' : style.emissive}
+              emissive={isCrust ? '#ffffff' : selected ? '#ffb347' : style.emissive}
+              emissiveMap={isCrust ? surfaceMaps.map : undefined}
               emissiveIntensity={
-                isCrust ? 0 : style.emissiveIntensity * (selected ? 1.9 : 1)
+                isCrust ? 0.32 : style.emissiveIntensity * (selected ? 1.9 : 1)
               }
               roughness={style.roughness}
               metalness={style.metalness}
@@ -305,7 +386,7 @@ export function EarthCutaway({
 
       {/* Clouds on the remaining surface */}
       {surfaceMaps.cloud && (
-        <mesh key={`cloud-${amount}`} renderOrder={2} frustumCulled={false}>
+        <mesh key={`cloud-${amount}`} position={layerOffset('crust')} renderOrder={2} frustumCulled={false}>
           <sphereGeometry args={[1.012, 64, 40, phiStart, phiLength]} />
           <meshStandardMaterial
             map={surfaceMaps.cloud}
@@ -327,6 +408,7 @@ export function EarthCutaway({
           return [Math.PI / 2 - wedge / 2, Math.PI / 2 + wedge / 2].map((phi) => (
             <mesh
               key={`${layer.id}-face-${phi.toFixed(3)}-${amount}`}
+              position={layerOffset(layer.id)}
               rotation={[0, Math.PI + phi, 0]}
               receiveShadow
               frustumCulled={false}
@@ -360,8 +442,13 @@ export function EarthCutaway({
           const mid = (layer.outerFraction + layer.innerFraction) / 2;
           const anchorY = ANCHOR_Y[layer.id];
           const horiz = Math.sqrt(Math.max(mid * mid - anchorY * anchorY, 0.004));
-          const anchor = edgeDir.clone().multiplyScalar(horiz).setY(anchorY);
-          const labelPos = edgeDir.clone().multiplyScalar(1.34).setY(LABEL_Y[layer.id]);
+          const offset = layerOffset(layer.id);
+          const anchor = edgeDir.clone().multiplyScalar(horiz).setY(anchorY).add(offset);
+          const labelPos = edgeDir
+            .clone()
+            .multiplyScalar(1.22)
+            .setY(LABEL_Y[layer.id])
+            .add(offset);
           const linePositions = new Float32Array([
             anchor.x, anchor.y, anchor.z,
             labelPos.x, labelPos.y, labelPos.z,
@@ -385,7 +472,7 @@ export function EarthCutaway({
                 <sphereGeometry args={[0.014, 10, 8]} />
                 <meshBasicMaterial color={layer.color} depthTest={false} toneMapped={false} />
               </mesh>
-              <Html position={labelPos} center zIndexRange={[40, 0]}>
+              <Html position={labelPos} center zIndexRange={[20, 0]}>
                 <button
                   type="button"
                   onClick={() => onSelectLayer(layer.id)}

@@ -45,7 +45,7 @@ export const EARTH_LAYERS: EarthLayer[] = [
   },
   {
     id: 'crust',
-    name: { my: 'အပေါ်ယံလွှာ (Crust)', en: 'Crust' },
+    name: { my: 'အပေါ်ယံလွှာ', en: 'Crust' },
     depth: { my: '၀–၇၀ km', en: '0–70 km' },
     thickness: { my: 'သမုဒ္ဒရာအောက်တွင် ၅–၁၀ km · တိုက်များအောက်တွင် ၃၀–၇၀ km', en: '5–10 km under oceans · 30–70 km under continents' },
     composition: { my: 'ဆီလီကွန်၊ အောက်ဆီဂျင်၊ အလူမီနီယမ်၊ သံ ပါဝင်သော ကျောက်များ', en: 'Silicate rocks rich in silicon, oxygen, aluminium and iron' },
@@ -61,7 +61,7 @@ export const EARTH_LAYERS: EarthLayer[] = [
   },
   {
     id: 'upper-mantle',
-    name: { my: 'အပေါ် Mantle', en: 'Upper Mantle' },
+    name: { my: 'အပေါ်မန်တယ်လွှာ', en: 'Upper Mantle' },
     depth: { my: '~၇၀–၆၆၀ km', en: '~70–660 km' },
     thickness: { my: '~၅၉၀ km', en: '~590 km' },
     composition: { my: 'သံနှင့် မဂ္ဂနီဆီယမ် ကြွယ်ဝသော silicate ကျောက်များ (peridotite)', en: 'Iron- and magnesium-rich silicate rock (peridotite)' },
@@ -77,7 +77,7 @@ export const EARTH_LAYERS: EarthLayer[] = [
   },
   {
     id: 'lower-mantle',
-    name: { my: 'အောက် Mantle', en: 'Lower Mantle' },
+    name: { my: 'အောက်မန်တယ်လွှာ', en: 'Lower Mantle' },
     depth: { my: '၆၆၀–၂,၉၀၀ km', en: '660–2,900 km' },
     thickness: { my: '~၂,၂၄၀ km', en: '~2,240 km' },
     composition: { my: 'ဖိအားအလွန်မြင့်သော silicate သတ္တုပုံစံများ (bridgmanite)', en: 'High-pressure silicate minerals such as bridgmanite' },
@@ -93,7 +93,7 @@ export const EARTH_LAYERS: EarthLayer[] = [
   },
   {
     id: 'outer-core',
-    name: { my: 'အပြင် Core', en: 'Outer Core' },
+    name: { my: 'အပြင်အူတိုင်', en: 'Outer Core' },
     depth: { my: '၂,၉၀၀–၅,၁၅၀ km', en: '2,900–5,150 km' },
     thickness: { my: '~၂,၂၅၀ km', en: '~2,250 km' },
     composition: { my: 'အရည်ပျော် သံနှင့် နီကယ် (ဆာလဖာ၊ အောက်ဆီဂျင် အနည်းငယ်)', en: 'Liquid iron and nickel, with some sulfur and oxygen' },
@@ -109,7 +109,7 @@ export const EARTH_LAYERS: EarthLayer[] = [
   },
   {
     id: 'inner-core',
-    name: { my: 'အတွင်း Core', en: 'Inner Core' },
+    name: { my: 'အတွင်းအူတိုင်', en: 'Inner Core' },
     depth: { my: '၅,၁၅၀–၆,၃၇၁ km (ဗဟိုချက်)', en: '5,150–6,371 km (the centre)' },
     thickness: { my: 'အချင်း ~၁,၂၂၀ km (လနှင့် နီးပါးတူ)', en: 'Radius ~1,220 km (about the size of the Moon)' },
     composition: { my: 'သံနှင့် နီကယ် သတ္တုစပ်', en: 'Iron–nickel alloy' },

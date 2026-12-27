@@ -146,7 +146,7 @@ export function SearchBox({ onSelect, onSelectSatellite }: SearchBoxProps) {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-[calc(100%+10px)] z-50 w-[min(86vw,300px)] max-sm:fixed max-sm:left-2.5 max-sm:right-2.5 max-sm:top-[72px] max-sm:w-auto rounded-2xl border border-white/10 bg-[#050817]/95 p-2 shadow-glass backdrop-blur-2xl">
+        <div className="absolute right-0 top-[calc(100%+10px)] z-50 w-[min(86vw,300px)] max-sm:fixed max-sm:left-2.5 max-sm:right-2.5 max-sm:top-[72px] max-sm:w-auto rounded-2xl border border-white/10 bg-[#050817] p-2 shadow-glass">
           <input
             ref={inputRef}
             type="search"

@@ -31,6 +31,8 @@ interface SolarSystemSceneProps {
   satelliteLayers: SatelliteLayerState;
   onSelectSatellite: (id: string) => void;
   detailMode: boolean;
+  detailTab: 'interior' | 'stations';
+  explode: number;
   detailStationId: string | null;
   detailNonce: number;
   cutaway: number;
@@ -80,21 +82,25 @@ function DetailLights({ registry }: { registry: BodyRegistry }) {
   const keyRef = useRef<THREE.DirectionalLight>(null);
   const fillRef = useRef<THREE.DirectionalLight>(null);
   const targetRef = useRef<THREE.Object3D>(null);
-  useFrame(() => {
+  useFrame((state) => {
     const earth = registry.current.earth;
     if (!earth || !keyRef.current || !fillRef.current || !targetRef.current) return;
     const pos = earth.position;
-    const sunDir = pos.clone().multiplyScalar(-1).normalize();
-    const side = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), sunDir).normalize();
+    // Studio lighting from the camera side, so the cutaway and stations
+    // are always lit toward the viewer regardless of the Sun direction.
+    const camDir = state.camera.position.clone().sub(pos);
+    if (camDir.lengthSq() < 1e-8) camDir.set(0, 0.4, 1);
+    camDir.normalize();
+    const side = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), camDir).normalize();
     keyRef.current.position
       .copy(pos)
-      .addScaledVector(sunDir, 14)
+      .addScaledVector(camDir, 14)
       .addScaledVector(side, 5)
       .add(new THREE.Vector3(0, 7, 0));
     fillRef.current.position
       .copy(pos)
-      .addScaledVector(sunDir, -10)
-      .addScaledVector(side, -6)
+      .addScaledVector(camDir, 9)
+      .addScaledVector(side, -7)
       .add(new THREE.Vector3(0, -3, 0));
     targetRef.current.position.copy(pos);
     keyRef.current.target = targetRef.current;
@@ -103,9 +109,24 @@ function DetailLights({ registry }: { registry: BodyRegistry }) {
   return (
     <>
       <object3D ref={targetRef} />
-      <directionalLight ref={keyRef} intensity={2.6} color="#fff4e0" />
-      <directionalLight ref={fillRef} intensity={0.55} color="#7fb2ff" />
-      <hemisphereLight intensity={0.35} color="#bcd6ff" groundColor="#1a1208" />
+      <directionalLight
+        ref={keyRef}
+        intensity={3.4}
+        color="#fff4e0"
+        castShadow
+        shadow-mapSize-width={1024}
+        shadow-mapSize-height={1024}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.01}
+        shadow-camera-left={-3}
+        shadow-camera-right={3}
+        shadow-camera-top={3}
+        shadow-camera-bottom={-3}
+        shadow-camera-near={4}
+        shadow-camera-far={30}
+      />
+      <directionalLight ref={fillRef} intensity={1.15} color="#7fb2ff" />
+      <hemisphereLight intensity={0.6} color="#bcd6ff" groundColor="#1a1208" />
     </>
   );
 }
@@ -124,6 +145,8 @@ export function SolarSystemScene({
   satelliteLayers,
   onSelectSatellite,
   detailMode,
+  detailTab,
+  explode,
   detailStationId,
   detailNonce,
   cutaway,
@@ -226,19 +249,27 @@ export function SolarSystemScene({
             assets={assets}
             quality={quality}
             onSelect={onSelectBody}
-            detailMode={detailMode && id === 'earth'}
+            detailMode={detailMode && detailTab === 'interior' && id === 'earth'}
+            detailHidden={detailMode && detailTab === 'stations' && id === 'earth'}
+            explode={explode}
             cutaway={cutaway}
             selectedLayerId={selectedLayerId}
             onSelectLayer={onSelectLayer}
             detailNonce={detailNonce}
+            detailStationId={detailMode ? detailStationId : null}
           />
         ))}
 
         <EarthSatellites
-          visible={command.focusId === 'earth' || detailMode}
+          visible={
+            detailMode
+              ? detailTab === 'stations'
+              : command.focusId === 'earth'
+          }
           layers={satelliteLayers}
           showLabels={showLabels}
           detailMode={detailMode}
+          stationsOnly={detailMode && detailTab === 'stations'}
           focusedStationId={detailMode ? detailStationId : null}
           onSelectSatellite={onSelectSatellite}
         />

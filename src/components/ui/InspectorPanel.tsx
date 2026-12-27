@@ -7,7 +7,6 @@ import {
   BookOpen,
   History,
   Info,
-  ScanSearch,
   Layers,
   Moon,
   Orbit as OrbitIcon,
@@ -37,7 +36,7 @@ interface InspectorPanelProps {
   onNavigate: (id: BodyId) => void;
   onOpenCompare: () => void;
   onOpenEarthExplorer: (view: EarthView) => void;
-  onOpenEarthDetail: () => void;
+  onOpenEarthDetail: (tab: 'interior' | 'stations') => void;
   distanceUnit: DistanceUnit;
   tempUnit: TempUnit;
   onDistanceUnitChange: (unit: DistanceUnit) => void;
@@ -124,7 +123,7 @@ export function InspectorPanel({
   return (
     <aside
       aria-label={t(`bodies.${body.id}.name`)}
-      className="inspector-panel animate-fade-up fixed bottom-[80px] left-2 right-2 z-40 flex max-h-[46dvh] sm:max-h-[56dvh] flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#060a19]/95 shadow-glass backdrop-blur-2xl lg:bottom-[102px] lg:left-auto lg:right-5 lg:top-[224px] lg:max-h-none lg:w-[404px]"
+      className="inspector-panel animate-fade-up fixed bottom-[80px] left-2 right-2 z-40 flex max-h-[46dvh] sm:max-h-[56dvh] flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#060a19] shadow-glass lg:bottom-[102px] lg:left-auto lg:right-5 lg:top-[224px] lg:max-h-none lg:w-[404px]"
     >
       {/* Header */}
       <div
@@ -134,7 +133,7 @@ export function InspectorPanel({
         }}
       >
         <div
-          className="pointer-events-none absolute -right-8 -top-10 h-36 w-36 rounded-full opacity-40 blur-2xl"
+          className="pointer-events-none absolute -right-8 -top-10 h-36 w-36 rounded-full opacity-[0.16] blur-2xl"
           style={{ background: body.accent }}
           aria-hidden="true"
         />
@@ -185,38 +184,48 @@ export function InspectorPanel({
         ref={scrollRef}
         className="inspector-scroll flex-1 space-y-6 overflow-y-auto overscroll-contain px-5 py-5"
       >
-        <section>
-          <h3 className="section-label">{t('inspector.overview')}</h3>
-          <p className={`mt-2.5 ${paragraphClass}`}>{t(`bodies.${body.id}.overview`)}</p>
-        </section>
-
         {body.id === 'earth' && (
-          <section className="rounded-3xl border border-cyan-300/25 bg-gradient-to-br from-cyan-400/[0.14] via-sky-400/[0.06] to-amber-400/[0.08] p-4">
+          <section className="rounded-3xl border border-cyan-300/25 bg-[#0a1428] p-3.5">
             <h3 className="section-label">{t('earth.explorerTitle')}</h3>
             {/* Two ways to study Earth: normal (this panel) or detailed 3D */}
-            <div className="mt-3 grid grid-cols-1 gap-2">
-              <div className="rounded-2xl border border-white/15 bg-black/25 px-3.5 py-3">
+            <div className="mt-2.5 grid grid-cols-1 gap-2">
+              <div className="rounded-2xl border border-cyan-300/40 bg-cyan-400/[0.12] px-3 py-2.5" aria-current="true">
                 <p className="flex items-center gap-2 text-[13px] font-semibold leading-[1.8] text-white">
                   <BookOpen className="h-4 w-4 shrink-0 text-cyan-200" aria-hidden="true" />
                   {t('earth.normalStudy')}
                 </p>
-                <p className={`mt-1 text-[11px] text-slate-300 ${lang === 'my' ? 'leading-[1.95]' : 'leading-[1.75]'}`}>
+                <p className={`mt-0.5 text-[11px] text-slate-300 ${lang === 'my' ? 'leading-[1.95]' : 'leading-[1.75]'}`}>
                   {t('earth.normalStudyHint')}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={onOpenEarthDetail}
-                className="rounded-2xl border border-amber-300/40 bg-gradient-to-br from-amber-400/[0.22] to-cyan-400/[0.14] px-3.5 py-3 text-left transition-all hover:border-amber-200/60 hover:brightness-110 active:scale-[0.99]"
-              >
-                <span className="flex items-center gap-2 text-[13.5px] font-bold leading-[1.8] text-white">
-                  <ScanSearch className="h-[18px] w-[18px] shrink-0 text-amber-200" aria-hidden="true" />
-                  {t('earth.detailedStudy')}
-                </span>
-                <span className={`mt-1 block text-[11px] text-slate-100 ${lang === 'my' ? 'leading-[1.95]' : 'leading-[1.75]'}`}>
-                  {t('earth.detailedStudyHint')}
-                </span>
-              </button>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => onOpenEarthDetail('interior')}
+                  className="rounded-2xl border border-amber-300/40 bg-amber-400/[0.16] px-3 py-2.5 text-left transition-all hover:border-amber-200/60 hover:brightness-110 active:scale-[0.99]"
+                >
+                  <span className="flex items-center gap-1.5 text-[12.5px] font-bold leading-[1.8] text-white">
+                    <Layers className="h-4 w-4 shrink-0 text-amber-200" aria-hidden="true" />
+                    {t('earth.interiorStudy')}
+                  </span>
+                  <span className={`mt-0.5 block text-[10.5px] text-slate-100 ${lang === 'my' ? 'leading-[1.9]' : 'leading-[1.7]'}`}>
+                    {t('earth.interiorStudyHint')}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenEarthDetail('stations')}
+                  className="rounded-2xl border border-cyan-300/40 bg-cyan-400/[0.16] px-3 py-2.5 text-left transition-all hover:border-cyan-200/60 hover:brightness-110 active:scale-[0.99]"
+                >
+                  <span className="flex items-center gap-1.5 text-[12.5px] font-bold leading-[1.8] text-white">
+                    <SatelliteIcon className="h-4 w-4 shrink-0 text-cyan-200" aria-hidden="true" />
+                    {t('earth.stationsStudy')}
+                  </span>
+                  <span className={`mt-0.5 block text-[10.5px] text-slate-100 ${lang === 'my' ? 'leading-[1.9]' : 'leading-[1.7]'}`}>
+                    {t('earth.stationsStudyHint')}
+                  </span>
+                </button>
+              </div>
             </div>
             <div className="mt-2.5 grid grid-cols-3 gap-1.5">
               {(
@@ -239,6 +248,12 @@ export function InspectorPanel({
             </div>
           </section>
         )}
+
+
+        <section>
+          <h3 className="section-label">{t('inspector.overview')}</h3>
+          <p className={`mt-2.5 ${paragraphClass}`}>{t(`bodies.${body.id}.overview`)}</p>
+        </section>
 
         <section>
           <h3 className="section-label">

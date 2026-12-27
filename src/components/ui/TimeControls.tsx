@@ -120,15 +120,13 @@ export function TimeControls({
       </button>
 
       <div
-        className="min-w-0 rounded-lg bg-black/40 px-2 py-0.5 text-center leading-[1.45]"
+        className="min-w-0 whitespace-nowrap rounded-lg bg-black/50 px-2 py-1.5 text-center text-[11px] font-semibold tabular-nums leading-[1.5] text-white sm:text-[12px]"
         aria-label={`${t('time.label')}: ${dateLabel} ${timeLabel}`}
       >
-        <div className="whitespace-nowrap text-[11.5px] font-semibold tabular-nums text-white sm:text-[12px]">
-          {dateLabel}
-        </div>
-        <div className="whitespace-nowrap text-[9.5px] tabular-nums text-slate-400">
-          {timeLabel} · {t(`time.speeds.${speedId}`)}
-        </div>
+        {dateLabel} · {timeLabel}
+        <span className="hidden font-normal text-slate-400 min-[520px]:inline">
+          {' '}· {t(`time.speeds.${speedId}`)}
+        </span>
       </div>
 
       <button
@@ -156,7 +154,7 @@ export function TimeControls({
       </button>
 
       {panelOpen && (
-        <div className="absolute left-1/2 top-[calc(100%+10px)] z-50 w-[min(92vw,340px)] -translate-x-1/2 max-sm:fixed max-sm:left-2.5 max-sm:right-2.5 max-sm:top-[196px] max-sm:w-auto max-sm:translate-x-0 rounded-2xl border border-white/10 bg-[#050817]/95 p-3 shadow-glass backdrop-blur-2xl">
+        <div className="absolute left-1/2 top-[calc(100%+10px)] z-50 w-[min(92vw,340px)] -translate-x-1/2 max-sm:fixed max-sm:left-2.5 max-sm:right-2.5 max-sm:top-[178px] max-sm:w-auto max-sm:translate-x-0 rounded-2xl border border-white/10 bg-[#050817] p-3 shadow-glass">
           <div
             className="flex flex-wrap gap-1"
             role="group"

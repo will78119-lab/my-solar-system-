@@ -1,37 +1,40 @@
+import { useEffect, useRef } from 'react';
 import {
   ArrowLeft,
-  Eye,
+  ChevronLeft,
+  ChevronRight,
   Globe,
   History,
   Layers,
+  Play,
   Radio,
   RefreshCw,
+  RotateCcw,
   Satellite as SatelliteIcon,
   X,
 } from 'lucide-react';
 import {
   DETAIL_STATION_IDS,
   EARTH_LAYERS,
-  SATELLITES,
   SATELLITE_BY_ID,
-  SATELLITE_CATEGORIES,
   STATION_FACTS,
   type EarthLayerId,
-  type SatelliteCategoryId,
-  type SatelliteLayerState,
 } from '../../data/earthExplorer';
 import { useI18n } from '../../i18n';
 import { useIssLive, type EarthView } from './EarthExplorer';
 
 interface EarthDetailPanelProps {
   open: boolean;
+  tab: 'interior' | 'stations';
+  onSwitchTab: (tab: 'interior' | 'stations') => void;
+  explode: number;
+  onExplodeChange: (value: number) => void;
+  onAnimateExplode: (target: number) => void;
   focusedStationId: string | null;
   selectedLayerId: EarthLayerId;
   onSelectLayer: (id: EarthLayerId) => void;
   cutaway: number;
   onCutawayChange: (value: number) => void;
-  layers: SatelliteLayerState;
-  onToggleLayer: (id: SatelliteCategoryId) => void;
   onFocusStation: (id: string | null) => void;
   onExit: () => void;
   onOpenExplorer: (view: EarthView) => void;
@@ -43,19 +46,27 @@ interface EarthDetailPanelProps {
  */
 export function EarthDetailPanel({
   open,
+  tab,
+  onSwitchTab,
+  explode,
+  onExplodeChange,
+  onAnimateExplode,
   focusedStationId,
   selectedLayerId,
   onSelectLayer,
   cutaway,
   onCutawayChange,
-  layers,
-  onToggleLayer,
   onFocusStation,
   onExit,
   onOpenExplorer,
 }: EarthDetailPanelProps) {
   const { lang, t, num, rawDigits } = useI18n();
   const iss = useIssLive(open && focusedStationId === 'iss');
+  const scrollRef = useRef<HTMLDivElement>(null);
+  // Switching target (Earth <-> station) starts reading from the top.
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+  }, [focusedStationId, open]);
   if (!open) return null;
 
   const bi = (value: { my: string; en: string }) => rawDigits(value[lang]);
@@ -63,24 +74,14 @@ export function EarthDetailPanel({
   const layer = EARTH_LAYERS.find((item) => item.id === selectedLayerId) ?? EARTH_LAYERS[0];
   const station = focusedStationId ? SATELLITE_BY_ID[focusedStationId] : null;
   const facts = focusedStationId ? STATION_FACTS[focusedStationId] : null;
-  const stationName = (id: string) =>
-    bi(SATELLITES.find((item) => item.id === id)?.name ?? { my: id, en: id });
 
   return (
     <aside
-      className="fixed inset-x-3 bottom-3 z-40 flex max-h-[54dvh] flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#060a19]/95 shadow-glass backdrop-blur-2xl sm:inset-x-auto sm:bottom-5 sm:right-5 sm:top-24 sm:max-h-none sm:w-[384px]"
+      className="fixed inset-x-3 bottom-3 z-[60] flex max-h-[50dvh] flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#060a19] shadow-glass sm:inset-x-auto sm:bottom-5 sm:right-5 sm:top-24 sm:max-h-none sm:w-[384px]"
       aria-label={t('earth.detailTitle')}
     >
       {/* Header */}
       <div className="relative shrink-0 border-b border-white/10 px-4 pb-3 pt-4 sm:px-5">
-        <div
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              'radial-gradient(90% 170% at 95% 0%, rgba(56,189,248,0.25) 0%, transparent 55%), radial-gradient(70% 150% at 0% 100%, rgba(245,158,11,0.15) 0%, transparent 55%)',
-          }}
-          aria-hidden="true"
-        />
         <div className="relative flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className={`text-[10px] font-medium leading-[1.8] text-cyan-200/80 ${lang === 'en' ? 'uppercase tracking-[0.14em]' : ''}`}>
@@ -89,10 +90,10 @@ export function EarthDetailPanel({
             <h2
               className={`mt-0.5 font-semibold text-white ${lang === 'my' ? 'text-[19px] leading-[1.65]' : 'text-[21px] leading-[1.25] tracking-[-0.02em]'}`}
             >
-              {station ? bi(station.name) : t('earth.detailTitle')}
+              {tab === 'stations' && station ? bi(station.name) : t('earth.detailTitle')}
             </h2>
             <p className={`mt-0.5 text-[11px] text-slate-300 ${paragraph}`}>
-              {station ? t('earth.detailStationHint') : t('earth.detailHint')}
+              {tab === 'stations' ? t('earth.stationsHint') : t('earth.detailHint')}
             </p>
           </div>
           <button
@@ -106,53 +107,82 @@ export function EarthDetailPanel({
           </button>
         </div>
 
-        {/* Camera targets */}
-        <div className="relative mt-3 flex flex-wrap gap-1.5">
-          <button
-            type="button"
-            onClick={() => onFocusStation(null)}
-            aria-pressed={!focusedStationId}
-            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11.5px] font-semibold leading-[1.8] transition-all ${
-              !focusedStationId
-                ? 'border-cyan-300/50 bg-cyan-400/20 text-white'
-                : 'border-white/10 bg-white/[0.05] text-slate-200 hover:border-cyan-300/30 hover:text-white'
-            }`}
-          >
-            <Globe className="h-3.5 w-3.5" aria-hidden="true" />
-            {t('earth.detailEarthTarget')}
-          </button>
-          {DETAIL_STATION_IDS.map((id) => (
+        {/* Separated study modes */}
+        <div className="relative mt-3 grid grid-cols-2 gap-1.5" role="tablist" aria-label={t('earth.detailEyebrow')}>
+          {(
+            [
+              { id: 'interior' as const, icon: Globe, label: t('earth.tabInterior') },
+              { id: 'stations' as const, icon: SatelliteIcon, label: t('earth.tabStations') },
+            ]
+          ).map(({ id, icon: Icon, label }) => (
             <button
               key={id}
               type="button"
-              onClick={() => onFocusStation(id)}
-              aria-pressed={focusedStationId === id}
-              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11.5px] font-semibold leading-[1.8] transition-all ${
-                focusedStationId === id
-                  ? 'border-amber-300/50 bg-amber-400/20 text-white'
-                  : 'border-white/10 bg-white/[0.05] text-slate-200 hover:border-amber-300/30 hover:text-white'
+              role="tab"
+              aria-selected={tab === id}
+              onClick={() => onSwitchTab(id)}
+              className={`inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-2xl border px-2 py-2 text-[12px] font-bold leading-[1.7] transition-all ${
+                tab === id
+                  ? 'border-cyan-300/60 bg-cyan-400/25 text-white'
+                  : 'border-white/10 bg-white/[0.05] text-slate-300 hover:border-cyan-300/30 hover:text-white'
               }`}
             >
-              <SatelliteIcon className="h-3.5 w-3.5" aria-hidden="true" />
-              {id === 'iss' ? 'ISS' : id === 'tiangong' ? 'Tiangong' : 'Hubble'}
+              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {label}
             </button>
           ))}
         </div>
 
-        {station && (
-          <button
-            type="button"
-            onClick={() => onFocusStation(null)}
-            className="relative mt-2.5 inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-2xl border border-cyan-300/35 bg-cyan-400/15 px-3 py-2 text-[12.5px] font-semibold leading-[1.8] text-white transition-all hover:bg-cyan-400/25 active:scale-[0.99]"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            {t('earth.detailBackToEarth')}
-          </button>
+        {tab === 'stations' && (
+          <div className="relative mt-2 flex items-center gap-1.5">
+            <button
+              type="button"
+              aria-label={t('earth.prevStation')}
+              title={t('earth.prevStation')}
+              onClick={() => {
+                const idx = DETAIL_STATION_IDS.indexOf((focusedStationId ?? 'iss') as (typeof DETAIL_STATION_IDS)[number]);
+                onFocusStation(DETAIL_STATION_IDS[(idx - 1 + DETAIL_STATION_IDS.length) % DETAIL_STATION_IDS.length]);
+              }}
+              className="inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-slate-200 transition-all hover:border-amber-300/40 hover:text-white"
+            >
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <div className="flex flex-1 flex-wrap justify-center gap-1.5">
+              {DETAIL_STATION_IDS.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => onFocusStation(id)}
+                  aria-pressed={focusedStationId === id}
+                  className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11.5px] font-semibold leading-[1.8] transition-all ${
+                    focusedStationId === id
+                      ? 'border-amber-300/50 bg-amber-400/20 text-white'
+                      : 'border-white/10 bg-white/[0.05] text-slate-200 hover:border-amber-300/30 hover:text-white'
+                  }`}
+                >
+                  <SatelliteIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                  {id === 'iss' ? 'ISS' : id === 'tiangong' ? 'Tiangong' : 'Hubble'}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              aria-label={t('earth.nextStation')}
+              title={t('earth.nextStation')}
+              onClick={() => {
+                const idx = DETAIL_STATION_IDS.indexOf((focusedStationId ?? 'iss') as (typeof DETAIL_STATION_IDS)[number]);
+                onFocusStation(DETAIL_STATION_IDS[(idx + 1) % DETAIL_STATION_IDS.length]);
+              }}
+              className="inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-slate-200 transition-all hover:border-amber-300/40 hover:text-white"
+            >
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
         )}
       </div>
 
-      <div className="inspector-scroll flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
-        {station && facts ? (
+      <div ref={scrollRef} className="inspector-scroll flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
+        {tab === 'stations' && station && facts ? (
           <section>
             <p className="text-[10.5px] font-medium leading-[1.8] text-slate-400">
               {num(station.year, { useGrouping: false, maximumFractionDigits: 0 })} · {bi(station.operator)}
@@ -274,6 +304,41 @@ export function EarthDetailPanel({
               </dl>
             </div>
 
+            {/* Exploded-layer animation */}
+            <div className="mt-4 rounded-2xl border border-amber-300/25 bg-amber-400/[0.07] p-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-[12px] font-semibold leading-[1.75] text-white">
+                  {t('earth.explodeTitle')}
+                </h3>
+                <span className="text-[11px] font-semibold tabular-nums text-amber-200">
+                  {num(Math.round(explode * 100))}%
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => onAnimateExplode(explode > 0.5 ? 0 : 1)}
+                className="mt-2 inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-2xl border border-amber-300/45 bg-amber-400/20 px-3 py-2 text-[12.5px] font-bold leading-[1.8] text-white transition-all hover:bg-amber-400/30 active:scale-[0.99]"
+              >
+                {explode > 0.5 ? (
+                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Play className="h-4 w-4" aria-hidden="true" />
+                )}
+                {explode > 0.5 ? t('earth.explodeReassemble') : t('earth.explodePlay')}
+              </button>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={1}
+                value={Math.round(explode * 100)}
+                onChange={(event) => onExplodeChange(Number(event.target.value) / 100)}
+                className="mt-2.5 w-full accent-amber-300"
+                aria-label={t('earth.explodeTitle')}
+              />
+              <p className={`mt-1.5 text-[11px] text-slate-300 ${paragraph}`}>{t('earth.explodeHint')}</p>
+            </div>
+
             {/* Cutaway slider */}
             <div className="mt-4 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3.5">
               <div className="flex items-center justify-between gap-2">
@@ -303,40 +368,6 @@ export function EarthDetailPanel({
             </div>
           </section>
         )}
-
-        {/* Satellite layer toggles */}
-        <section className="mt-5">
-          <h3 className="section-label">{t('earth.layersTitle')}</h3>
-          <div className="mt-2.5 flex flex-wrap gap-1.5">
-            {SATELLITE_CATEGORIES.map((category) => {
-              const on = layers[category.id];
-              return (
-                <button
-                  key={category.id}
-                  type="button"
-                  onClick={() => onToggleLayer(category.id)}
-                  aria-pressed={on}
-                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium leading-[1.8] transition-all ${
-                    on
-                      ? 'border-white/25 bg-white/[0.09] text-white'
-                      : 'border-white/[0.07] bg-white/[0.02] text-slate-400 opacity-60 hover:opacity-90'
-                  }`}
-                >
-                  <span
-                    className="h-2 w-2 rounded-full"
-                    style={{ background: category.color, boxShadow: on ? `0 0 7px ${category.color}` : undefined }}
-                    aria-hidden="true"
-                  />
-                  {bi(category.name)}
-                  <Eye className={`h-3 w-3 ${on ? 'text-cyan-200' : 'text-slate-500'}`} aria-hidden="true" />
-                </button>
-              );
-            })}
-          </div>
-          <p className={`mt-2 text-[10.5px] text-slate-500 ${paragraph}`}>
-            {t('earth.detailStationTapHint', { iss: stationName('iss') })}
-          </p>
-        </section>
 
         {/* Existing explorer (SVG diagram / catalog / history) */}
         <section className="mt-5 grid grid-cols-3 gap-1.5 pb-1">

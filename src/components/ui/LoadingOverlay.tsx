@@ -21,11 +21,11 @@ export function LoadingOverlay({ done }: LoadingOverlayProps) {
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'radial-gradient(45% 45% at 50% 42%, rgba(56,189,248,0.13) 0%, transparent 70%), radial-gradient(40% 40% at 72% 70%, rgba(129,140,248,0.10) 0%, transparent 70%)',
+            'radial-gradient(circle 240px at 50% 42%, rgba(56,189,248,0.13) 0%, transparent 70%), radial-gradient(circle 200px at 72% 70%, rgba(129,140,248,0.10) 0%, transparent 70%)',
         }}
         aria-hidden="true"
       />
-      <div className="relative flex flex-col items-center text-center">
+      <div className="relative flex w-full max-w-sm flex-col items-center px-2 text-center">
         <div className="relative flex aspect-square h-28 w-28 shrink-0 items-center justify-center">
           <span className="loading-orbit absolute inset-0 rounded-full border border-white/[0.07]" aria-hidden="true" />
           <span className="loading-orbit loading-orbit-delay absolute inset-3 rounded-full border border-cyan-300/15" aria-hidden="true" />

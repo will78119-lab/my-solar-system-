@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
@@ -156,6 +156,8 @@ interface OrbiterProps {
   detailMode: boolean;
   /** Focused in Detailed Mode: orbit pauses and the model slowly turns. */
   focused: boolean;
+  /** Stations study mode: parked at the centre as a turntable subject. */
+  stationary?: boolean;
   onSelect: (id: string) => void;
   children: React.ReactNode;
 }
@@ -173,6 +175,7 @@ function Orbiter({
   extentUnits,
   detailMode,
   focused,
+  stationary = false,
   onSelect,
   children,
 }: OrbiterProps) {
@@ -189,22 +192,36 @@ function Orbiter({
   const worldPos = useMemo(() => new THREE.Vector3(), []);
   const projected = useMemo(() => new THREE.Vector3(), []);
 
+  useEffect(() => {
+    modelRef.current?.traverse((object) => {
+      if ((object as THREE.Mesh).isMesh) {
+        object.castShadow = true;
+        object.receiveShadow = true;
+      }
+    });
+  }, []);
+
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.1);
-    if (!focused) {
+    if (!focused && !stationary) {
       angleRef.current += ((Math.PI * 2) / periodSec) * dt;
     }
     radiusRef.current = THREE.MathUtils.damp(radiusRef.current, orbitRadius, 2.2, dt);
     const angle = angleRef.current;
     const radius = radiusRef.current;
     if (carrierRef.current) {
-      carrierRef.current.position.set(
-        Math.cos(angle) * radius,
-        0,
-        -Math.sin(angle) * radius,
-      );
-      // Truss cross-track, modules along the velocity direction.
-      carrierRef.current.rotation.y = angle + Math.PI / 2;
+      if (stationary) {
+        carrierRef.current.position.set(0, 0, 0);
+        carrierRef.current.rotation.y = 0.35;
+      } else {
+        carrierRef.current.position.set(
+          Math.cos(angle) * radius,
+          0,
+          -Math.sin(angle) * radius,
+        );
+        // Truss cross-track, modules along the velocity direction.
+        carrierRef.current.rotation.y = angle + Math.PI / 2;
+      }
       carrierRef.current.getWorldPosition(worldPos);
       // Publish live position for the camera rig.
       const earth = registry.current.earth;
@@ -216,18 +233,29 @@ function Orbiter({
       entry.position.copy(worldPos);
       entry.radius = extentUnits * modelScale * Math.max(earth?.radius ?? 0.95, 0.001);
       projected.copy(worldPos).project(state.camera);
-      const shift = projected.x > 0.72 ? -1 : projected.x < -0.72 ? 1 : 0;
+      const shift = projected.x > 0.6 ? -1 : projected.x < -0.6 ? 1 : 0;
       setLabelShift((prev) => (prev === shift ? prev : shift));
     }
-    if (modelRef.current && focused) {
-      // Gentle showcase turn while the camera is parked on the station.
-      modelRef.current.rotation.y += dt * 0.14;
+    if (modelRef.current) {
+      // Ease to a fixed three-quarter showcase yaw while focused (an
+      // endless spin periodically turned the wings edge-on / off-frame),
+      // and back to flight attitude when released.
+      if (stationary) {
+        // Slow turntable so every side can be studied.
+        modelRef.current.rotation.y += dt * 0.22;
+        return;
+      }
+      const targetYaw = focused ? 0.55 : 0;
+      let deltaYaw = targetYaw - modelRef.current.rotation.y;
+      while (deltaYaw > Math.PI) deltaYaw -= Math.PI * 2;
+      while (deltaYaw < -Math.PI) deltaYaw += Math.PI * 2;
+      modelRef.current.rotation.y += deltaYaw * Math.min(1, dt * 2.4);
     }
   });
 
   return (
-    <group rotation={[inclinationDeg * DEG, 0, 0]}>
-      <OrbitRing radius={orbitRadius} color={labelColor} opacity={detailMode ? 0.3 : 0.4} />
+    <group rotation={[stationary ? 0 : inclinationDeg * DEG, 0, 0]}>
+      {!stationary && <OrbitRing radius={orbitRadius} color={labelColor} opacity={detailMode ? 0.3 : 0.4} />}
       <group ref={carrierRef}>
         <group ref={modelRef} scale={modelScale}>
           {children}
@@ -251,16 +279,16 @@ function Orbiter({
           <sphereGeometry args={[detailMode ? 0.34 : 0.2, 12, 8]} />
           <meshBasicMaterial transparent opacity={0} depthWrite={false} />
         </mesh>
-        {(showLabel || hovered) && !focused && (
+        {(showLabel || hovered) && !focused && !stationary && (
           <Html
             position={[0, detailMode ? 0.38 : 0.3, 0]}
             center
-            zIndexRange={[30, 0]}
+            zIndexRange={[20, 0]}
             style={{ pointerEvents: 'none' }}
           >
             <div
               className="planet-tag"
-              style={{ transform: `translateX(${labelShift * 42}%)` }}
+              style={{ transform: `translateX(${labelShift * 62}%)` }}
             >
               <span className="planet-tag-dot" style={{ background: labelColor }} />
               <span className="planet-tag-name">{t(labelKey, undefined, { digits: false })}</span>
@@ -277,6 +305,8 @@ interface EarthSatellitesProps {
   layers: SatelliteLayerState;
   showLabels: boolean;
   detailMode: boolean;
+  /** Stations study mode: only the selected station, parked at centre. */
+  stationsOnly?: boolean;
   focusedStationId: string | null;
   onSelectSatellite: (id: string) => void;
 }
@@ -292,6 +322,7 @@ export function EarthSatellites({
   layers,
   showLabels,
   detailMode,
+  stationsOnly = false,
   focusedStationId,
   onSelectSatellite,
 }: EarthSatellitesProps) {
@@ -309,12 +340,13 @@ export function EarthSatellites({
 
   return (
     <group ref={rootRef}>
-      {layers.stations && (
+      {(layers.stations || stationsOnly) && (
         <>
+          {(!stationsOnly || focusedStationId === 'iss') && (
           <Orbiter
             id="iss"
             labelKey="earth.issShort"
-            orbitRadius={detailMode ? 1.44 : 1.26}
+            orbitRadius={detailMode ? 1.34 : 1.26}
             inclinationDeg={51.6}
             periodSec={55}
             phase={0.6}
@@ -324,14 +356,17 @@ export function EarthSatellites({
             extentUnits={0.3}
             detailMode={detailMode}
             focused={focusedStationId === 'iss'}
+            stationary={stationsOnly}
             onSelect={onSelectSatellite}
           >
             <IssModel />
           </Orbiter>
+          )}
+          {(!stationsOnly || focusedStationId === 'tiangong') && (
           <Orbiter
             id="tiangong"
             labelKey="earth.tiangongShort"
-            orbitRadius={detailMode ? 1.6 : 1.38}
+            orbitRadius={detailMode ? 1.47 : 1.38}
             inclinationDeg={41.5}
             periodSec={68}
             phase={3.4}
@@ -341,18 +376,20 @@ export function EarthSatellites({
             extentUnits={0.25}
             detailMode={detailMode}
             focused={focusedStationId === 'tiangong'}
+            stationary={stationsOnly}
             onSelect={onSelectSatellite}
           >
             <TiangongModel />
           </Orbiter>
+          )}
         </>
       )}
 
-      {layers.telescopes && (
+      {(layers.telescopes || stationsOnly) && (!stationsOnly || focusedStationId === 'hubble') && (
         <Orbiter
           id="hubble"
           labelKey="earth.hubbleShort"
-          orbitRadius={detailMode ? 1.76 : 1.52}
+          orbitRadius={detailMode ? 1.6 : 1.52}
           inclinationDeg={28.5}
           periodSec={80}
           phase={5.1}
@@ -362,18 +399,19 @@ export function EarthSatellites({
           extentUnits={0.13}
           detailMode={detailMode}
           focused={focusedStationId === 'hubble'}
+            stationary={stationsOnly}
           onSelect={onSelectSatellite}
         >
           <HubbleModel />
         </Orbiter>
       )}
 
-      {layers.navigation && <OrbitRing radius={2.25} color="#34d399" opacity={0.22} inclinationDeg={55} />}
-      {layers.weather && <OrbitRing radius={3.35} color="#38bdf8" opacity={0.3} />}
-      {layers.communications && <OrbitRing radius={1.3} color="#f472b6" opacity={0.16} inclinationDeg={53} />}
-      {layers.observation && <OrbitRing radius={1.42} color="#a3e635" opacity={0.18} inclinationDeg={82} />}
+      {!stationsOnly && layers.navigation && <OrbitRing radius={2.25} color="#34d399" opacity={0.22} inclinationDeg={55} />}
+      {!stationsOnly && layers.weather && <OrbitRing radius={3.35} color="#38bdf8" opacity={0.3} />}
+      {!stationsOnly && layers.communications && <OrbitRing radius={1.3} color="#f472b6" opacity={0.16} inclinationDeg={53} />}
+      {!stationsOnly && layers.observation && <OrbitRing radius={1.42} color="#a3e635" opacity={0.18} inclinationDeg={82} />}
 
-      {SHELLS.filter((shell) => layers[shell.category]).map((shell) => (
+      {!stationsOnly && SHELLS.filter((shell) => layers[shell.category]).map((shell) => (
         <SatelliteShell key={shell.category} config={shell} />
       ))}
     </group>
