@@ -235,8 +235,26 @@ html[lang='en'] .section-label {
     inset -5px -5px 9px rgba(0, 0, 0, 0.5),
     inset 2px 2px 4px rgba(255, 255, 255, 0.3),
     0 0 0 2px rgba(255, 255, 255, 0.16),
-    0 0 18px 2px var(--orb-glow, rgba(103, 232, 249, 0.45));
+    /* Tight glow: the old 18px spread washed over the label below and
+       made the selected (white) label white-on-white. */
+    0 0 10px 0 var(--orb-glow, rgba(103, 232, 249, 0.45));
   transform: translateY(-1px) scale(1.08);
+}
+
+/* Selected dock label sits on a dark pill so it stays readable over the
+   orb glow on every planet colour. */
+.dock-label-active {
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(3, 6, 18, 0.82);
+  box-shadow: inset 0 0 0 1px rgba(125, 211, 252, 0.35);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+}
+
+/* Myanmar digits must never fall back to a Latin/system font (the ၂
+   glyph rendered like a Latin J); force the Myanmar stack. */
+.myanmar-digits {
+  font-family: var(--font-myanmar);
 }
 
 .group:hover .dock-orb-active {

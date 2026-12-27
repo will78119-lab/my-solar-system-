@@ -8,9 +8,12 @@ import { CompareModal } from './components/ui/CompareModal';
 import { ControlBar } from './components/ui/ControlBar';
 import { EarthExplorer, type EarthView } from './components/ui/EarthExplorer';
 import { EarthDetailPanel } from './components/ui/EarthDetailPanel';
+import { SpacecraftGallery, SpacecraftPanel } from './components/ui/SpacecraftPanel';
+import { SPACECRAFT_IDS } from './data/spacecraft';
 import {
   DEFAULT_SATELLITE_LAYERS,
-  DETAIL_STATION_IDS,
+  ORBIT_CRAFT_BY_ID,
+  type EarthDetailTab,
   type EarthLayerId,
   type SatelliteCategoryId,
   type SatelliteLayerState,
@@ -41,14 +44,18 @@ interface InitialView {
   earthView: EarthView | null;
   /** ?view=detail/interior/stations/iss opens Earth Detailed Mode. */
   earthDetail: boolean;
-  detailTab: 'interior' | 'stations';
+  detailTab: EarthDetailTab;
   detailStationId: string | null;
+  orbitFocusId: string | null;
+  /** ?view=spacecraft&id=<id> opens the Spacecraft Explorer. */
+  spacecraftId: string | null;
+  spacecraftGallery: boolean;
 }
 
 /** Read ?planet=<id>&date=YYYY-MM-DD deep-link parameters, if present. */
 function readInitialView(): InitialView {
   if (typeof window === 'undefined')
-    return { planetId: null, dateMs: null, earthView: null, earthDetail: false, detailTab: 'interior', detailStationId: null };
+    return { planetId: null, dateMs: null, earthView: null, earthDetail: false, detailTab: 'interior', detailStationId: null, orbitFocusId: null, spacecraftId: null, spacecraftGallery: false };
   try {
     const params = new URLSearchParams(window.location.search);
     const planet = params.get('planet');
@@ -63,13 +70,27 @@ function readInitialView(): InitialView {
         : null;
     const earthDetail =
       viewParam === 'detail' || viewParam === 'interior' ||
-      viewParam === 'stations' || viewParam === 'iss';
-    const detailTab: 'interior' | 'stations' =
-      viewParam === 'stations' || viewParam === 'iss' ? 'stations' : 'interior';
+      viewParam === 'stations' || viewParam === 'iss' || viewParam === 'orbit';
+    const detailTab: EarthDetailTab =
+      viewParam === 'stations' || viewParam === 'iss'
+        ? 'stations'
+        : viewParam === 'orbit'
+          ? 'orbit'
+          : 'interior';
     const detailStationId = viewParam === 'iss' ? 'iss' : detailTab === 'stations' ? 'iss' : null;
-    return { planetId, dateMs, earthView, earthDetail, detailTab, detailStationId };
+    const orbitFocusId =
+      viewParam === 'orbit' && params.get('id') && ORBIT_CRAFT_BY_ID[params.get('id')!]
+        ? params.get('id')
+        : null;
+    const idParam = params.get('id');
+    const spacecraftId =
+      viewParam === 'spacecraft' && idParam && SPACECRAFT_IDS.includes(idParam)
+        ? idParam
+        : null;
+    const spacecraftGallery = viewParam === 'spacecraft' && !spacecraftId;
+    return { planetId, dateMs, earthView, earthDetail, detailTab, detailStationId, orbitFocusId, spacecraftId, spacecraftGallery };
   } catch {
-    return { planetId: null, dateMs: null, earthView: null, earthDetail: false, detailTab: 'interior', detailStationId: null };
+    return { planetId: null, dateMs: null, earthView: null, earthDetail: false, detailTab: 'interior', detailStationId: null, orbitFocusId: null, spacecraftId: null, spacecraftGallery: false };
   }
 }
 
@@ -118,13 +139,18 @@ export default function App() {
   const [satelliteLayers, setSatelliteLayers] =
     useState<SatelliteLayerState>(DEFAULT_SATELLITE_LAYERS);
   const [earthDetail, setEarthDetail] = useState(false);
-  const [detailTab, setDetailTab] = useState<'interior' | 'stations'>('interior');
+  const [detailTab, setDetailTab] = useState<EarthDetailTab>('interior');
+  const [orbitFocusId, setOrbitFocusId] = useState<string | null>(null);
   const [detailStationId, setDetailStationId] = useState<string | null>(null);
   const [explode, setExplode] = useState(0);
   const explodeAnimRef = useRef<number | null>(null);
   const [detailNonce, setDetailNonce] = useState(0);
   const [cutaway, setCutaway] = useState(1);
   const [selectedLayerId, setSelectedLayerId] = useState<EarthLayerId>('outer-core');
+  const [spacecraftId, setSpacecraftId] = useState<string | null>(null);
+  const [spacecraftGalleryOpen, setSpacecraftGalleryOpen] = useState(false);
+  const [spacecraftNonce, setSpacecraftNonce] = useState(0);
+  const spacecraftReturnRef = useRef<'overview' | 'earth-stations' | 'earth-orbit'>('overview');
   const detailEnteredRef = useRef(false);
   const playingBeforeDetailRef = useRef<boolean | null>(null);
 
@@ -171,7 +197,7 @@ export default function App() {
 
   const handleSceneReady = useCallback(() => setSceneReady(true), []);
 
-  const updateUrl = useCallback((planetId: BodyId | null, view?: string | null) => {
+  const updateUrl = useCallback((planetId: BodyId | null, view?: string | null, id?: string | null) => {
     try {
       const url = new URL(window.location.href);
       if (planetId) {
@@ -183,6 +209,11 @@ export default function App() {
         url.searchParams.set('view', view);
       } else {
         url.searchParams.delete('view');
+      }
+      if (id) {
+        url.searchParams.set('id', id);
+      } else {
+        url.searchParams.delete('id');
       }
       url.searchParams.set('date', msToDateInput(clockRef.current.ms));
       window.history.replaceState(null, '', url.toString());
@@ -198,6 +229,9 @@ export default function App() {
       setEarthExplorerOpen(false);
       setEarthDetail(false);
       setDetailStationId(null);
+      setOrbitFocusId(null);
+      setSpacecraftId(null);
+      setSpacecraftGalleryOpen(false);
       if (playingBeforeDetailRef.current !== null) {
         clockRef.current.playing = playingBeforeDetailRef.current;
         setPlaying(playingBeforeDetailRef.current);
@@ -214,6 +248,9 @@ export default function App() {
     setEarthExplorerOpen(false);
     setEarthDetail(false);
     setDetailStationId(null);
+    setOrbitFocusId(null);
+    setSpacecraftId(null);
+    setSpacecraftGalleryOpen(false);
     if (playingBeforeDetailRef.current !== null) {
       clockRef.current.playing = playingBeforeDetailRef.current;
       setPlaying(playingBeforeDetailRef.current);
@@ -226,15 +263,23 @@ export default function App() {
 
 
   const detailViewParam = useCallback(
-    (tab: 'interior' | 'stations', stationId: string | null) =>
-      tab === 'stations' ? (stationId === 'iss' ? 'iss' : 'stations') : 'interior',
+    (tab: EarthDetailTab, stationId: string | null) =>
+      tab === 'stations'
+        ? stationId === 'iss'
+          ? 'iss'
+          : 'stations'
+        : tab === 'orbit'
+          ? 'orbit'
+          : 'interior',
     [],
   );
 
   const enterEarthDetail = useCallback(
-    (stationId: string | null = null, tab?: 'interior' | 'stations') => {
+    (stationId: string | null = null, tab?: EarthDetailTab) => {
       const nextTab = tab ?? (stationId ? 'stations' : 'interior');
       const nextStation = nextTab === 'stations' ? (stationId ?? 'iss') : null;
+      const nextOrbitFocus =
+        nextTab === 'orbit' && stationId && ORBIT_CRAFT_BY_ID[stationId] ? stationId : null;
       setCompareOpen(false);
       setSourcesOpen(false);
       setEarthExplorerOpen(false);
@@ -242,31 +287,49 @@ export default function App() {
         setCommand((prev) => ({ focusId: 'earth', nonce: prev.nonce + 1 }));
       }
       setInspectorOpen(false);
-      // Freeze simulation time in Detailed Mode so the cutaway Earth and
-      // its lighting stay put instead of rotating into night within seconds.
+      // Freeze simulation time for interior/stations so the cutaway and
+      // showcase stay put. Earth Orbit view is the exception: Earth and
+      // its spacecraft keep moving, tied to the sim clock (capped rates),
+      // so restore the user's playing state there.
       if (playingBeforeDetailRef.current === null) {
         playingBeforeDetailRef.current = clockRef.current.playing;
       }
-      clockRef.current.playing = false;
-      setPlaying(false);
-      if (!detailEnteredRef.current) {
-        detailEnteredRef.current = true;
-        // Start uncluttered: stations + telescopes only, shells opt-in.
+      if (nextTab === 'orbit') {
+        clockRef.current.playing = playingBeforeDetailRef.current;
+        setPlaying(playingBeforeDetailRef.current);
+        // Show every category orbiting Earth, like planets around the Sun.
         setSatelliteLayers({
           stations: true,
           telescopes: true,
-          navigation: false,
-          weather: false,
-          communications: false,
-          observation: false,
+          navigation: true,
+          weather: true,
+          communications: true,
+          observation: true,
         });
+      } else {
+        clockRef.current.playing = false;
+        setPlaying(false);
+        if (!detailEnteredRef.current) {
+          // Start uncluttered: stations + telescopes only, shells opt-in.
+          setSatelliteLayers({
+            stations: true,
+            telescopes: true,
+            navigation: false,
+            weather: false,
+            communications: false,
+            observation: false,
+          });
+        }
       }
+      detailEnteredRef.current = true;
       if (nextStation) setSelectedSatelliteId(nextStation);
+      if (nextOrbitFocus) setSelectedSatelliteId(nextOrbitFocus);
       setDetailTab(nextTab);
       setDetailStationId(nextStation);
+      setOrbitFocusId(nextOrbitFocus);
       setEarthDetail(true);
       setDetailNonce((prev) => prev + 1);
-      updateUrl('earth', detailViewParam(nextTab, nextStation));
+      updateUrl('earth', detailViewParam(nextTab, nextStation), nextOrbitFocus);
     },
     [command.focusId, detailViewParam, updateUrl],
   );
@@ -283,10 +346,51 @@ export default function App() {
     restorePlayingAfterDetail();
     setEarthDetail(false);
     setDetailStationId(null);
+    setOrbitFocusId(null);
     setInspectorOpen(true);
     setCommand((prev) => ({ focusId: 'earth', nonce: prev.nonce + 1 }));
     updateUrl('earth');
   }, [restorePlayingAfterDetail, updateUrl]);
+
+  const enterSpacecraft = useCallback(
+    (id: string, returnTo: 'overview' | 'earth-stations' | 'earth-orbit' = 'overview') => {
+      if (!SPACECRAFT_IDS.includes(id)) return;
+      spacecraftReturnRef.current = returnTo;
+      setCompareOpen(false);
+      setSourcesOpen(false);
+      setEarthExplorerOpen(false);
+      setEarthDetail(false);
+      setDetailStationId(null);
+      setOrbitFocusId(null);
+      setInspectorOpen(false);
+      setSpacecraftGalleryOpen(false);
+      // Freeze simulation time while studying, like Earth Detailed Mode.
+      if (playingBeforeDetailRef.current === null) {
+        playingBeforeDetailRef.current = clockRef.current.playing;
+      }
+      clockRef.current.playing = false;
+      setPlaying(false);
+      setSpacecraftId(id);
+      setSpacecraftNonce((prev) => prev + 1);
+      updateUrl(null, 'spacecraft', id);
+    },
+    [updateUrl],
+  );
+
+  const exitSpacecraft = useCallback(() => {
+    setSpacecraftId(null);
+    if (spacecraftReturnRef.current === 'earth-stations') {
+      enterEarthDetail('iss', 'stations');
+      return;
+    }
+    if (spacecraftReturnRef.current === 'earth-orbit') {
+      enterEarthDetail(null, 'orbit');
+      return;
+    }
+    restorePlayingAfterDetail();
+    setCommand((prev) => ({ focusId: null, nonce: prev.nonce + 1 }));
+    updateUrl(null);
+  }, [enterEarthDetail, restorePlayingAfterDetail, updateUrl]);
 
   const focusDetailStation = useCallback(
     (stationId: string | null) => {
@@ -301,20 +405,24 @@ export default function App() {
   );
 
   const switchDetailTab = useCallback(
-    (tab: 'interior' | 'stations') => {
-      setDetailTab(tab);
-      if (tab === 'stations') {
-        const stationId = detailStationId ?? 'iss';
-        setSelectedSatelliteId(stationId);
-        setDetailStationId(stationId);
-        updateUrl('earth', detailViewParam('stations', stationId));
-      } else {
-        setDetailStationId(null);
-        updateUrl('earth', detailViewParam('interior', null));
-      }
-      setDetailNonce((prev) => prev + 1);
+    (tab: EarthDetailTab) => {
+      // Reuse the entry path so clock freeze/restore and layers stay right.
+      enterEarthDetail(
+        tab === 'stations' ? (detailStationId ?? 'iss') : tab === 'orbit' ? orbitFocusId : null,
+        tab,
+      );
     },
-    [detailStationId, detailViewParam, updateUrl],
+    [detailStationId, orbitFocusId, enterEarthDetail],
+  );
+
+  const focusOrbitCraft = useCallback(
+    (craftId: string | null) => {
+      setOrbitFocusId(craftId);
+      if (craftId) setSelectedSatelliteId(craftId);
+      setDetailNonce((prev) => prev + 1);
+      updateUrl('earth', 'orbit', craftId);
+    },
+    [updateUrl],
   );
 
   // Exploded-layer animation: play separates, play again reassembles.
@@ -356,8 +464,12 @@ export default function App() {
   useEffect(() => {
     if (!loaded || initialPlanetOpenedRef.current) return;
     initialPlanetOpenedRef.current = true;
-    if (initialView.planetId === 'earth' && initialView.earthDetail) {
-      enterEarthDetail(initialView.detailStationId, initialView.detailTab);
+    if (initialView.spacecraftId) {
+      enterSpacecraft(initialView.spacecraftId);
+    } else if (initialView.spacecraftGallery) {
+      setSpacecraftGalleryOpen(true);
+    } else if (initialView.planetId === 'earth' && initialView.earthDetail) {
+      enterEarthDetail(initialView.orbitFocusId ?? initialView.detailStationId, initialView.detailTab);
     } else if (initialView.planetId) {
       handleSelect(initialView.planetId);
       if (initialView.planetId === 'earth' && initialView.earthView) {
@@ -366,11 +478,16 @@ export default function App() {
         updateUrl('earth', initialView.earthView);
       }
     }
-  }, [loaded, initialView, handleSelect, updateUrl, enterEarthDetail]);
+  }, [loaded, initialView, handleSelect, updateUrl, enterEarthDetail, enterSpacecraft]);
 
   const handleTogglePlay = useCallback(() => {
     setPlaying((prev) => {
       clockRef.current.playing = !prev;
+      // A pause/play choice made inside Earth Orbit view is the user's
+      // current preference; don't let exit-restore override it.
+      if (playingBeforeDetailRef.current !== null) {
+        playingBeforeDetailRef.current = !prev;
+      }
       return !prev;
     });
   }, []);
@@ -395,8 +512,21 @@ export default function App() {
     } else {
       url.searchParams.delete('planet');
     }
-    if (earthDetail && command.focusId === 'earth') {
-      url.searchParams.set('view', detailTab === 'stations' ? (detailStationId === 'iss' ? 'iss' : 'stations') : 'interior');
+    if (spacecraftId) {
+      url.searchParams.delete('planet');
+      url.searchParams.set('view', 'spacecraft');
+      url.searchParams.set('id', spacecraftId);
+    } else if (earthDetail && command.focusId === 'earth') {
+      url.searchParams.set(
+        'view',
+        detailTab === 'stations'
+          ? detailStationId === 'iss'
+            ? 'iss'
+            : 'stations'
+          : detailTab,
+      );
+      if (detailTab === 'orbit' && orbitFocusId) url.searchParams.set('id', orbitFocusId);
+      else url.searchParams.delete('id');
     } else if (earthExplorerOpen && command.focusId === 'earth') {
       url.searchParams.set('view', earthView);
     } else {
@@ -421,7 +551,7 @@ export default function App() {
         updateUrl(command.focusId);
       }
     }
-  }, [command.focusId, earthDetail, detailTab, detailStationId, earthExplorerOpen, earthView, updateUrl]);
+  }, [command.focusId, spacecraftId, earthDetail, detailTab, detailStationId, orbitFocusId, earthExplorerOpen, earthView, updateUrl]);
 
   const handleScreenshot = useCallback(() => {
     const canvas = document.querySelector('canvas');
@@ -458,8 +588,11 @@ export default function App() {
   const handleSelectSatellite = useCallback(
     (id: string) => {
       setSelectedSatelliteId(id);
-      if ((DETAIL_STATION_IDS as readonly string[]).includes(id)) {
-        enterEarthDetail(id);
+      if (ORBIT_CRAFT_BY_ID[id]) {
+        // Clicking a craft (scene or search) opens the Earth-centred
+        // orbit view following it; isolated showcase stays one tap away.
+        if (earthDetail && detailTab === 'orbit') focusOrbitCraft(id);
+        else enterEarthDetail(id, 'orbit');
         return;
       }
       if (command.focusId !== 'earth') handleSelect('earth');
@@ -467,14 +600,14 @@ export default function App() {
       setEarthExplorerOpen(true);
       if (!earthDetail) updateUrl('earth', 'satellites');
     },
-    [command.focusId, earthDetail, enterEarthDetail, handleSelect, updateUrl],
+    [command.focusId, earthDetail, detailTab, enterEarthDetail, focusOrbitCraft, handleSelect, updateUrl],
   );
 
   const handleToggleSatelliteLayer = useCallback(
     (id: SatelliteCategoryId) => {
       setSatelliteLayers((prev) => {
         const turningOff = prev[id];
-        if (turningOff && earthDetail && detailStationId) {
+        if (turningOff && earthDetail && detailTab === 'stations' && detailStationId) {
           const category = detailStationId === 'hubble' ? 'telescopes' : 'stations';
           if (id === category) {
             // Defer so the flight starts after the layer state settles.
@@ -484,7 +617,7 @@ export default function App() {
         return { ...prev, [id]: !prev[id] };
       });
     },
-    [detailStationId, earthDetail, focusDetailStation],
+    [detailStationId, detailTab, earthDetail, focusDetailStation],
   );
 
   const handleFlightStart = useCallback(
@@ -545,6 +678,9 @@ export default function App() {
             onSelectSatellite={handleSelectSatellite}
             detailMode={earthDetail}
             detailTab={detailTab}
+            orbitFocusId={orbitFocusId}
+            spacecraftId={spacecraftId}
+            spacecraftNonce={spacecraftNonce}
             explode={explode}
             detailStationId={detailStationId}
             detailNonce={detailNonce}
@@ -575,6 +711,9 @@ export default function App() {
         onHome={handleReset}
         onSelectBody={handleSelect}
         onSelectSatellite={handleSelectSatellite}
+        onOpenSpacecraft={() => setSpacecraftGalleryOpen(true)}
+        onSelectSpacecraft={(id) => enterSpacecraft(id)}
+        onOpenEarthOrbit={() => enterEarthDetail(null, 'orbit')}
       />
 
       {sceneUnavailable ? (
@@ -617,7 +756,7 @@ export default function App() {
         </div>
       ) : (
         <>
-          {!earthDetail && (
+          {!earthDetail && !spacecraftId && (
           <ControlBar
             scaleMode={scaleMode}
             onScaleModeChange={setScaleMode}
@@ -642,14 +781,14 @@ export default function App() {
           />
           )}
 
-          {focusId === null && loaded ? (
+          {focusId === null && loaded && !spacecraftId ? (
             <HeroIntro scaleMode={scaleMode} onExploreEarth={() => handleSelect('earth')} />
           ) : null}
 
-          {!earthDetail && <OrbitHints />}
+          {!earthDetail && !spacecraftId && <OrbitHints />}
 
           {/* Small persistent source credit (desktop) */}
-          {!earthDetail && (
+          {!earthDetail && !spacecraftId && (
           <button
             type="button"
             onClick={() => setSourcesOpen(true)}
@@ -663,7 +802,7 @@ export default function App() {
 
           <InspectorPanel
             focusId={focusId}
-            open={inspectorOpen && !earthDetail}
+            open={inspectorOpen && !earthDetail && !spacecraftId}
             onClose={handleCloseInspector}
             onNavigate={handleSelect}
             onOpenCompare={() => setCompareOpen(true)}
@@ -675,7 +814,7 @@ export default function App() {
             onTempUnitChange={setTempUnit}
           />
 
-          {!earthDetail && <PlanetDock selectedId={focusId} onSelect={handleSelect} />}
+          {!earthDetail && !spacecraftId && <PlanetDock selectedId={focusId} onSelect={handleSelect} />}
 
           <EarthDetailPanel
             open={earthDetail}
@@ -685,16 +824,42 @@ export default function App() {
             onExplodeChange={handleExplodeChange}
             onAnimateExplode={animateExplode}
             focusedStationId={detailStationId}
+            orbitFocusId={orbitFocusId}
+            onFocusOrbitCraft={focusOrbitCraft}
+            onShowcaseStation={(id) => enterEarthDetail(id, 'stations')}
+            layers={satelliteLayers}
+            onToggleLayer={handleToggleSatelliteLayer}
+            playing={playing}
+            speedId={speedId}
+            onTogglePlay={handleTogglePlay}
+            onSpeedChange={handleSpeedChange}
             selectedLayerId={selectedLayerId}
             onSelectLayer={handleSelectLayer}
             cutaway={cutaway}
+            showLabels={showLabels}
             onCutawayChange={setCutaway}
             onFocusStation={focusDetailStation}
+            onOpenSpacecraft={(id) => enterSpacecraft(id, detailTab === 'orbit' ? 'earth-orbit' : 'earth-stations')}
             onExit={exitEarthDetail}
             onOpenExplorer={handleOpenEarthExplorer}
           />
         </>
       )}
+
+      <SpacecraftPanel
+        spacecraftId={spacecraftId}
+        onSelect={(id) => enterSpacecraft(id, spacecraftReturnRef.current)}
+        onOpenGallery={() => setSpacecraftGalleryOpen(true)}
+        onExit={exitSpacecraft}
+      />
+
+      <SpacecraftGallery
+        open={spacecraftGalleryOpen}
+        onClose={() => setSpacecraftGalleryOpen(false)}
+        onSelect={(id) =>
+          enterSpacecraft(id, spacecraftId ? spacecraftReturnRef.current : 'overview')
+        }
+      />
 
       <WarpOverlay flight={flight} onComplete={handleWarpComplete} />
 
@@ -714,7 +879,7 @@ export default function App() {
         onClose={() => {
           setEarthExplorerOpen(false);
           if (earthDetail) {
-            updateUrl('earth', detailTab === 'stations' ? (detailStationId === 'iss' ? 'iss' : 'stations') : 'interior');
+            updateUrl('earth', detailViewParam(detailTab, detailStationId), detailTab === 'orbit' ? orbitFocusId : null);
           } else {
             updateUrl(command.focusId);
           }

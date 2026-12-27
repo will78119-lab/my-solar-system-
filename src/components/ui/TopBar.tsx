@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { ArrowLeftRight, Database } from 'lucide-react';
+import { ArrowLeftRight, Database, Rocket } from 'lucide-react';
 import type { BodyId } from '../../data/solarSystem';
 import { useI18n } from '../../i18n';
 import { SearchBox } from './SearchBox';
@@ -54,9 +54,12 @@ interface TopBarProps {
   onHome: () => void;
   onSelectBody: (id: BodyId) => void;
   onSelectSatellite: (id: string) => void;
+  onOpenSpacecraft: () => void;
+  onSelectSpacecraft: (id: string) => void;
+  onOpenEarthOrbit: () => void;
 }
 
-export function TopBar({ onOpenSources, onHome, onSelectBody, onSelectSatellite }: TopBarProps) {
+export function TopBar({ onOpenSources, onHome, onSelectBody, onSelectSatellite, onOpenSpacecraft, onSelectSpacecraft, onOpenEarthOrbit }: TopBarProps) {
   const { lang, setLang, numeralStyle, toggleNumeralStyle, t } = useI18n();
 
   const numeralName =
@@ -94,7 +97,23 @@ export function TopBar({ onOpenSources, onHome, onSelectBody, onSelectSatellite 
         </button>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          <SearchBox onSelect={onSelectBody} onSelectSatellite={onSelectSatellite} />
+          <button
+            type="button"
+            onClick={onOpenSpacecraft}
+            title={t('spacecraft.title')}
+            aria-label={t('spacecraft.title')}
+            className="inline-flex h-[34px] items-center gap-1.5 rounded-full border border-amber-300/30 bg-amber-400/10 px-2.5 text-[11.5px] font-semibold leading-[1.6] text-amber-100 transition-all hover:border-amber-300/50 hover:bg-amber-400/20 hover:text-white sm:px-3"
+          >
+            <Rocket className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="hidden min-[560px]:inline">{t('topbar.spacecraft')}</span>
+          </button>
+
+          <SearchBox
+            onSelect={onSelectBody}
+            onSelectSatellite={onSelectSatellite}
+            onSelectSpacecraft={onSelectSpacecraft}
+            onOpenEarthOrbit={onOpenEarthOrbit}
+          />
 
           <div
             className="inline-flex items-center rounded-full border border-white/10 bg-white/[0.045] p-0.5"
@@ -138,7 +157,9 @@ export function TopBar({ onOpenSources, onHome, onSelectBody, onSelectSatellite 
             <span className={numeralStyle === 'latin' ? 'font-semibold text-white' : 'text-slate-500'}>
               123
             </span>
-            <span className={numeralStyle === 'myanmar' ? 'font-semibold text-white' : 'text-slate-500'}>
+            <span
+              className={`myanmar-digits text-[12.5px] leading-[1.9] ${numeralStyle === 'myanmar' ? 'font-semibold text-white' : 'text-slate-500'}`}
+            >
               ၁၂၃
             </span>
           </button>

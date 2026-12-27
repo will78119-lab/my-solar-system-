@@ -1,0 +1,170 @@
+import { Component, Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useFrame, useLoader } from '@react-three/fiber';
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import type { SpacecraftDef } from '../../data/spacecraft';
+import { useSceneRegistry } from './registry';
+import { HubbleModel, IssModel, TiangongModel } from './stationModels';
+
+/** Generic meshopt GLB loader with shadows + tuned env intensity. */
+function GlbScene({ url }: { url: string }) {
+  const gltf = useLoader(GLTFLoader, url, (loader) => {
+    loader.setMeshoptDecoder(MeshoptDecoder);
+  });
+  const scene = useMemo(() => {
+    const clone = gltf.scene.clone(true);
+    clone.traverse((object) => {
+      const mesh = object as THREE.Mesh;
+      if (mesh.isMesh) {
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        materials.forEach((material) => {
+          const standard = material as THREE.MeshStandardMaterial;
+          if ('envMapIntensity' in standard) standard.envMapIntensity = 0.85;
+          if (standard.map) standard.map.anisotropy = 8;
+        });
+      }
+    });
+    return clone;
+  }, [gltf]);
+  return <primitive object={scene} />;
+}
+
+class GlbErrorBoundary extends Component<
+  { fallback: ReactNode; children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
+/**
+ * Lazy GLB with a procedural/placeholder fallback while loading and on
+ * error, so the scene never breaks waiting on a model download.
+ */
+export function GlbModel({ url, fallback }: { url: string; fallback: ReactNode }) {
+  return (
+    <GlbErrorBoundary fallback={fallback}>
+      <Suspense fallback={fallback}>
+        <GlbScene url={url} />
+      </Suspense>
+    </GlbErrorBoundary>
+  );
+}
+
+/** Simple gold-bus probe placeholder for craft without a procedural model. */
+function ProbePlaceholder() {
+  return (
+    <group>
+      <mesh castShadow receiveShadow>
+        <boxGeometry args={[0.22, 0.22, 0.3]} />
+        <meshStandardMaterial color="#c9973f" metalness={0.75} roughness={0.38} />
+      </mesh>
+      <mesh position={[0, 0.2, 0.05]} rotation={[Math.PI / 2.6, 0, 0]} castShadow>
+        <coneGeometry args={[0.24, 0.14, 32, 1, true]} />
+        <meshStandardMaterial color="#e8ecf2" metalness={0.35} roughness={0.45} side={THREE.DoubleSide} />
+      </mesh>
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[side * 0.36, 0, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.42, 0.16, 0.012]} />
+          <meshStandardMaterial color="#27407c" metalness={0.55} roughness={0.32} />
+        </mesh>
+      ))}
+      <mesh position={[0, -0.24, 0]} castShadow>
+        <cylinderGeometry args={[0.012, 0.012, 0.3, 8]} />
+        <meshStandardMaterial color="#cbd5e1" metalness={0.7} roughness={0.35} />
+      </mesh>
+    </group>
+  );
+}
+
+export function spacecraftFallback(id: string): ReactNode {
+  // Procedural models are authored at station scale; enlarge to roughly
+  // match the normalized GLB framing while the real model downloads.
+  if (id === 'iss') return <IssModel />;
+  if (id === 'tiangong')
+    return (
+      <group scale={2.1} rotation={[0, 1.45, 0]}>
+        <TiangongModel />
+      </group>
+    );
+  if (id === 'hubble')
+    return (
+      <group scale={3.6} rotation={[0, 1.45, 0]}>
+        <HubbleModel />
+      </group>
+    );
+  return <ProbePlaceholder />;
+}
+
+/**
+ * Isolated spacecraft showcase: one craft at the origin on a gentle
+ * oscillating turntable (near-horizontal pose, never edge-on), studio
+ * lighting, starfield only — no Earth/planets clutter, matching the
+ * stations study mode William asked for.
+ */
+export function SpacecraftStage({ def }: { def: SpacecraftDef }) {
+  const registry = useSceneRegistry();
+  const modelRef = useRef<THREE.Group>(null);
+  const timeRef = useRef(0);
+
+  useEffect(() => {
+    timeRef.current = 0;
+    if (modelRef.current) modelRef.current.rotation.y = def.yaw;
+    registry.current.stations[def.id] = {
+      position: new THREE.Vector3(0, 0, 0),
+      radius: def.extent,
+      heightRadius: def.height,
+    };
+  }, [def, registry]);
+
+  useFrame((_, delta) => {
+    timeRef.current += Math.min(delta, 0.1);
+    if (modelRef.current) {
+      modelRef.current.rotation.y =
+        def.yaw + Math.sin(timeRef.current * 0.22) * 0.22;
+    }
+  });
+
+  return (
+    <group>
+      {/* Studio key/fill so models read realistic against the starfield. */}
+      <directionalLight
+        position={[6, 7, 9]}
+        intensity={3.2}
+        color="#fff4e0"
+        castShadow
+        shadow-mapSize-width={1024}
+        shadow-mapSize-height={1024}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.01}
+        shadow-camera-left={-2}
+        shadow-camera-right={2}
+        shadow-camera-top={2}
+        shadow-camera-bottom={-2}
+        shadow-camera-near={2}
+        shadow-camera-far={30}
+      />
+      <directionalLight position={[-7, -3, 6]} intensity={1.1} color="#7fb2ff" />
+      <hemisphereLight intensity={0.55} color="#bcd6ff" groundColor="#1a1208" />
+      <group rotation={[0, 0.35, 0]}>
+        <group ref={modelRef} scale={def.modelScale}>
+          <group rotation={def.tilt ?? [0, 0, 0]}>
+            {def.model ? (
+              <GlbModel url={def.model} fallback={spacecraftFallback(def.id)} />
+            ) : (
+              spacecraftFallback(def.id)
+            )}
+          </group>
+        </group>
+      </group>
+    </group>
+  );
+}

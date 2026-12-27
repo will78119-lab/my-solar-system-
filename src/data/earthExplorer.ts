@@ -442,3 +442,70 @@ export const STATION_FACTS: Record<string, StationFacts> = {
 };
 
 export const DETAIL_STATION_IDS = ['iss', 'tiangong', 'hubble'] as const;
+
+/** Earth study modes: interior only, Earth-centred orbit, stations only. */
+export type EarthDetailTab = 'interior' | 'orbit' | 'stations';
+
+export interface OrbitCraft {
+  id: string;
+  category: SatelliteCategoryId;
+  /** Mean altitude above Earth's surface, km. */
+  altitudeKm: number;
+  /** Orbital period in days. */
+  periodDays: number;
+  periodLabel: Bilingual;
+  inclinationDeg: number;
+  /** Scene orbit radius in Earth radii (compressed, educational scale). */
+  sceneRadius: number;
+  /** True when a v1.6 deep-history spacecraft entry exists. */
+  hasDeepHistory: boolean;
+}
+
+/**
+ * Named craft shown orbiting Earth in the Earth Orbit view. ISS, Tiangong
+ * and Hubble use real 3D models; the others are representative markers for
+ * their constellation/shell (Landsat 9, one GPS, one GOES, one Starlink).
+ * Scene radii are compressed so the GEO ring fits a portrait phone frame
+ * with Earth large in the centre; real altitudes are shown in the panel.
+ */
+export const ORBIT_CRAFT: OrbitCraft[] = [
+  {
+    id: 'iss', category: 'stations', altitudeKm: 420, periodDays: 0.0646,
+    periodLabel: { my: '~၉၃ မိနစ်', en: '~93 minutes' },
+    inclinationDeg: 51.6, sceneRadius: 1.28, hasDeepHistory: true,
+  },
+  {
+    id: 'tiangong', category: 'stations', altitudeKm: 390, periodDays: 0.0632,
+    periodLabel: { my: '~၉၁ မိနစ်', en: '~91 minutes' },
+    inclinationDeg: 41.5, sceneRadius: 1.38, hasDeepHistory: true,
+  },
+  {
+    id: 'hubble', category: 'telescopes', altitudeKm: 535, periodDays: 0.066,
+    periodLabel: { my: '~၉၅ မိနစ်', en: '~95 minutes' },
+    inclinationDeg: 28.5, sceneRadius: 1.5, hasDeepHistory: true,
+  },
+  {
+    id: 'starlink', category: 'communications', altitudeKm: 550, periodDays: 0.066,
+    periodLabel: { my: '~၉၅ မိနစ်', en: '~95 minutes' },
+    inclinationDeg: 53, sceneRadius: 1.34, hasDeepHistory: false,
+  },
+  {
+    id: 'landsat-9', category: 'observation', altitudeKm: 705, periodDays: 0.0688,
+    periodLabel: { my: '~၉၉ မိနစ်', en: '~99 minutes' },
+    inclinationDeg: 98.2, sceneRadius: 1.6, hasDeepHistory: false,
+  },
+  {
+    id: 'navstar-gps', category: 'navigation', altitudeKm: 20200, periodDays: 0.4986,
+    periodLabel: { my: '~၁၁ နာရီ ၅၈ မိနစ်', en: '~11 h 58 min' },
+    inclinationDeg: 55, sceneRadius: 2.05, hasDeepHistory: false,
+  },
+  {
+    id: 'goes', category: 'weather', altitudeKm: 35786, periodDays: 0.9973,
+    periodLabel: { my: '၂၃ နာရီ ၅၆ မိနစ် (ကမ္ဘာနှင့် အတူလည်)', en: '23 h 56 min (turns with Earth)' },
+    inclinationDeg: 0, sceneRadius: 2.62, hasDeepHistory: false,
+  },
+];
+
+export const ORBIT_CRAFT_BY_ID: Record<string, OrbitCraft> = Object.fromEntries(
+  ORBIT_CRAFT.map((craft) => [craft.id, craft]),
+);

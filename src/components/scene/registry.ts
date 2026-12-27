@@ -5,6 +5,8 @@ import type { BodyId } from '../../data/solarSystem';
 export interface LiveBodyState {
   position: Vector3;
   radius: number;
+  /** Stations only: projected half-height for anisotropic camera framing. */
+  heightRadius?: number;
 }
 
 export interface SceneRegistryState extends Partial<Record<BodyId, LiveBodyState>> {

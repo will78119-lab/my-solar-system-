@@ -11,7 +11,8 @@
     "numeralsLatinName": "Arabic numerals (123)",
     "numeralsMyanmarName": "Myanmar numerals (၁၂၃)",
     "sources": "Data sources",
-    "sourcesShort": "Sources"
+    "sourcesShort": "Sources",
+    "spacecraft": "Spacecraft"
   },
   "controls": {
     "groupLabel": "View controls",
@@ -382,6 +383,18 @@
     "esa": {
       "title": "ESA — Solar System",
       "desc": "European Space Agency overview of the Solar System and its exploration, used as a cross-check."
+    },
+    "nasaModels": {
+      "title": "NASA 3D Models",
+      "desc": "Spacecraft 3D models from NASA Science and NASA 3D Resources (public domain): Hubble, Voyager, Parker Solar Probe, Cassini, Juno, New Horizons, Europa Clipper and James Webb."
+    },
+    "spaceRadar": {
+      "title": "Space Radar Models",
+      "desc": "Tiangong 3D model by Space Radar (spaceradar.ai), MIT License."
+    },
+    "wikipedia": {
+      "title": "Wikipedia",
+      "desc": "Spacecraft history, mission timelines and technical details, cross-checked with NASA mission pages. Each spacecraft panel links its own sources."
     }
   },
   "earth": {
@@ -481,8 +494,66 @@
       "outer-core": "Outer core",
       "inner-core": "Inner core"
     },
+    "orbitStudy": "Earth orbit",
+    "orbitStudyHint": "Spacecraft orbiting Earth at the centre",
+    "tabOrbit": "Earth orbit",
+    "orbitTitle": "Earth Orbit View",
+    "orbitHint": "Just as the planets orbit the Sun, spacecraft orbit with Earth at the centre. Tap one to follow it up close.",
+    "orbitLayersTitle": "Show categories",
+    "orbitCraftTitle": "Orbiting spacecraft",
+    "orbitPeriod": "Orbital period",
+    "orbitInclination": "Inclination",
+    "orbitAltitude": "Altitude",
+    "orbitIllustrative": "The ISS position is live; other orbits are illustrative for learning. Sizes and distances are compressed so everything fits the screen.",
+    "orbitLiveIss": "The ISS is placed on the globe at its live latitude/longitude.",
+    "orbitBackToEarth": "Back to Earth view",
+    "orbitShowcase": "View alone, up close",
+    "orbitPause": "Pause",
+    "orbitPlay": "Play",
+    "orbitSpeed": "Orbit speed",
+    "orbitSearch": "Earth orbit view",
+    "orbitCraftStarlink": "Starlink",
+    "orbitCraftLandsat": "Landsat 9",
+    "orbitCraftGps": "GPS",
+    "orbitCraftGoes": "GOES",
     "issShort": "ISS",
     "tiangongShort": "Tiangong",
     "hubbleShort": "Hubble"
+  },
+  "spacecraft": {
+    "eyebrow": "Spacecraft Explorer",
+    "title": "Spacecraft",
+    "galleryHint": "Humanity’s great spacecraft — tap one to study its model and full history.",
+    "close": "Close spacecraft explorer",
+    "backToGallery": "All spacecraft",
+    "prev": "Previous spacecraft",
+    "next": "Next spacecraft",
+    "exit": "Back",
+    "statusActive": "Active",
+    "statusCompleted": "Mission complete",
+    "statusEnRoute": "En route",
+    "launched": "Launched",
+    "agency": "Agency",
+    "launchVehicle": "Launch vehicle",
+    "launchSite": "Launch site",
+    "missionType": "Mission type",
+    "destination": "Destination",
+    "statusNow": "Status now",
+    "mass": "Launch mass",
+    "size": "Size",
+    "power": "Power",
+    "tabOverview": "Overview",
+    "tabHistory": "History",
+    "tabInstruments": "Instruments",
+    "tabFacts": "Facts",
+    "discoveries": "Major discoveries & achievements",
+    "technology": "How it works",
+    "funFacts": "Fun facts",
+    "timeline": "Mission timeline",
+    "sources": "Sources",
+    "modelCredit": "Model credit",
+    "searchSpacecraft": "Spacecraft",
+    "deepHistory": "Full history & all spacecraft",
+    "pausedNote": "Simulation time is paused while you study. Drag to orbit, scroll or pinch to zoom."
   }
 }

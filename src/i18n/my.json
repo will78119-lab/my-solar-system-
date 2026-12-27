@@ -11,7 +11,8 @@
     "numeralsLatinName": "အာရဗီဂဏန်း (123)",
     "numeralsMyanmarName": "မြန်မာဂဏန်း (၁၂၃)",
     "sources": "အချက်အလက် ရင်းမြစ်များ",
-    "sourcesShort": "ရင်းမြစ်"
+    "sourcesShort": "ရင်းမြစ်",
+    "spacecraft": "အာကာသယာဉ်များ"
   },
   "controls": {
     "groupLabel": "မြင်ကွင်း ထိန်းချုပ်မှုများ",
@@ -382,6 +383,18 @@
     "esa": {
       "title": "ESA — Solar System",
       "desc": "နေအဖွဲ့အစည်းနှင့် စူးစမ်းလေ့လာရေးဆိုင်ရာ ဥရောပအာကာသအေဂျင်စီ၏ ခြုံငုံသတင်းအချက်အလက်ဖြစ်ပြီး အချက်အလက်များ ကိုက်ညီမှုရှိကြောင်း စစ်ဆေးရန် အသုံးပြုထားသည်။"
+    },
+    "nasaModels": {
+      "title": "NASA 3D Models",
+      "desc": "NASA Science နှင့် NASA 3D Resources မှ အာကာသယာဉ် 3D model များ (public domain) — Hubble၊ Voyager၊ Parker Solar Probe၊ Cassini၊ Juno၊ New Horizons၊ Europa Clipper နှင့် James Webb။"
+    },
+    "spaceRadar": {
+      "title": "Space Radar Models",
+      "desc": "Tiangong 3D model — Space Radar (spaceradar.ai), MIT License။"
+    },
+    "wikipedia": {
+      "title": "Wikipedia",
+      "desc": "အာကာသယာဉ် သမိုင်း၊ တာဝန် အချိန်ဇယားနှင့် နည်းပညာ အသေးစိတ်များကို NASA mission စာမျက်နှာများနှင့် တိုက်စစ်ထားပါတယ်။ အာကာသယာဉ်တိုင်း၏ panel မှာ ၎င်း၏ အရင်းအမြစ်များ ချိတ်ဆက်ထားပါတယ်။"
     }
   },
   "earth": {
@@ -481,8 +494,66 @@
       "outer-core": "အပြင်အူတိုင်",
       "inner-core": "အတွင်းအူတိုင်"
     },
+    "orbitStudy": "ကမ္ဘာပတ်လမ်း",
+    "orbitStudyHint": "ကမ္ဘာကို ဗဟိုပြုပြီး အာကာသယာဉ်တွေ ပတ်နေတာ ကြည့်ရန်",
+    "tabOrbit": "ကမ္ဘာပတ်လမ်း",
+    "orbitTitle": "ကမ္ဘာပတ်လမ်း မြင်ကွင်း",
+    "orbitHint": "ဂြိုဟ်တွေက နေကို ပတ်သလိုပဲ အာကာသယာဉ်တွေက ကမ္ဘာကို ဗဟိုပြုပြီး ပတ်နေပါတယ်။ တစ်ခုကို နှိပ်ရင် အနီးကပ် လိုက်ကြည့်နိုင်ပါတယ်။",
+    "orbitLayersTitle": "ပြသမည့် အမျိုးအစားများ",
+    "orbitCraftTitle": "ပတ်နေသော အာကာသယာဉ်များ",
+    "orbitPeriod": "တစ်ပတ်ကြာချိန်",
+    "orbitInclination": "ပတ်လမ်း စောင်းထောင့်",
+    "orbitAltitude": "အမြင့်",
+    "orbitIllustrative": "ISS တည်နေရာက live ဖြစ်ပြီး ကျန်ယာဉ်များ၏ ပတ်လမ်းများမှာ သင်ကြားရေးအတွက် ပုံစံပြထားခြင်း ဖြစ်ပါတယ်။ အရွယ်အစားနှင့် အကွာအဝေးကို မြင်သာအောင် ချုံ့/ချဲ့ထားပါတယ်။",
+    "orbitLiveIss": "ISS ကို live တည်နေရာ (လတ္တီတွဒ်/လောင်ဂျီတွဒ်) အတိုင်း ကမ္ဘာပေါ်တွင် ပြထားပါတယ်။",
+    "orbitBackToEarth": "ကမ္ဘာမြင်ကွင်းသို့ ပြန်ရန်",
+    "orbitShowcase": "သီးသန့် အကြီးကြီး ကြည့်ရန်",
+    "orbitPause": "ရပ်ရန်",
+    "orbitPlay": "ဆက်လည်ရန်",
+    "orbitSpeed": "ပတ်လမ်း အမြန်နှုန်း",
+    "orbitSearch": "ကမ္ဘာပတ်လမ်း မြင်ကွင်း",
+    "orbitCraftStarlink": "Starlink",
+    "orbitCraftLandsat": "Landsat 9",
+    "orbitCraftGps": "GPS",
+    "orbitCraftGoes": "GOES",
     "issShort": "ISS",
     "tiangongShort": "Tiangong",
     "hubbleShort": "Hubble"
+  },
+  "spacecraft": {
+    "eyebrow": "အာကာသယာဉ် လေ့လာခန်း",
+    "title": "အာကာသယာဉ်များ",
+    "galleryHint": "လူသားတို့၏ အထင်ကရ အာကာသယာဉ်များ — တစ်ခုကို နှိပ်ပြီး model နှင့် သမိုင်းအပြည့်အစုံကို လေ့လာပါ။",
+    "close": "အာကာသယာဉ် လေ့လာခန်း ပိတ်ရန်",
+    "backToGallery": "အာကာသယာဉ် အားလုံး",
+    "prev": "ရှေ့ အာကာသယာဉ်",
+    "next": "နောက် အာကာသယာဉ်",
+    "exit": "ပြန်ထွက်ရန်",
+    "statusActive": "ဆောင်ရွက်ဆဲ",
+    "statusCompleted": "တာဝန် ပြီးဆုံးပြီး",
+    "statusEnRoute": "ခရီးဆက်နေဆဲ",
+    "launched": "လွှတ်တင်သည့်ရက်",
+    "agency": "အေဂျင်စီ",
+    "launchVehicle": "လွှတ်တင်သော ဒုံးယာဉ်",
+    "launchSite": "လွှတ်တင်ရာ နေရာ",
+    "missionType": "တာဝန် အမျိုးအစား",
+    "destination": "ဦးတည်ရာ",
+    "statusNow": "လက်ရှိ အခြေအနေ",
+    "mass": "လွှတ်တင်ချိန် အလေးချိန်",
+    "size": "အရွယ်အစား",
+    "power": "စွမ်းအား",
+    "tabOverview": "အကျဉ်းချုပ်",
+    "tabHistory": "သမိုင်း",
+    "tabInstruments": "ကိရိယာများ",
+    "tabFacts": "အချက်အလက်များ",
+    "discoveries": "အဓိက ရှာဖွေတွေ့ရှိမှုများနှင့် အောင်မြင်မှုများ",
+    "technology": "ဘယ်လို အလုပ်လုပ်သလဲ",
+    "funFacts": "စိတ်ဝင်စားဖွယ် အချက်များ",
+    "timeline": "တာဝန် အချိန်ဇယား",
+    "sources": "အရင်းအမြစ်များ",
+    "modelCredit": "Model credit",
+    "searchSpacecraft": "အာကာသယာဉ်",
+    "deepHistory": "သမိုင်းအပြည့်အစုံနှင့် အာကာသယာဉ် အားလုံး",
+    "pausedNote": "လေ့လာနေစဉ် simulation အချိန်ကို ရပ်ထားပါတယ်။ ဆွဲပြီး လှည့်ကြည့်နိုင်ပြီး scroll/pinch နဲ့ zoom လုပ်နိုင်ပါတယ်။"
   }
 }

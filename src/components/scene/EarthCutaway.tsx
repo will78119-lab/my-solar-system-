@@ -1,9 +1,7 @@
 import { useMemo, useRef, type MutableRefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { EARTH_LAYERS, type EarthLayerId } from '../../data/earthExplorer';
-import { useI18n } from '../../i18n';
 import type { PlanetTextureSet } from './textures';
 
 /**
@@ -116,16 +114,15 @@ interface LayerStyle {
   metalness: number;
 }
 
-// Labels alternate left/right of the cutaway (never stacked over the
-// centre), each anchored on its layer's wedge edge and following that
-// layer's exploded offset.
-const LABEL_LAYOUT: Record<EarthLayerId, { side: 1 | -1; dy: number; reach: number }> = {
-  atmosphere: { side: 1, dy: 0.34, reach: 0.52 },
-  crust: { side: -1, dy: 0.3, reach: 0.58 },
-  'upper-mantle': { side: 1, dy: 0.12, reach: 0.62 },
-  'lower-mantle': { side: -1, dy: 0.02, reach: 0.62 },
-  'outer-core': { side: 1, dy: -0.14, reach: 0.58 },
-  'inner-core': { side: -1, dy: -0.3, reach: 0.52 },
+// Which screen side each layer's DOM label column sits on; the 3D anchor
+// dot is placed on the matching wedge edge.
+const LABEL_SIDE: Record<EarthLayerId, 1 | -1> = {
+  atmosphere: -1,
+  crust: -1,
+  'upper-mantle': -1,
+  'lower-mantle': 1,
+  'outer-core': 1,
+  'inner-core': 1,
 };
 
 const ANCHOR_Y: Record<EarthLayerId, number> = {
@@ -164,7 +161,6 @@ export function EarthCutaway({
   detailNonce,
   focusedStationId = null,
 }: EarthCutawayProps) {
-  const { t } = useI18n();
   const groupRef = useRef<THREE.Group>(null);
   const aimedNonceRef = useRef(-1);
   const aimUntilRef = useRef(0);
@@ -269,7 +265,18 @@ export function EarthCutaway({
   useFrame((state) => {
     const group = groupRef.current;
     if (!group) return;
-    group.scale.setScalar(Math.max(radiusRef.current, 0.001));
+    const radius = Math.max(radiusRef.current, 0.001);
+    group.scale.setScalar(radius);
+    // Recentre the exploded stack: layers peel toward local +X/+Y, which
+    // otherwise pushes the whole subject right/up and off-centre at 100%.
+    // Shift back along the group's local X axis (in parent space) by the
+    // exploded extent's centre offset (~0.56 radii across, ~0.12 up).
+    const yaw = group.rotation.y;
+    group.position.set(
+      -Math.cos(yaw) * 0.56 * explode * radius,
+      -0.12 * explode * radius,
+      Math.sin(yaw) * 0.56 * explode * radius,
+    );
     if (aimedNonceRef.current !== detailNonce) {
       aimedNonceRef.current = detailNonce;
       // Aim throughout the entry flight (the camera is still travelling
@@ -315,8 +322,6 @@ export function EarthCutaway({
     return EXPLODE_DIR.clone().multiplyScalar(EXPLODE_DIST[id] * eased);
   };
   const showInterior = amount > 0.03;
-  const edgePhi = Math.PI / 2 + wedge / 2;
-  const edgeDir = new THREE.Vector3(-Math.cos(edgePhi), 0, Math.sin(edgePhi));
 
   const selectProps = (id: EarthLayerId) => ({
     onClick: (event: { stopPropagation: () => void }) => {
@@ -442,7 +447,9 @@ export function EarthCutaway({
           ));
         })}
 
-      {/* Labels with leader lines */}
+      {/* Anchor dots on each layer. The text labels themselves are a
+          fixed DOM side-column overlay (EarthDetailPanel): projected 3D
+          labels kept stacking over the cutaway centre on portrait. */}
       {showLabels &&
         showInterior &&
         EARTH_LAYERS.map((layer) => {
@@ -450,64 +457,20 @@ export function EarthCutaway({
           const anchorY = ANCHOR_Y[layer.id];
           const horiz = Math.sqrt(Math.max(mid * mid - anchorY * anchorY, 0.004));
           const offset = layerOffset(layer.id);
-          const layout = LABEL_LAYOUT[layer.id];
-          // Anchor on the wedge edge facing the label's side.
-          const anchorEdgePhi = Math.PI / 2 + (layout.side > 0 ? wedge / 2 : -wedge / 2);
+          const side = LABEL_SIDE[layer.id];
+          const anchorEdgePhi = Math.PI / 2 + (side > 0 ? wedge / 2 : -wedge / 2);
           const anchorDir = new THREE.Vector3(
             -Math.cos(anchorEdgePhi),
             0,
             Math.sin(anchorEdgePhi),
           );
           const anchor = anchorDir.clone().multiplyScalar(horiz).setY(anchorY).add(offset);
-          // Screen-side direction in cutaway-local space (perpendicular to
-          // the wedge centre direction, which faces the camera on entry).
-          const perp = new THREE.Vector3(-edgeDir.z, 0, edgeDir.x).normalize();
-          const labelPos = anchor
-            .clone()
-            .addScaledVector(perp, layout.side * layout.reach)
-            .add(new THREE.Vector3(0, layout.dy, 0));
-          const linePositions = new Float32Array([
-            anchor.x, anchor.y, anchor.z,
-            labelPos.x, labelPos.y, labelPos.z,
-          ]);
           const selected = layer.id === selectedLayerId;
           return (
-            <group key={`label-${layer.id}`}>
-              <lineLoop renderOrder={9} frustumCulled={false}>
-                <bufferGeometry>
-                  <bufferAttribute attach="attributes-position" args={[linePositions, 3]} />
-                </bufferGeometry>
-                <lineBasicMaterial
-                  color={layer.color}
-                  transparent
-                  opacity={selected ? 0.95 : 0.55}
-                  depthTest={false}
-                  toneMapped={false}
-                />
-              </lineLoop>
-              <mesh position={anchor} renderOrder={9}>
-                <sphereGeometry args={[0.014, 10, 8]} />
-                <meshBasicMaterial color={layer.color} depthTest={false} toneMapped={false} />
-              </mesh>
-              <Html position={labelPos} center zIndexRange={[20, 0]}>
-                <button
-                  type="button"
-                  onClick={() => onSelectLayer(layer.id)}
-                  className="planet-tag"
-                  style={{
-                    pointerEvents: 'auto',
-                    cursor: 'pointer',
-                    borderColor: selected ? layer.color : undefined,
-                    background: selected ? 'rgba(10,16,36,0.92)' : undefined,
-                  }}
-                >
-                  <span className="planet-tag-dot" style={{ background: layer.color }} />
-                  <span className="planet-tag-name">
-                    {t(`earth.layerName.${layer.id}`, undefined, { digits: false })}
-                  </span>
-                </button>
-              </Html>
-            </group>
+            <mesh key={`anchor-${layer.id}`} position={anchor} renderOrder={9}>
+              <sphereGeometry args={[selected ? 0.022 : 0.014, 10, 8]} />
+              <meshBasicMaterial color={layer.color} depthTest={false} toneMapped={false} />
+            </mesh>
           );
         })}
     </group>

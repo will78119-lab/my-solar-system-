@@ -10,7 +10,9 @@ import { AsteroidBelt } from './AsteroidBelt';
 import { Background } from './Background';
 import { CameraRig, type CameraCommand } from './CameraRig';
 import { EarthSatellites } from './EarthSatellites';
-import type { EarthLayerId, SatelliteLayerState } from '../../data/earthExplorer';
+import { SpacecraftStage } from './SpacecraftStage';
+import { SPACECRAFT_DEF_BY_ID } from '../../data/spacecraft';
+import type { EarthDetailTab, EarthLayerId, SatelliteLayerState } from '../../data/earthExplorer';
 import { Planet } from './Planet';
 import { SceneRegistryContext, type BodyRegistry } from './registry';
 import { Sun } from './Sun';
@@ -31,7 +33,12 @@ interface SolarSystemSceneProps {
   satelliteLayers: SatelliteLayerState;
   onSelectSatellite: (id: string) => void;
   detailMode: boolean;
-  detailTab: 'interior' | 'stations';
+  detailTab: EarthDetailTab;
+  /** Earth Orbit view: craft the camera follows (null = whole Earth). */
+  orbitFocusId: string | null;
+  /** Spacecraft Explorer: isolated craft showcase, planets hidden. */
+  spacecraftId: string | null;
+  spacecraftNonce: number;
   explode: number;
   detailStationId: string | null;
   detailNonce: number;
@@ -146,6 +153,9 @@ export function SolarSystemScene({
   onSelectSatellite,
   detailMode,
   detailTab,
+  orbitFocusId,
+  spacecraftId,
+  spacecraftNonce,
   explode,
   detailStationId,
   detailNonce,
@@ -215,7 +225,7 @@ export function SolarSystemScene({
         />
 
         {detailMode && <DetailLights registry={registry} />}
-        {detailMode && (
+        {(detailMode || spacecraftId) && (
           <Environment resolution={64} frames={1} background={false}>
             <group rotation={[-Math.PI / 3, 0, 0]}>
               <Lightformer form="rect" intensity={4} position={[0, 5, -9]} scale={[10, 10, 1]} color="#dbeafe" />
@@ -226,7 +236,7 @@ export function SolarSystemScene({
           </Environment>
         )}
 
-        {!detailMode && (
+        {!detailMode && !spacecraftId && (
         <Sun
           scaleMode={scaleMode}
           quality={quality}
@@ -236,14 +246,14 @@ export function SolarSystemScene({
         />
         )}
 
-        {PLANET_ORDER.filter((id) => !detailMode || id === 'earth').map((id) => (
+        {PLANET_ORDER.filter((id) => !spacecraftId && (!detailMode || id === 'earth')).map((id) => (
           <Planet
             key={id}
             body={BODIES[id]}
             scaleMode={scaleMode}
-            showOrbits={showOrbits}
-            showMoons={showMoons}
-            showLabel={showLabels && (command.focusId === null || command.focusId === id)}
+            showOrbits={showOrbits && !detailMode}
+            showMoons={showMoons && !(detailMode && detailTab === 'orbit')}
+            showLabel={showLabels && !detailMode && (command.focusId === null || command.focusId === id)}
             clockRef={clockRef}
             focused={command.focusId === id}
             assets={assets}
@@ -262,20 +272,37 @@ export function SolarSystemScene({
 
         <EarthSatellites
           visible={
-            detailMode
-              ? detailTab === 'stations'
-              : command.focusId === 'earth'
+            spacecraftId
+              ? false
+              : detailMode
+                ? detailTab === 'stations' || detailTab === 'orbit'
+                : command.focusId === 'earth'
           }
           layers={satelliteLayers}
           showLabels={showLabels}
           detailMode={detailMode}
           stationsOnly={detailMode && detailTab === 'stations'}
-          focusedStationId={detailMode ? detailStationId : null}
+          orbitMode={detailMode && detailTab === 'orbit'}
+          clockRef={clockRef}
+          focusedStationId={
+            detailMode
+              ? detailTab === 'orbit'
+                ? orbitFocusId
+                : detailStationId
+              : null
+          }
           onSelectSatellite={onSelectSatellite}
         />
 
-        {!detailMode && (
+        {!detailMode && !spacecraftId && (
           <AsteroidBelt scaleMode={scaleMode} quality={quality} clockRef={clockRef} />
+        )}
+
+        {spacecraftId && SPACECRAFT_DEF_BY_ID[spacecraftId] && (
+          <SpacecraftStage
+            key={spacecraftId}
+            def={SPACECRAFT_DEF_BY_ID[spacecraftId]}
+          />
         )}
 
         <CameraRig
@@ -284,8 +311,12 @@ export function SolarSystemScene({
           onFlightStart={onFlightStart}
           onFlightEnd={onFlightEnd}
           detailMode={detailMode}
+          detailTab={detailTab}
+          orbitFocusId={orbitFocusId}
           detailStationId={detailStationId}
           detailNonce={detailNonce}
+          spacecraftId={spacecraftId}
+          spacecraftNonce={spacecraftNonce}
         />
 
         <PerformanceMonitor

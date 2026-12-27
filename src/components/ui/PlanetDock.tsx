@@ -44,9 +44,9 @@ export function PlanetDock({ selectedId, onSelect }: PlanetDockProps) {
                 aria-hidden="true"
               />
               <span
-                className={`relative z-10 max-w-full whitespace-normal break-words text-center text-[8px] leading-[1.55] sm:whitespace-nowrap sm:text-[10.5px] sm:leading-[1.75] ${
+                className={`dock-label relative z-10 max-w-full whitespace-nowrap text-center text-[7.5px] leading-[1.55] tracking-[-0.01em] sm:text-[10.5px] sm:leading-[1.75] ${
                   selected
-                    ? 'font-semibold text-white'
+                    ? 'dock-label-active font-semibold text-white'
                     : 'text-slate-400 group-hover:text-slate-200'
                 }`}
               >

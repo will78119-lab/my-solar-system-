@@ -149,6 +149,22 @@ export function visualPeriodRate(periodDays: number, clock: SimClock): number {
   return dampenedRate((TWO_PI * clock.speedDaysPerSec) / periodDays);
 }
 
+/**
+ * Earth-orbit view rate for a satellite whose real period is `periodDays`.
+ * Tied to the simulation speed (pause and speed presets work), but soft-
+ * capped so craft stay calm and readable: at the 6-hours/sec default the
+ * ISS (93 min) would otherwise circle Earth four times a second. The cap
+ * period grows with the real period, so relative speeds stay visible —
+ * ISS fastest, then Earth-observation, GPS, and GEO slowest.
+ */
+export function visualOrbitRate(periodDays: number, clock: SimClock): number {
+  if (!clock.playing) return 0;
+  const capPeriodSec = 50 * Math.sqrt(Math.max(0.02, periodDays) / 0.0646);
+  const cap = TWO_PI / capPeriodSec;
+  const trueRate = (TWO_PI * clock.speedDaysPerSec) / Math.max(0.02, periodDays);
+  return cap * Math.tanh(trueRate / cap);
+}
+
 /** Parse a YYYY-MM-DD date-picker value into local noon of that day. */
 export function dateInputToMs(value: string): number | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);

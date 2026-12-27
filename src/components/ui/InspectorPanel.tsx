@@ -36,7 +36,7 @@ interface InspectorPanelProps {
   onNavigate: (id: BodyId) => void;
   onOpenCompare: () => void;
   onOpenEarthExplorer: (view: EarthView) => void;
-  onOpenEarthDetail: (tab: 'interior' | 'stations') => void;
+  onOpenEarthDetail: (tab: 'interior' | 'orbit' | 'stations') => void;
   distanceUnit: DistanceUnit;
   tempUnit: TempUnit;
   onDistanceUnitChange: (unit: DistanceUnit) => void;
@@ -188,7 +188,7 @@ export function InspectorPanel({
           <section className="rounded-3xl border border-cyan-300/25 bg-[#0a1428] p-2.5 sm:p-3.5">
             <h3 className="section-label">{t('earth.explorerTitle')}</h3>
             {/* Two ways to study Earth: normal (this panel) or detailed 3D */}
-            <div className="mt-2 grid grid-cols-3 gap-1.5 sm:gap-2">
+            <div className="mt-2 grid grid-cols-2 gap-1.5 sm:gap-2">
               <div className="rounded-2xl border border-cyan-300/40 bg-cyan-400/[0.12] px-2 py-2 sm:px-3 sm:py-2.5" aria-current="true">
                 <p className="flex items-center gap-1.5 text-[11.5px] font-semibold leading-[1.7] text-white sm:text-[13px] sm:leading-[1.8]">
                   <BookOpen className="h-4 w-4 shrink-0 text-cyan-200" aria-hidden="true" />
@@ -209,6 +209,19 @@ export function InspectorPanel({
                   </span>
                   <span className={`mt-0.5 hidden text-[10.5px] text-slate-100 sm:block ${lang === 'my' ? 'leading-[1.9]' : 'leading-[1.7]'}`}>
                     {t('earth.interiorStudyHint')}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenEarthDetail('orbit')}
+                  className="rounded-2xl border border-sky-300/40 bg-sky-400/[0.16] px-2 py-2 text-left sm:px-3 sm:py-2.5 transition-all hover:border-sky-200/60 hover:brightness-110 active:scale-[0.99]"
+                >
+                  <span className="flex items-center gap-1.5 text-[11.5px] font-bold leading-[1.7] sm:text-[12.5px] sm:leading-[1.8] text-white">
+                    <OrbitIcon className="h-4 w-4 shrink-0 text-sky-200" aria-hidden="true" />
+                    {t('earth.orbitStudy')}
+                  </span>
+                  <span className={`mt-0.5 hidden text-[10.5px] text-slate-100 sm:block ${lang === 'my' ? 'leading-[1.9]' : 'leading-[1.7]'}`}>
+                    {t('earth.orbitStudyHint')}
                   </span>
                 </button>
                 <button

@@ -50,6 +50,27 @@ export const DATA_SOURCES: DataSource[] = [
     descKey: 'sources.jpl.desc',
   },
   {
+    id: 'nasaModels',
+    url: 'https://science.nasa.gov/3d-resources/',
+    host: 'science.nasa.gov',
+    titleKey: 'sources.nasaModels.title',
+    descKey: 'sources.nasaModels.desc',
+  },
+  {
+    id: 'spaceRadar',
+    url: 'https://models.spaceradar.ai/',
+    host: 'models.spaceradar.ai',
+    titleKey: 'sources.spaceRadar.title',
+    descKey: 'sources.spaceRadar.desc',
+  },
+  {
+    id: 'wikipedia',
+    url: 'https://en.wikipedia.org/wiki/List_of_Solar_System_probes',
+    host: 'en.wikipedia.org',
+    titleKey: 'sources.wikipedia.title',
+    descKey: 'sources.wikipedia.desc',
+  },
+  {
     id: 'esa',
     url: 'https://www.esa.int/what-we-do/explore-discover-space/solar-system',
     host: 'esa.int',

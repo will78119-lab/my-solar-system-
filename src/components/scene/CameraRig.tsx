@@ -13,6 +13,7 @@ import {
   type ScaleMode,
 } from '../../data/solarSystem';
 import { useSceneRegistry, type BodyRegistry } from './registry';
+import type { EarthDetailTab } from '../../data/earthExplorer';
 
 const DEG = Math.PI / 180;
 const OVERVIEW_FOV = 44;
@@ -31,12 +32,17 @@ interface CameraRigProps {
   onFlightEnd: () => void;
   /** Earth Detailed Mode: camera centres Earth / a focused station. */
   detailMode: boolean;
+  detailTab: EarthDetailTab;
+  orbitFocusId: string | null;
   detailStationId: string | null;
   /** Increment to trigger a detail flight (enter, focus station, back). */
   detailNonce: number;
+  /** Spacecraft Explorer isolated showcase at the origin. */
+  spacecraftId: string | null;
+  spacecraftNonce: number;
 }
 
-type FlightKind = 'body' | 'detail-earth' | 'detail-station';
+type FlightKind = 'body' | 'detail-earth' | 'detail-station' | 'detail-orbit' | 'spacecraft';
 
 interface Destination {
   position: THREE.Vector3;
@@ -180,6 +186,49 @@ function computeDetailDestination(
   registry: BodyRegistry,
   aspect: number,
 ): Destination {
+  // Earth Orbit view: Earth centred with the whole GEO ring in frame.
+  // The reading panel is a bottom sheet on portrait phones, so the fit
+  // uses the same visible-band math as the other detail framings below.
+  if (kind === 'detail-orbit' && !stationId) {
+    const earth = registry.current.earth;
+    const earthPos = earth ? earth.position.clone() : fallbackPosition('earth', 'educational');
+    const earthRadius = earth ? earth.radius : getRadiusForMode('earth', 'educational');
+    const fov = 40;
+    const tanV = Math.tan((fov * DEG) / 2);
+    const tanH = tanV * Math.max(0.35, aspect);
+    const portrait = aspect < 0.8;
+    const bandHeight = portrait ? 0.4 : 0.92;
+    const bandWidth = portrait ? 0.94 : aspect >= 1.6 ? 0.72 : aspect >= 1.2 ? 0.66 : 0.58;
+    const centreNdcY = portrait ? 0.42 : 0;
+    const centreNdcX = portrait ? 0 : -(1 - bandWidth) / 2;
+    // GEO ring scene radius is 2.62 Earth radii; fit it with margin.
+    // Viewed from a raised sunlit angle the ring projects as an ellipse,
+    // so its screen half-height is well under its half-width.
+    const fitHalfWidth = earthRadius * 2.85;
+    const fitHalfHeight = earthRadius * 1.85;
+    const distance = Math.max(
+      fitHalfWidth / (tanH * bandWidth),
+      fitHalfHeight / (tanV * bandHeight),
+      0.09,
+    );
+    const offset = sunlitOffset(earthPos)
+      .add(new THREE.Vector3(0, 0.55, 0))
+      .normalize();
+    const viewDir = offset.clone().multiplyScalar(-1).normalize();
+    const right = new THREE.Vector3().crossVectors(viewDir, WORLD_UP);
+    if (right.lengthSq() < 1e-8) right.set(1, 0, 0);
+    right.normalize();
+    const camUp = new THREE.Vector3().crossVectors(right, viewDir).normalize();
+    const target = earthPos
+      .clone()
+      .addScaledVector(camUp, -centreNdcY * tanV * distance)
+      .addScaledVector(right, -centreNdcX * tanH * distance);
+    return {
+      position: earthPos.clone().addScaledVector(offset, distance),
+      target,
+      fov,
+    };
+  }
   const earth = registry.current.earth;
   const earthPos = earth ? earth.position.clone() : fallbackPosition('earth', 'educational');
   const earthRadius = earth ? earth.radius : getRadiusForMode('earth', 'educational');
@@ -187,21 +236,28 @@ function computeDetailDestination(
   const tanV = Math.tan((fov * DEG) / 2);
   const tanH = tanV * Math.max(0.35, aspect);
   const portrait = aspect < 0.8;
-  const wide = aspect >= 1.2;
-  // Visible band (fractions of the viewport) not covered by chrome/panel,
-  // and where its centre sits in NDC (+y up, +x right).
-  // Portrait: top bar (~7% of height) + bottom sheet (~50dvh) leave a
-  // visible band roughly NDC y in [0.02, 0.78]; keep the subject inside it
-  // with margin so nothing flat-clips at the canvas top.
-  const bandHeight = portrait ? 0.34 : 0.92;
-  const bandWidth = wide ? 0.66 : 0.94;
-  const centreNdcY = portrait ? 0.4 : 0;
-  const centreNdcX = wide ? -0.3 : 0;
+  // Visible band (fractions of the viewport diameter) not covered by
+  // chrome/panel, and where its centre sits in NDC (+y up, +x right).
+  // Portrait: top bar (~7% of height) + bottom sheet (50dvh) leave a
+  // ~43%-of-height visible band centred near NDC y +0.43. Wider screens
+  // have the reading panel on the right instead.
+  const bandHeight = portrait ? 0.4 : 0.92;
+  const bandWidth = portrait ? 0.9 : aspect >= 1.6 ? 0.72 : aspect >= 1.2 ? 0.66 : 0.58;
+  const centreNdcY = portrait ? 0.42 : 0;
+  const centreNdcX = portrait ? 0 : -(1 - bandWidth) / 2;
 
-  const frame = (centre: THREE.Vector3, offset: THREE.Vector3, fitRadius: number) => {
+  // Anisotropic fit: stations and the exploded Earth are much wider than
+  // tall, so fitting them as circles (the old single fitRadius) wasted
+  // most of the portrait frame and left the subject tiny.
+  const frame = (
+    centre: THREE.Vector3,
+    offset: THREE.Vector3,
+    fitHalfWidth: number,
+    fitHalfHeight: number,
+  ) => {
     const distance = Math.max(
-      fitRadius / (tanH * bandWidth * 0.97),
-      fitRadius / (tanV * bandHeight * 0.97),
+      fitHalfWidth / (tanH * bandWidth),
+      fitHalfHeight / (tanV * bandHeight),
       0.09,
     );
     const viewDir = offset.clone().multiplyScalar(-1).normalize();
@@ -222,12 +278,23 @@ function computeDetailDestination(
     };
   };
 
+  if (kind === 'spacecraft' && stationId) {
+    const craft = registry.current.stations[stationId];
+    const craftRadius = craft ? craft.radius : 0.48;
+    const craftHeight = craft?.heightRadius ?? craftRadius * 0.65;
+    // Fixed three-quarter showcase direction; the stage carrier yaw
+    // (0.35) plus per-craft model yaw keep the craft near-horizontal.
+    const offset = new THREE.Vector3(0.32, 0.26, 1).normalize();
+    return frame(new THREE.Vector3(0, 0, 0), offset, craftRadius, craftHeight);
+  }
+
   if (kind === 'detail-station' && stationId) {
     const station = registry.current.stations[stationId];
     const stationPos = station
       ? station.position.clone()
       : earthPos.clone().add(new THREE.Vector3(earthRadius * 1.34, 0, 0));
     const stationRadius = station ? station.radius : earthRadius * 0.45;
+    const stationHeight = station?.heightRadius ?? stationRadius * 0.7;
     const radial = stationPos.clone().sub(earthPos);
     if (radial.lengthSq() < 1e-8) radial.set(1, 0, 0);
     radial.normalize();
@@ -240,18 +307,20 @@ function computeDetailDestination(
       .addScaledVector(WORLD_UP, 0.3)
       .addScaledVector(tangent, 0.38)
       .normalize();
-    // Registry radius already over-estimates the wingspan a little; the
-    // extra margin keeps wing tips inside the portrait frame.
-    return frame(stationPos, offset, stationRadius * 1.2);
+    // Registry half-width already includes turntable swing margin, so
+    // wing tips stay inside the portrait frame at every oscillation phase.
+    return frame(stationPos, offset, stationRadius, stationHeight);
   }
 
   const offset = sunlitOffset(earthPos);
-  // Fit Earth plus side labels AND the fully exploded layer extent
-  // (atmosphere shell + label reach ~2.4 radii) at any explosion %.
-  return frame(earthPos, offset, earthRadius * 2.55);
+  // Fit the fully exploded extent (recentred in EarthCutaway: ~1.62 radii
+  // half-width, ~1.17 radii half-height) with a little margin, so Earth
+  // fills the portrait band at 0% and nothing clips at 100%. Layer labels
+  // are a fixed DOM side-column overlay now, needing no scene margin.
+  return frame(earthPos, offset, earthRadius * 1.7, earthRadius * 1.2);
 }
 
-export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, detailMode, detailStationId, detailNonce }: CameraRigProps) {
+export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, detailMode, detailTab, orbitFocusId, detailStationId, detailNonce, spacecraftId, spacecraftNonce }: CameraRigProps) {
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const registry = useSceneRegistry();
   const { camera, size } = useThree();
@@ -268,8 +337,11 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
   const mountedRef = useRef(false);
   const focusRef = useRef<BodyId | null>(command.focusId);
   focusRef.current = command.focusId;
-  const detailRef = useRef({ detailMode, detailStationId });
-  detailRef.current = { detailMode, detailStationId };
+  const detailRef = useRef({ detailMode, detailTab, orbitFocusId, detailStationId });
+  detailRef.current = { detailMode, detailTab, orbitFocusId, detailStationId };
+  const spacecraftRef = useRef<string | null>(spacecraftId);
+  spacecraftRef.current = spacecraftId;
+  const lastSpacecraftNonceRef = useRef(spacecraftNonce);
   const lastDetailNonceRef = useRef(detailNonce);
   const detailFollowRef = useRef<{ key: string; lastPosition: THREE.Vector3 } | null>(null);
   // After a flight ends, the camera keeps travelling with the focused planet.
@@ -312,7 +384,9 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
       // in Stations mode Earth is hidden and must not sweep through frame.
       const duration =
         kind !== 'body'
-          ? 0.9
+          ? // Station switches barely move the camera: cut quickly instead
+            // of replaying a near-static 0.9s flight.
+            THREE.MathUtils.clamp(longest * 0.35, 0.25, 0.9)
           : fixedDuration ?? THREE.MathUtils.clamp(1.75 + longest * 0.027, 1.9, 3.4);
 
       const viewDirection = destination.position.clone().sub(startPosition);
@@ -337,7 +411,11 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
         warpAmount: kind !== 'body' ? 0 : THREE.MathUtils.clamp(longest * 0.16, 2.5, 12),
       };
 
-      onFlightStartRef.current(duration, kind === 'body' ? focusId : 'earth');
+      // No warp overlay for detail transitions: its blue flash + dark
+      // vignette read as a brief Earth disc on entry and every station
+      // switch, even though Earth itself is hidden from the first frame.
+      if (kind === 'body') onFlightStartRef.current(duration, focusId);
+      else onFlightEndRef.current();
     },
     [aspectRef, camera, perspectiveCamera, registry],
   );
@@ -368,10 +446,22 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
     // Entering detail also bumps the body command to Earth; the detail
     // flight (next effect) owns the camera, so never start a body flight
     // that would sweep past a huge Earth disc first.
-    if (detailRef.current.detailMode) return;
+    if (detailRef.current.detailMode || spacecraftRef.current) return;
     if (detailRef.current.detailMode && scaleChanged && !nonceChanged) {
-      const stationId = detailRef.current.detailStationId;
-      startFlight('earth', 0.9, stationId ? 'detail-station' : 'detail-earth', stationId);
+      const stationId =
+        detailRef.current.detailTab === 'orbit'
+          ? detailRef.current.orbitFocusId
+          : detailRef.current.detailStationId;
+      startFlight(
+        'earth',
+        0.9,
+        stationId
+          ? 'detail-station'
+          : detailRef.current.detailTab === 'orbit'
+            ? 'detail-orbit'
+            : 'detail-earth',
+        stationId,
+      );
       return;
     }
     startFlight(command.focusId, scaleChanged && !nonceChanged ? 1.5 : undefined);
@@ -384,13 +474,27 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
     if (detailNonce === lastDetailNonceRef.current) return;
     lastDetailNonceRef.current = detailNonce;
     if (!detailMode) return;
+    const focusId = detailTab === 'orbit' ? orbitFocusId : detailStationId;
     startFlight(
       'earth',
       undefined,
-      detailStationId ? 'detail-station' : 'detail-earth',
-      detailStationId,
+      focusId
+        ? 'detail-station'
+        : detailTab === 'orbit'
+          ? 'detail-orbit'
+          : 'detail-earth',
+      focusId,
     );
-  }, [detailNonce, detailMode, detailStationId, startFlight]);
+  }, [detailNonce, detailMode, detailTab, orbitFocusId, detailStationId, startFlight]);
+
+  // Spacecraft Explorer flights: quick cuts to the isolated showcase.
+  useEffect(() => {
+    if (!mountedRef.current) return;
+    if (spacecraftNonce === lastSpacecraftNonceRef.current) return;
+    lastSpacecraftNonceRef.current = spacecraftNonce;
+    if (!spacecraftId) return;
+    startFlight(null, undefined, 'spacecraft', spacecraftId);
+  }, [spacecraftNonce, spacecraftId, startFlight]);
 
   useFrame((_, delta) => {
     const controls = controlsRef.current;
@@ -401,7 +505,10 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
       // Detailed Mode: travel with Earth (and the paused station) so the
       // framing the user chose is preserved while Earth orbits the Sun.
       if (detailRef.current.detailMode) {
-        const stationId = detailRef.current.detailStationId;
+        const stationId =
+          detailRef.current.detailTab === 'orbit'
+            ? detailRef.current.orbitFocusId
+            : detailRef.current.detailStationId;
         const live = stationId
           ? registry.current.stations[stationId]
           : registry.current.earth;
@@ -421,6 +528,8 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
         return;
       }
       detailFollowRef.current = null;
+      // Spacecraft showcase sits static at the origin: no follow logic.
+      if (spacecraftRef.current) return;
       // Keep the focused planet centred while it travels along its orbit.
       const activeFocus = focusRef.current;
       if (activeFocus && activeFocus !== 'sun') {
@@ -519,12 +628,12 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
       rotateSpeed: 0.6,
       zoomSpeed: 0.85,
       panSpeed: 0.8,
-      minDistance: detailMode ? 0.03 : 0.14,
+      minDistance: detailMode || spacecraftId ? 0.03 : 0.14,
       maxDistance: 650,
       minPolarAngle: 0.06,
       maxPolarAngle: Math.PI - 0.06,
     }),
-    [detailMode],
+    [detailMode, spacecraftId],
   );
 
   return <OrbitControls ref={controlsRef} {...controlProps} />;

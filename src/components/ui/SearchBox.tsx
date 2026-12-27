@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { BODIES, BODY_ORDER, type BodyId } from '../../data/solarSystem';
 import { SATELLITES } from '../../data/earthExplorer';
+import { SPACECRAFT_LIST } from '../../data/spacecraft';
 import en from '../../i18n/en.json';
 import my from '../../i18n/my.json';
 import { useI18n } from '../../i18n';
@@ -23,13 +24,17 @@ function normalize(value: string): string {
 interface SearchBoxProps {
   onSelect: (id: BodyId) => void;
   onSelectSatellite: (id: string) => void;
+  onSelectSpacecraft: (id: string) => void;
+  onOpenEarthOrbit: () => void;
 }
 
 type SearchResult =
+  | { kind: 'orbit'; id: 'earth-orbit' }
   | { kind: 'body'; id: BodyId }
-  | { kind: 'satellite'; id: string };
+  | { kind: 'satellite'; id: string }
+  | { kind: 'spacecraft'; id: string };
 
-export function SearchBox({ onSelect, onSelectSatellite }: SearchBoxProps) {
+export function SearchBox({ onSelect, onSelectSatellite, onSelectSpacecraft, onOpenEarthOrbit }: SearchBoxProps) {
   const { lang, t } = useI18n();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -95,7 +100,28 @@ export function SearchBox({ onSelect, onSelectSatellite }: SearchBoxProps) {
       ];
       return candidates.some((candidate) => normalize(candidate).includes(needle));
     }).map((satellite) => ({ kind: 'satellite', id: satellite.id }));
-    return [...bodies, ...satellites];
+    const spacecraft: SearchResult[] = SPACECRAFT_LIST.filter(({ def, content }) => {
+      const candidates = [
+        def.id,
+        content.name.my,
+        content.name.en,
+        def.id === 'iss' ? 'international space station' : '',
+        def.id === 'jwst' ? 'james webb webb telescope' : '',
+        def.id === 'parker' ? 'parker solar probe' : '',
+      ];
+      return candidates.some((candidate) => normalize(candidate).includes(needle));
+    }).map(({ def }) => ({ kind: 'spacecraft', id: def.id }));
+    const orbitTerms = [
+      'earth orbit', 'ကမ္ဘာပတ်လမ်း', 'ပတ်လမ်း', 'orbit view', 'earthorbit',
+    ];
+    const orbit: SearchResult[] = orbitTerms.some((term) =>
+      normalize(term).includes(needle) || needle.includes(normalize(term)),
+    )
+      ? [{ kind: 'orbit', id: 'earth-orbit' }]
+      : [];
+    // Spacecraft first when the query matches one by name, so e.g.
+    // "Voyager" or "Hubble" opens the deep-history explorer directly.
+    return [...orbit, ...spacecraft, ...bodies, ...satellites];
   }, [query]);
 
   useEffect(() => {
@@ -105,7 +131,9 @@ export function SearchBox({ onSelect, onSelectSatellite }: SearchBoxProps) {
   const choose = (result: SearchResult) => {
     setOpen(false);
     setQuery('');
-    if (result.kind === 'body') onSelect(result.id);
+    if (result.kind === 'orbit') onOpenEarthOrbit();
+    else if (result.kind === 'body') onSelect(result.id);
+    else if (result.kind === 'spacecraft') onSelectSpacecraft(result.id);
     else onSelectSatellite(result.id);
   };
 
@@ -163,23 +191,35 @@ export function SearchBox({ onSelect, onSelectSatellite }: SearchBoxProps) {
                 result.kind === 'satellite'
                   ? SATELLITES.find((item) => item.id === result.id)
                   : undefined;
+              const craft =
+                result.kind === 'spacecraft'
+                  ? SPACECRAFT_LIST.find((item) => item.def.id === result.id)
+                  : undefined;
               const body = result.kind === 'body' ? BODIES[result.id] : undefined;
               const primary =
-                result.kind === 'body'
+                result.kind === 'orbit'
+                  ? t('earth.orbitTitle')
+                  : result.kind === 'body'
                   ? lang === 'my'
                     ? NAMES.my[result.id]?.name
                     : NAMES.en[result.id]?.name
-                  : satellite?.name[lang];
+                  : craft
+                    ? craft.content.name[lang]
+                    : satellite?.name[lang];
               const secondary =
-                result.kind === 'body'
+                result.kind === 'orbit'
+                  ? t('earth.orbitSearch')
+                  : result.kind === 'body'
                   ? lang === 'my'
                     ? NAMES.en[result.id]?.name
                     : NAMES.my[result.id]?.name
-                  : satellite
-                    ? `${satellite.name[lang === 'my' ? 'en' : 'my']} · ${t('earth.searchSatellite')}`
-                    : '';
-              const dotColor = satellite?.color ?? body?.accent ?? '#7dd3fc';
-              const dotSoft = satellite?.color ?? body?.accentSoft ?? '#bae6fd';
+                  : craft
+                    ? `${craft.content.name[lang === 'my' ? 'en' : 'my']} · ${t('spacecraft.searchSpacecraft')}`
+                    : satellite
+                      ? `${satellite.name[lang === 'my' ? 'en' : 'my']} · ${t('earth.searchSatellite')}`
+                      : '';
+              const dotColor = craft?.def.accent ?? satellite?.color ?? body?.accent ?? '#7dd3fc';
+              const dotSoft = craft?.def.accent ?? satellite?.color ?? body?.accentSoft ?? '#bae6fd';
               const dotDeep = body?.gradient[0] ?? '#0b1226';
               return (
                 <li key={`${result.kind}-${result.id}`}>
