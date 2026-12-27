@@ -519,7 +519,7 @@ export default function App() {
 
   const dpr = useMemo(() => {
     const device = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
-    return Math.min(device, quality.maxDpr * dprScale);
+    return Math.min(device, 2, Math.max(1.5, quality.maxDpr) * dprScale);
   }, [quality.maxDpr, dprScale]);
 
   const focusId = command.focusId;

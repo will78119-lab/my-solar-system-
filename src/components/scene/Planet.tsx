@@ -468,7 +468,7 @@ export function Planet({
 
   return (
     <group rotation={[body.inclinationDeg * DEG, 0, 0]}>
-      <OrbitPath body={body} radiusRef={currentOrbit} visible={showOrbits && !detailHidden} focused={focused} />
+      <OrbitPath body={body} radiusRef={currentOrbit} visible={showOrbits && !detailMode && !detailHidden} focused={focused} />
 
       <group ref={bodyRootRef}>
         <group ref={tiltRef} rotation={[0, 0, body.renderTiltDeg * DEG]}>

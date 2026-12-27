@@ -123,7 +123,7 @@ export function InspectorPanel({
   return (
     <aside
       aria-label={t(`bodies.${body.id}.name`)}
-      className="inspector-panel animate-fade-up fixed bottom-[80px] left-2 right-2 z-40 flex max-h-[46dvh] sm:max-h-[56dvh] flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#060a19] shadow-glass lg:bottom-[102px] lg:left-auto lg:right-5 lg:top-[224px] lg:max-h-none lg:w-[404px]"
+      className="inspector-panel animate-fade-up fixed bottom-[80px] left-2 right-2 z-40 flex max-h-[54dvh] sm:max-h-[58dvh] flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#060a19] shadow-glass lg:bottom-[102px] lg:left-auto lg:right-5 lg:top-[224px] lg:max-h-none lg:w-[404px]"
     >
       {/* Header */}
       <div
@@ -185,47 +185,45 @@ export function InspectorPanel({
         className="inspector-scroll flex-1 space-y-6 overflow-y-auto overscroll-contain px-5 py-5"
       >
         {body.id === 'earth' && (
-          <section className="rounded-3xl border border-cyan-300/25 bg-[#0a1428] p-3.5">
+          <section className="rounded-3xl border border-cyan-300/25 bg-[#0a1428] p-2.5 sm:p-3.5">
             <h3 className="section-label">{t('earth.explorerTitle')}</h3>
             {/* Two ways to study Earth: normal (this panel) or detailed 3D */}
-            <div className="mt-2.5 grid grid-cols-1 gap-2">
-              <div className="rounded-2xl border border-cyan-300/40 bg-cyan-400/[0.12] px-3 py-2.5" aria-current="true">
-                <p className="flex items-center gap-2 text-[13px] font-semibold leading-[1.8] text-white">
+            <div className="mt-2 grid grid-cols-3 gap-1.5 sm:gap-2">
+              <div className="rounded-2xl border border-cyan-300/40 bg-cyan-400/[0.12] px-2 py-2 sm:px-3 sm:py-2.5" aria-current="true">
+                <p className="flex items-center gap-1.5 text-[11.5px] font-semibold leading-[1.7] text-white sm:text-[13px] sm:leading-[1.8]">
                   <BookOpen className="h-4 w-4 shrink-0 text-cyan-200" aria-hidden="true" />
                   {t('earth.normalStudy')}
                 </p>
-                <p className={`mt-0.5 text-[11px] text-slate-300 ${lang === 'my' ? 'leading-[1.95]' : 'leading-[1.75]'}`}>
+                <p className={`mt-0.5 hidden text-[11px] text-slate-300 sm:block ${lang === 'my' ? 'leading-[1.95]' : 'leading-[1.75]'}`}>
                   {t('earth.normalStudyHint')}
                 </p>
               </div>
-              <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => onOpenEarthDetail('interior')}
-                  className="rounded-2xl border border-amber-300/40 bg-amber-400/[0.16] px-3 py-2.5 text-left transition-all hover:border-amber-200/60 hover:brightness-110 active:scale-[0.99]"
+                  className="rounded-2xl border border-amber-300/40 bg-amber-400/[0.16] px-2 py-2 text-left sm:px-3 sm:py-2.5 transition-all hover:border-amber-200/60 hover:brightness-110 active:scale-[0.99]"
                 >
-                  <span className="flex items-center gap-1.5 text-[12.5px] font-bold leading-[1.8] text-white">
+                  <span className="flex items-center gap-1.5 text-[11.5px] font-bold leading-[1.7] sm:text-[12.5px] sm:leading-[1.8] text-white">
                     <Layers className="h-4 w-4 shrink-0 text-amber-200" aria-hidden="true" />
                     {t('earth.interiorStudy')}
                   </span>
-                  <span className={`mt-0.5 block text-[10.5px] text-slate-100 ${lang === 'my' ? 'leading-[1.9]' : 'leading-[1.7]'}`}>
+                  <span className={`mt-0.5 hidden text-[10.5px] text-slate-100 sm:block ${lang === 'my' ? 'leading-[1.9]' : 'leading-[1.7]'}`}>
                     {t('earth.interiorStudyHint')}
                   </span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onOpenEarthDetail('stations')}
-                  className="rounded-2xl border border-cyan-300/40 bg-cyan-400/[0.16] px-3 py-2.5 text-left transition-all hover:border-cyan-200/60 hover:brightness-110 active:scale-[0.99]"
+                  className="rounded-2xl border border-cyan-300/40 bg-cyan-400/[0.16] px-2 py-2 text-left sm:px-3 sm:py-2.5 transition-all hover:border-cyan-200/60 hover:brightness-110 active:scale-[0.99]"
                 >
-                  <span className="flex items-center gap-1.5 text-[12.5px] font-bold leading-[1.8] text-white">
+                  <span className="flex items-center gap-1.5 text-[11.5px] font-bold leading-[1.7] sm:text-[12.5px] sm:leading-[1.8] text-white">
                     <SatelliteIcon className="h-4 w-4 shrink-0 text-cyan-200" aria-hidden="true" />
                     {t('earth.stationsStudy')}
                   </span>
-                  <span className={`mt-0.5 block text-[10.5px] text-slate-100 ${lang === 'my' ? 'leading-[1.9]' : 'leading-[1.7]'}`}>
+                  <span className={`mt-0.5 hidden text-[10.5px] text-slate-100 sm:block ${lang === 'my' ? 'leading-[1.9]' : 'leading-[1.7]'}`}>
                     {t('earth.stationsStudyHint')}
                   </span>
                 </button>
-              </div>
             </div>
             <div className="mt-2.5 grid grid-cols-3 gap-1.5">
               {(

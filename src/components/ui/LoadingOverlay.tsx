@@ -21,7 +21,7 @@ export function LoadingOverlay({ done }: LoadingOverlayProps) {
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'radial-gradient(circle 240px at 50% 42%, rgba(56,189,248,0.13) 0%, transparent 70%), radial-gradient(circle 200px at 72% 70%, rgba(129,140,248,0.10) 0%, transparent 70%)',
+            'radial-gradient(circle 120px at 50% 42%, rgba(56,189,248,0.10) 0%, transparent 70%), radial-gradient(circle 100px at 72% 70%, rgba(129,140,248,0.08) 0%, transparent 70%)',
         }}
         aria-hidden="true"
       />
@@ -42,14 +42,14 @@ export function LoadingOverlay({ done }: LoadingOverlayProps) {
         >
           {t('brand.title')}
         </h1>
-        <p className={`mt-2 text-[12px] text-cyan-100/75 ${lang === 'my' ? 'leading-[1.95]' : 'leading-[1.7]'}`}>
+        <p className={`mt-2 text-[12px] text-cyan-50/95 ${lang === 'my' ? 'leading-[1.95]' : 'leading-[1.7]'}`}>
           {t('scene.loading')}
         </p>
 
         <div className="mt-5 h-1 w-56 overflow-hidden rounded-full bg-white/[0.07] sm:w-64" aria-hidden="true">
           <div className="loading-bar h-full w-1/2 rounded-full bg-gradient-to-r from-cyan-300 via-sky-300 to-indigo-300" />
         </div>
-        <p className={`mt-4 max-w-sm text-[10.5px] text-slate-500 ${lang === 'my' ? 'leading-[1.9]' : 'leading-[1.7]'}`}>
+        <p className={`mt-4 max-w-sm text-[10.5px] text-slate-300 ${lang === 'my' ? 'leading-[1.9]' : 'leading-[1.7]'}`}>
           {t('scene.loadingSub')}
         </p>
       </div>

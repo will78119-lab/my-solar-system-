@@ -116,13 +116,16 @@ interface LayerStyle {
   metalness: number;
 }
 
-const LABEL_Y: Record<EarthLayerId, number> = {
-  atmosphere: 0.72,
-  crust: 0.5,
-  'upper-mantle': 0.28,
-  'lower-mantle': 0.02,
-  'outer-core': -0.3,
-  'inner-core': -0.56,
+// Labels alternate left/right of the cutaway (never stacked over the
+// centre), each anchored on its layer's wedge edge and following that
+// layer's exploded offset.
+const LABEL_LAYOUT: Record<EarthLayerId, { side: 1 | -1; dy: number; reach: number }> = {
+  atmosphere: { side: 1, dy: 0.34, reach: 0.52 },
+  crust: { side: -1, dy: 0.3, reach: 0.58 },
+  'upper-mantle': { side: 1, dy: 0.12, reach: 0.62 },
+  'lower-mantle': { side: -1, dy: 0.02, reach: 0.62 },
+  'outer-core': { side: 1, dy: -0.14, reach: 0.58 },
+  'inner-core': { side: -1, dy: -0.3, reach: 0.52 },
 };
 
 const ANCHOR_Y: Record<EarthLayerId, number> = {
@@ -292,18 +295,22 @@ export function EarthCutaway({
   const solidLayers = EARTH_LAYERS.filter((layer) => layer.id !== 'atmosphere');
   // Exploded view: layers peel away one by one, outermost first, along a
   // diagonal so each separated shell stays visible beside the next.
-  const EXPLODE_DIR = new THREE.Vector3(0.84, 0.43, 0.31).normalize();
+  // Mostly sideways (little upward drift, so the exploded stack never
+  // clips the canvas top) with wide per-layer spacing: each shell ends
+  // clearly separated from the next, outermost travelling furthest.
+  const EXPLODE_DIR = new THREE.Vector3(0.92, 0.2, 0.18).normalize();
   const EXPLODE_DIST: Record<EarthLayerId, number> = {
-    atmosphere: 0.8,
-    crust: 0.64,
-    'upper-mantle': 0.48,
-    'lower-mantle': 0.32,
-    'outer-core': 0.16,
+    atmosphere: 1.18,
+    crust: 0.95,
+    'upper-mantle': 0.72,
+    'lower-mantle': 0.5,
+    'outer-core': 0.28,
     'inner-core': 0,
   };
   const layerOffset = (id: EarthLayerId): THREE.Vector3 => {
     const index = EARTH_LAYERS.findIndex((layer) => layer.id === id);
-    const raw = THREE.MathUtils.clamp(explode * 1.9 - index * 0.18, 0, 1);
+    // Strong stagger: layers peel strictly one by one, outermost first.
+    const raw = THREE.MathUtils.clamp(explode * 2.7 - index * 0.34, 0, 1);
     const eased = raw * raw * (3 - 2 * raw);
     return EXPLODE_DIR.clone().multiplyScalar(EXPLODE_DIST[id] * eased);
   };
@@ -443,12 +450,22 @@ export function EarthCutaway({
           const anchorY = ANCHOR_Y[layer.id];
           const horiz = Math.sqrt(Math.max(mid * mid - anchorY * anchorY, 0.004));
           const offset = layerOffset(layer.id);
-          const anchor = edgeDir.clone().multiplyScalar(horiz).setY(anchorY).add(offset);
-          const labelPos = edgeDir
+          const layout = LABEL_LAYOUT[layer.id];
+          // Anchor on the wedge edge facing the label's side.
+          const anchorEdgePhi = Math.PI / 2 + (layout.side > 0 ? wedge / 2 : -wedge / 2);
+          const anchorDir = new THREE.Vector3(
+            -Math.cos(anchorEdgePhi),
+            0,
+            Math.sin(anchorEdgePhi),
+          );
+          const anchor = anchorDir.clone().multiplyScalar(horiz).setY(anchorY).add(offset);
+          // Screen-side direction in cutaway-local space (perpendicular to
+          // the wedge centre direction, which faces the camera on entry).
+          const perp = new THREE.Vector3(-edgeDir.z, 0, edgeDir.x).normalize();
+          const labelPos = anchor
             .clone()
-            .multiplyScalar(1.22)
-            .setY(LABEL_Y[layer.id])
-            .add(offset);
+            .addScaledVector(perp, layout.side * layout.reach)
+            .add(new THREE.Vector3(0, layout.dy, 0));
           const linePositions = new Float32Array([
             anchor.x, anchor.y, anchor.z,
             labelPos.x, labelPos.y, labelPos.z,

@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import type { SatelliteCategoryId, SatelliteLayerState } from '../../data/earthExplorer';
 import { useI18n } from '../../i18n';
 import { useSceneRegistry } from './registry';
-import { HubbleModel, IssModel, TiangongModel } from './stationModels';
+import { HubbleModel, TiangongModel } from './stationModels';
+import { IssGlbModel } from './IssGlbModel';
 
 const DEG = Math.PI / 180;
 
@@ -353,13 +354,13 @@ export function EarthSatellites({
             labelColor="#fbbf24"
             showLabel={showLabels}
             modelScale={1.65}
-            extentUnits={0.3}
+            extentUnits={0.32}
             detailMode={detailMode}
             focused={focusedStationId === 'iss'}
             stationary={stationsOnly}
             onSelect={onSelectSatellite}
           >
-            <IssModel />
+            <IssGlbModel />
           </Orbiter>
           )}
           {(!stationsOnly || focusedStationId === 'tiangong') && (

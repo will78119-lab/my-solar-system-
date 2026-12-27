@@ -190,9 +190,12 @@ function computeDetailDestination(
   const wide = aspect >= 1.2;
   // Visible band (fractions of the viewport) not covered by chrome/panel,
   // and where its centre sits in NDC (+y up, +x right).
-  const bandHeight = portrait ? 0.42 : 0.92;
-  const bandWidth = wide ? 0.66 : 0.96;
-  const centreNdcY = portrait ? 0.46 : 0;
+  // Portrait: top bar (~7% of height) + bottom sheet (~50dvh) leave a
+  // visible band roughly NDC y in [0.02, 0.78]; keep the subject inside it
+  // with margin so nothing flat-clips at the canvas top.
+  const bandHeight = portrait ? 0.34 : 0.92;
+  const bandWidth = wide ? 0.66 : 0.94;
+  const centreNdcY = portrait ? 0.4 : 0;
   const centreNdcX = wide ? -0.3 : 0;
 
   const frame = (centre: THREE.Vector3, offset: THREE.Vector3, fitRadius: number) => {
@@ -239,12 +242,13 @@ function computeDetailDestination(
       .normalize();
     // Registry radius already over-estimates the wingspan a little; the
     // extra margin keeps wing tips inside the portrait frame.
-    return frame(stationPos, offset, stationRadius * 1.12);
+    return frame(stationPos, offset, stationRadius * 1.2);
   }
 
   const offset = sunlitOffset(earthPos);
-  // Fit Earth plus its layer labels and the station orbit ring.
-  return frame(earthPos, offset, earthRadius * 1.8);
+  // Fit Earth plus side labels AND the fully exploded layer extent
+  // (atmosphere shell + label reach ~2.4 radii) at any explosion %.
+  return frame(earthPos, offset, earthRadius * 2.55);
 }
 
 export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, detailMode, detailStationId, detailNonce }: CameraRigProps) {
@@ -304,8 +308,12 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
       const travel = startPosition.distanceTo(destination.position);
       const targetTravel = startTarget.distanceTo(destination.target);
       const longest = Math.max(travel, targetTravel);
+      // Detail transitions are quick cuts (~1s), never a long warp flight:
+      // in Stations mode Earth is hidden and must not sweep through frame.
       const duration =
-        fixedDuration ?? THREE.MathUtils.clamp(1.75 + longest * 0.027, 1.9, 3.4);
+        kind !== 'body'
+          ? 0.9
+          : fixedDuration ?? THREE.MathUtils.clamp(1.75 + longest * 0.027, 1.9, 3.4);
 
       const viewDirection = destination.position.clone().sub(startPosition);
       viewDirection.y = 0;
@@ -323,10 +331,10 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
         startPosition,
         startTarget,
         startFov,
-        arcHeight: THREE.MathUtils.clamp(travel * 0.1, 0.12, 6.5),
-        sideArc: THREE.MathUtils.clamp(travel * 0.055, 0.08, 3.8),
+        arcHeight: kind !== 'body' ? 0 : THREE.MathUtils.clamp(travel * 0.1, 0.12, 6.5),
+        sideArc: kind !== 'body' ? 0 : THREE.MathUtils.clamp(travel * 0.055, 0.08, 3.8),
         sideDirection,
-        warpAmount: THREE.MathUtils.clamp(longest * 0.16, 2.5, 12),
+        warpAmount: kind !== 'body' ? 0 : THREE.MathUtils.clamp(longest * 0.16, 2.5, 12),
       };
 
       onFlightStartRef.current(duration, kind === 'body' ? focusId : 'earth');
@@ -357,9 +365,13 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
     if (!nonceChanged && !scaleChanged) return;
     lastNonceRef.current = command.nonce;
     lastScaleRef.current = scaleMode;
+    // Entering detail also bumps the body command to Earth; the detail
+    // flight (next effect) owns the camera, so never start a body flight
+    // that would sweep past a huge Earth disc first.
+    if (detailRef.current.detailMode) return;
     if (detailRef.current.detailMode && scaleChanged && !nonceChanged) {
       const stationId = detailRef.current.detailStationId;
-      startFlight('earth', 1.5, stationId ? 'detail-station' : 'detail-earth', stationId);
+      startFlight('earth', 0.9, stationId ? 'detail-station' : 'detail-earth', stationId);
       return;
     }
     startFlight(command.focusId, scaleChanged && !nonceChanged ? 1.5 : undefined);

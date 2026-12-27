@@ -58,7 +58,7 @@ function SimDriver({ clockRef }: { clockRef: MutableRefObject<SimClock> }) {
 
 function Effects({ quality }: { quality: QualitySettings }) {
   return (
-    <EffectComposer multisampling={0} enableNormalPass={false}>
+    <EffectComposer multisampling={4} enableNormalPass={false}>
       {quality.bloom ? (
         <Bloom
           mipmapBlur

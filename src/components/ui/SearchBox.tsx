@@ -146,7 +146,7 @@ export function SearchBox({ onSelect, onSelectSatellite }: SearchBoxProps) {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-[calc(100%+10px)] z-50 w-[min(86vw,300px)] max-sm:fixed max-sm:left-2.5 max-sm:right-2.5 max-sm:top-[72px] max-sm:w-auto rounded-2xl border border-white/10 bg-[#050817] p-2 shadow-glass">
+        <div className="absolute right-0 top-[calc(100%+10px)] z-[80] flex max-h-[calc(100dvh-150px)] w-[min(86vw,300px)] flex-col max-sm:fixed max-sm:left-2.5 max-sm:right-2.5 max-sm:top-[128px] max-sm:w-auto rounded-2xl border border-white/10 bg-[#050817] p-2 shadow-glass">
           <input
             ref={inputRef}
             type="search"
@@ -157,7 +157,7 @@ export function SearchBox({ onSelect, onSelectSatellite }: SearchBoxProps) {
             aria-label={t('search.label')}
             className="w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-[12.5px] leading-[1.7] text-white placeholder:text-slate-500 focus:border-cyan-300/40 focus:outline-none"
           />
-          <ul className="mt-1.5 max-h-[46dvh] overflow-y-auto" role="listbox" aria-label={t('search.label')}>
+          <ul className="mt-1.5 min-h-0 flex-1 overflow-y-auto overscroll-contain" role="listbox" aria-label={t('search.label')}>
             {results.map((result, index) => {
               const satellite =
                 result.kind === 'satellite'
