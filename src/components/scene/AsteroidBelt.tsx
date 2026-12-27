@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef, type MutableRefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { ScaleMode } from '../../data/solarSystem';
-import { daysSinceJ2000, type SimClock } from '../../sim/simulation';
+import { daysSinceJ2000, visualPeriodRate, type SimClock } from '../../sim/simulation';
 import type { QualitySettings } from './quality';
 
 const ORBIT_EDU = 23.5;
@@ -33,6 +33,8 @@ export function AsteroidBelt({
   clockRef: MutableRefObject<SimClock>;
 }) {
   const groupRef = useRef<THREE.Group>(null);
+  // Visual belt angle, dampened at high time speeds (see simulation.ts).
+  const angleRef = useRef<number | null>(null);
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const currentOrbit = useRef(scaleMode === 'educational' ? ORBIT_EDU : ORBIT_REALISTIC);
   const targetOrbit = scaleMode === 'educational' ? ORBIT_EDU : ORBIT_REALISTIC;
@@ -100,8 +102,14 @@ export function AsteroidBelt({
     );
     if (groupRef.current) {
       groupRef.current.scale.setScalar(currentOrbit.current);
-      groupRef.current.rotation.y =
-        (-2 * Math.PI * daysSinceJ2000(clockRef.current.ms)) / BELT_PERIOD_DAYS;
+      if (angleRef.current === null) {
+        angleRef.current =
+          (-2 * Math.PI * daysSinceJ2000(clockRef.current.ms)) / BELT_PERIOD_DAYS;
+      } else {
+        angleRef.current -=
+          visualPeriodRate(BELT_PERIOD_DAYS, clockRef.current) * Math.min(delta, 0.1);
+      }
+      groupRef.current.rotation.y = angleRef.current;
     }
   });
 

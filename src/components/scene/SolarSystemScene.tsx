@@ -9,6 +9,8 @@ import type { SimClock } from '../../sim/simulation';
 import { AsteroidBelt } from './AsteroidBelt';
 import { Background } from './Background';
 import { CameraRig, type CameraCommand } from './CameraRig';
+import { EarthSatellites } from './EarthSatellites';
+import type { SatelliteLayerState } from '../../data/earthExplorer';
 import { Planet } from './Planet';
 import { SceneRegistryContext, type BodyRegistry } from './registry';
 import { Sun } from './Sun';
@@ -26,6 +28,8 @@ interface SolarSystemSceneProps {
   clockRef: MutableRefObject<SimClock>;
   dpr: number;
   onSelectBody: (id: BodyId) => void;
+  satelliteLayers: SatelliteLayerState;
+  onSelectSatellite: (id: string) => void;
   onFlightStart: (duration: number, target: BodyId | null) => void;
   onFlightEnd: () => void;
   onReady: () => void;
@@ -75,6 +79,8 @@ export function SolarSystemScene({
   clockRef,
   dpr,
   onSelectBody,
+  satelliteLayers,
+  onSelectSatellite,
   onFlightStart,
   onFlightEnd,
   onReady,
@@ -160,6 +166,13 @@ export function SolarSystemScene({
             onSelect={onSelectBody}
           />
         ))}
+
+        <EarthSatellites
+          visible={command.focusId === 'earth'}
+          layers={satelliteLayers}
+          showLabels={showLabels}
+          onSelectSatellite={onSelectSatellite}
+        />
 
         <AsteroidBelt scaleMode={scaleMode} quality={quality} clockRef={clockRef} />
 

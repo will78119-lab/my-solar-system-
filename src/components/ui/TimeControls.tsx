@@ -61,6 +61,25 @@ export function TimeControls({
   const [displayMs, setDisplayMs] = useState(() => clockRef.current.ms);
   const [panelOpen, setPanelOpen] = useState(false);
 
+  // Opening the search dropdown closes this panel (and vice versa), so the
+  // two translucent panels never overlap each other or the toolbar.
+  useEffect(() => {
+    const handlePanelOpen = (event: Event) => {
+      if ((event as CustomEvent<string>).detail !== 'time') setPanelOpen(false);
+    };
+    window.addEventListener('solar:panel-open', handlePanelOpen);
+    return () => window.removeEventListener('solar:panel-open', handlePanelOpen);
+  }, []);
+
+  const togglePanel = () => {
+    setPanelOpen((prev) => {
+      if (!prev) {
+        window.dispatchEvent(new CustomEvent('solar:panel-open', { detail: 'time' }));
+      }
+      return !prev;
+    });
+  };
+
   // The scene advances the clock in a ref; poll it for the date readout.
   useEffect(() => {
     const timer = window.setInterval(() => setDisplayMs(clockRef.current.ms), 200);
@@ -123,7 +142,7 @@ export function TimeControls({
 
       <button
         type="button"
-        onClick={() => setPanelOpen((prev) => !prev)}
+        onClick={togglePanel}
         aria-expanded={panelOpen}
         aria-label={t('time.dateLabel')}
         title={t('time.dateLabel')}

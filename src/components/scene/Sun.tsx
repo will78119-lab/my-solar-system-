@@ -4,7 +4,7 @@ import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { SUN_RADIUS, type ScaleMode } from '../../data/solarSystem';
 import { useI18n } from '../../i18n';
-import { spinAngleAt, type SimClock } from '../../sim/simulation';
+import { spinAngleAt, visualSpinRate, type SimClock } from '../../sim/simulation';
 import { useSceneRegistry } from './registry';
 import { FRESNEL_FRAGMENT, FRESNEL_VERTEX, SUN_FRAGMENT, SUN_VERTEX } from './shaders';
 import { getGlowTexture } from './textures';
@@ -24,6 +24,8 @@ export function Sun({ scaleMode, quality, showLabel, clockRef, onSelect }: SunPr
   const [hovered, setHovered] = useState(false);
   const groupRef = useRef<THREE.Group>(null);
   const surfaceRef = useRef<THREE.Mesh>(null);
+  // Visual spin angle, dampened at high time speeds (see simulation.ts).
+  const spinAngleRef = useRef<number | null>(null);
 
   const targetRadius: number =
     scaleMode === 'educational' ? SUN_RADIUS.educational : SUN_RADIUS.realistic;
@@ -96,7 +98,13 @@ export function Sun({ scaleMode, quality, showLabel, clockRef, onSelect }: SunPr
     }
     if (surfaceRef.current) {
       // Equatorial rotation period is about 25.4 days.
-      surfaceRef.current.rotation.y = spinAngleAt(25.4 * 24, clockRef.current.ms);
+      if (spinAngleRef.current === null) {
+        spinAngleRef.current = spinAngleAt(25.4 * 24, clockRef.current.ms);
+      } else {
+        spinAngleRef.current +=
+          visualSpinRate(25.4 * 24, clockRef.current) * Math.min(delta, 0.1);
+      }
+      surfaceRef.current.rotation.y = spinAngleRef.current;
     }
 
     registry.current.sun = {

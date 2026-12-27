@@ -14,17 +14,30 @@ export interface SimClock {
   playing: boolean;
 }
 
-export type SpeedId = 'realtime' | 'hour' | 'day' | 'month' | 'year';
+export type SpeedId =
+  | 'realtime'
+  | 'tenMinutes'
+  | 'hour'
+  | 'sixHours'
+  | 'day'
+  | 'month'
+  | 'year';
 
 export const SPEED_PRESETS: { id: SpeedId; daysPerSec: number }[] = [
   { id: 'realtime', daysPerSec: 1 / 86_400 },
+  { id: 'tenMinutes', daysPerSec: 10 / 1_440 },
   { id: 'hour', daysPerSec: 1 / 24 },
+  { id: 'sixHours', daysPerSec: 6 / 24 },
   { id: 'day', daysPerSec: 1 },
   { id: 'month', daysPerSec: 30.44 },
   { id: 'year', daysPerSec: 365.25 },
 ];
 
-export const DEFAULT_SPEED: SpeedId = 'day';
+/**
+ * Gentle default: 6 simulation hours per real second. The previous
+ * 1 day/sec default made planets visibly blur (Earth spun once a second).
+ */
+export const DEFAULT_SPEED: SpeedId = 'sixHours';
 
 export function speedDaysPerSec(id: SpeedId): number {
   return SPEED_PRESETS.find((preset) => preset.id === id)?.daysPerSec ?? 1;
@@ -88,6 +101,52 @@ export function moonAngleAt(phaseDeg: number, periodDays: number, retrograde: bo
   const revolutions = daysSinceJ2000(ms) / Math.max(0.05, periodDays);
   const fraction = revolutions - Math.floor(revolutions);
   return phaseDeg * DEG + direction * fraction * TWO_PI;
+}
+
+/**
+ * Visual-motion dampening.
+ *
+ * Orbital positions stay fully date-driven and correct for the displayed
+ * simulation date. Self-rotation, cloud drift, moon orbits, and the
+ * asteroid belt, however, would blur into a strobe at high time speeds
+ * (at 1 day/sec Earth would spin once per real second), so their *visual*
+ * rate is soft-capped: slow motion passes through almost unchanged, fast
+ * motion eases toward one revolution per MIN_VISUAL_PERIOD_SEC real
+ * seconds. Direction (including retrograde Venus/Uranus and retrograde
+ * moons) is preserved. Components accumulate these rates frame by frame
+ * while the clock is playing, seeded from the date-derived angle above.
+ */
+const MIN_VISUAL_PERIOD_SEC = 12;
+
+function dampenedRate(trueRadPerSec: number): number {
+  const cap = TWO_PI / MIN_VISUAL_PERIOD_SEC;
+  return cap * Math.tanh(trueRadPerSec / cap);
+}
+
+/** Visually dampened self-rotation rate (rad per real second). */
+export function visualSpinRate(rotationHours: number, clock: SimClock): number {
+  if (!clock.playing) return 0;
+  const trueRate = (TWO_PI * clock.speedDaysPerSec * 24) / rotationHours;
+  return dampenedRate(trueRate);
+}
+
+/** Visually dampened moon-orbit rate (rad per real second). */
+export function visualMoonRate(
+  periodDays: number,
+  retrograde: boolean,
+  clock: SimClock,
+): number {
+  if (!clock.playing) return 0;
+  const direction = retrograde ? -1 : 1;
+  const trueRate =
+    (direction * TWO_PI * clock.speedDaysPerSec) / Math.max(0.05, periodDays);
+  return dampenedRate(trueRate);
+}
+
+/** Visually dampened group-rotation rate for a period given in days. */
+export function visualPeriodRate(periodDays: number, clock: SimClock): number {
+  if (!clock.playing) return 0;
+  return dampenedRate((TWO_PI * clock.speedDaysPerSec) / periodDays);
 }
 
 /** Parse a YYYY-MM-DD date-picker value into local noon of that day. */

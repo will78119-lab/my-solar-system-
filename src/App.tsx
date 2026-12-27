@@ -6,6 +6,12 @@ import { detectQuality } from './components/scene/quality';
 import { loadSceneTextures, type SceneTextureAssets } from './components/scene/textures';
 import { CompareModal } from './components/ui/CompareModal';
 import { ControlBar } from './components/ui/ControlBar';
+import { EarthExplorer, type EarthView } from './components/ui/EarthExplorer';
+import {
+  DEFAULT_SATELLITE_LAYERS,
+  type SatelliteCategoryId,
+  type SatelliteLayerState,
+} from './data/earthExplorer';
 import { HeroIntro } from './components/ui/HeroIntro';
 import { InspectorPanel } from './components/ui/InspectorPanel';
 import { LoadingOverlay } from './components/ui/LoadingOverlay';
@@ -29,11 +35,12 @@ import { useI18n } from './i18n';
 interface InitialView {
   planetId: BodyId | null;
   dateMs: number | null;
+  earthView: EarthView | null;
 }
 
 /** Read ?planet=<id>&date=YYYY-MM-DD deep-link parameters, if present. */
 function readInitialView(): InitialView {
-  if (typeof window === 'undefined') return { planetId: null, dateMs: null };
+  if (typeof window === 'undefined') return { planetId: null, dateMs: null, earthView: null };
   try {
     const params = new URLSearchParams(window.location.search);
     const planet = params.get('planet');
@@ -41,9 +48,16 @@ function readInitialView(): InitialView {
       planet && planet in BODIES ? (planet as BodyId) : null;
     const date = params.get('date');
     const dateMs = date ? dateInputToMs(date) : null;
-    return { planetId, dateMs };
+    const viewParam = params.get('view');
+    const earthView: EarthView | null =
+      viewParam === 'structure' || viewParam === 'satellites' || viewParam === 'history'
+        ? viewParam
+        : viewParam === 'iss'
+          ? 'satellites'
+          : null;
+    return { planetId, dateMs, earthView };
   } catch {
-    return { planetId: null, dateMs: null };
+    return { planetId: null, dateMs: null, earthView: null };
   }
 }
 
@@ -86,6 +100,11 @@ export default function App() {
   const [speedId, setSpeedId] = useState<SpeedId>(DEFAULT_SPEED);
   const [compareOpen, setCompareOpen] = useState(false);
   const [sourcesOpen, setSourcesOpen] = useState(false);
+  const [earthExplorerOpen, setEarthExplorerOpen] = useState(false);
+  const [earthView, setEarthView] = useState<EarthView>('structure');
+  const [selectedSatelliteId, setSelectedSatelliteId] = useState('iss');
+  const [satelliteLayers, setSatelliteLayers] =
+    useState<SatelliteLayerState>(DEFAULT_SATELLITE_LAYERS);
 
   const [flight, setFlight] = useState<WarpState | null>(null);
   const flightKeyRef = useRef(0);
@@ -130,13 +149,18 @@ export default function App() {
 
   const handleSceneReady = useCallback(() => setSceneReady(true), []);
 
-  const updateUrl = useCallback((planetId: BodyId | null) => {
+  const updateUrl = useCallback((planetId: BodyId | null, view?: EarthView | null) => {
     try {
       const url = new URL(window.location.href);
       if (planetId) {
         url.searchParams.set('planet', planetId);
       } else {
         url.searchParams.delete('planet');
+      }
+      if (view) {
+        url.searchParams.set('view', view);
+      } else {
+        url.searchParams.delete('view');
       }
       url.searchParams.set('date', msToDateInput(clockRef.current.ms));
       window.history.replaceState(null, '', url.toString());
@@ -149,6 +173,7 @@ export default function App() {
     (id: BodyId) => {
       setCompareOpen(false);
       setSourcesOpen(false);
+      setEarthExplorerOpen(false);
       setCommand((prev) => ({ focusId: id, nonce: prev.nonce + 1 }));
       setInspectorOpen(true);
       updateUrl(id);
@@ -157,6 +182,7 @@ export default function App() {
   );
 
   const handleReset = useCallback(() => {
+    setEarthExplorerOpen(false);
     setCommand((prev) => ({ focusId: null, nonce: prev.nonce + 1 }));
     setInspectorOpen(false);
     updateUrl(null);
@@ -168,7 +194,12 @@ export default function App() {
     if (!loaded || initialPlanetOpenedRef.current) return;
     initialPlanetOpenedRef.current = true;
     if (initialView.planetId) handleSelect(initialView.planetId);
-  }, [loaded, initialView.planetId, handleSelect]);
+    if (initialView.planetId === 'earth' && initialView.earthView) {
+      setEarthView(initialView.earthView);
+      setEarthExplorerOpen(true);
+      updateUrl('earth', initialView.earthView);
+    }
+  }, [loaded, initialView.planetId, initialView.earthView, handleSelect, updateUrl]);
 
   const handleTogglePlay = useCallback(() => {
     setPlaying((prev) => {
@@ -197,6 +228,11 @@ export default function App() {
     } else {
       url.searchParams.delete('planet');
     }
+    if (earthExplorerOpen && command.focusId === 'earth') {
+      url.searchParams.set('view', earthView);
+    } else {
+      url.searchParams.delete('view');
+    }
     url.searchParams.set('date', msToDateInput(clockRef.current.ms));
     const link = url.toString();
     try {
@@ -216,7 +252,7 @@ export default function App() {
         updateUrl(command.focusId);
       }
     }
-  }, [command.focusId, updateUrl]);
+  }, [command.focusId, earthExplorerOpen, earthView, updateUrl]);
 
   const handleScreenshot = useCallback(() => {
     const canvas = document.querySelector('canvas');
@@ -232,6 +268,38 @@ export default function App() {
   }, []);
 
   const handleCloseInspector = useCallback(() => setInspectorOpen(false), []);
+
+  const handleOpenEarthExplorer = useCallback(
+    (view: EarthView) => {
+      setEarthView(view);
+      setEarthExplorerOpen(true);
+      updateUrl('earth', view);
+    },
+    [updateUrl],
+  );
+
+  const handleEarthViewChange = useCallback(
+    (view: EarthView) => {
+      setEarthView(view);
+      updateUrl('earth', view);
+    },
+    [updateUrl],
+  );
+
+  const handleSelectSatellite = useCallback(
+    (id: string) => {
+      setSelectedSatelliteId(id);
+      if (command.focusId !== 'earth') handleSelect('earth');
+      setEarthView('satellites');
+      setEarthExplorerOpen(true);
+      updateUrl('earth', 'satellites');
+    },
+    [command.focusId, handleSelect, updateUrl],
+  );
+
+  const handleToggleSatelliteLayer = useCallback((id: SatelliteCategoryId) => {
+    setSatelliteLayers((prev) => ({ ...prev, [id]: !prev[id] }));
+  }, []);
 
   const handleFlightStart = useCallback(
     (duration: number, target: BodyId | null) => {
@@ -287,6 +355,8 @@ export default function App() {
             clockRef={clockRef}
             dpr={dpr}
             onSelectBody={handleSelect}
+            satelliteLayers={satelliteLayers}
+            onSelectSatellite={handleSelectSatellite}
             onFlightStart={handleFlightStart}
             onFlightEnd={handleFlightEnd}
             onReady={handleSceneReady}
@@ -310,6 +380,7 @@ export default function App() {
         onOpenSources={() => setSourcesOpen(true)}
         onHome={handleReset}
         onSelectBody={handleSelect}
+        onSelectSatellite={handleSelectSatellite}
       />
 
       {sceneUnavailable ? (
@@ -398,6 +469,7 @@ export default function App() {
             onClose={handleCloseInspector}
             onNavigate={handleSelect}
             onOpenCompare={() => setCompareOpen(true)}
+            onOpenEarthExplorer={handleOpenEarthExplorer}
             distanceUnit={distanceUnit}
             tempUnit={tempUnit}
             onDistanceUnitChange={setDistanceUnit}
@@ -417,6 +489,20 @@ export default function App() {
         tempUnit={tempUnit}
         onDistanceUnitChange={setDistanceUnit}
         onTempUnitChange={setTempUnit}
+      />
+
+      <EarthExplorer
+        open={earthExplorerOpen}
+        view={earthView}
+        onViewChange={handleEarthViewChange}
+        onClose={() => {
+          setEarthExplorerOpen(false);
+          updateUrl(command.focusId);
+        }}
+        layers={satelliteLayers}
+        onToggleLayer={handleToggleSatelliteLayer}
+        selectedSatelliteId={selectedSatelliteId}
+        onSelectSatellite={setSelectedSatelliteId}
       />
 
       <SourcesModal open={sourcesOpen} onClose={() => setSourcesOpen(false)} />

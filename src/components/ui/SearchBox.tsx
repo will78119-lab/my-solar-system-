@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { BODIES, BODY_ORDER, type BodyId } from '../../data/solarSystem';
+import { SATELLITES } from '../../data/earthExplorer';
 import en from '../../i18n/en.json';
 import my from '../../i18n/my.json';
 import { useI18n } from '../../i18n';
@@ -21,9 +22,14 @@ function normalize(value: string): string {
 
 interface SearchBoxProps {
   onSelect: (id: BodyId) => void;
+  onSelectSatellite: (id: string) => void;
 }
 
-export function SearchBox({ onSelect }: SearchBoxProps) {
+type SearchResult =
+  | { kind: 'body'; id: BodyId }
+  | { kind: 'satellite'; id: string };
+
+export function SearchBox({ onSelect, onSelectSatellite }: SearchBoxProps) {
   const { lang, t } = useI18n();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -34,6 +40,25 @@ export function SearchBox({ onSelect }: SearchBoxProps) {
   useEffect(() => {
     if (open) inputRef.current?.focus();
   }, [open]);
+
+  // Opening the calendar panel closes search (and vice versa), so the two
+  // translucent panels never overlap each other or the toolbar.
+  useEffect(() => {
+    const handlePanelOpen = (event: Event) => {
+      if ((event as CustomEvent<string>).detail !== 'search') setOpen(false);
+    };
+    window.addEventListener('solar:panel-open', handlePanelOpen);
+    return () => window.removeEventListener('solar:panel-open', handlePanelOpen);
+  }, []);
+
+  const toggleOpen = () => {
+    setOpen((prev) => {
+      if (!prev) {
+        window.dispatchEvent(new CustomEvent('solar:panel-open', { detail: 'search' }));
+      }
+      return !prev;
+    });
+  };
 
   useEffect(() => {
     if (!open) return undefined;
@@ -46,10 +71,10 @@ export function SearchBox({ onSelect }: SearchBoxProps) {
     return () => document.removeEventListener('pointerdown', handlePointerDown);
   }, [open]);
 
-  const results = useMemo(() => {
+  const results = useMemo<SearchResult[]>(() => {
     const needle = normalize(query.trim());
-    if (!needle) return BODY_ORDER;
-    return BODY_ORDER.filter((id) => {
+    const bodies: SearchResult[] = BODY_ORDER.filter((id) => {
+      if (!needle) return true;
       const candidates = [
         id,
         NAMES.my[id]?.name ?? '',
@@ -58,17 +83,30 @@ export function SearchBox({ onSelect }: SearchBoxProps) {
         NAMES.en[id]?.shortName ?? '',
       ];
       return candidates.some((candidate) => normalize(candidate).includes(needle));
-    });
+    }).map((id) => ({ kind: 'body', id }));
+    if (!needle) return bodies;
+    const satellites: SearchResult[] = SATELLITES.filter((satellite) => {
+      const candidates = [
+        satellite.id,
+        satellite.name.my,
+        satellite.name.en,
+        satellite.id === 'iss' ? 'international space station' : '',
+        satellite.id === 'navstar-gps' ? 'gps' : '',
+      ];
+      return candidates.some((candidate) => normalize(candidate).includes(needle));
+    }).map((satellite) => ({ kind: 'satellite', id: satellite.id }));
+    return [...bodies, ...satellites];
   }, [query]);
 
   useEffect(() => {
     setHighlight(0);
   }, [query, open]);
 
-  const choose = (id: BodyId) => {
+  const choose = (result: SearchResult) => {
     setOpen(false);
     setQuery('');
-    onSelect(id);
+    if (result.kind === 'body') onSelect(result.id);
+    else onSelectSatellite(result.id);
   };
 
   const handleKeyDown = (event: React.KeyboardEvent) => {
@@ -90,7 +128,7 @@ export function SearchBox({ onSelect }: SearchBoxProps) {
     <div ref={rootRef} className="relative">
       <button
         type="button"
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={toggleOpen}
         aria-expanded={open}
         aria-label={t('search.label')}
         title={t('search.label')}
@@ -120,18 +158,37 @@ export function SearchBox({ onSelect }: SearchBoxProps) {
             className="w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-[12.5px] leading-[1.7] text-white placeholder:text-slate-500 focus:border-cyan-300/40 focus:outline-none"
           />
           <ul className="mt-1.5 max-h-[46dvh] overflow-y-auto" role="listbox" aria-label={t('search.label')}>
-            {results.map((id, index) => {
-              const body = BODIES[id];
-              const primary = lang === 'my' ? NAMES.my[id]?.name : NAMES.en[id]?.name;
-              const secondary = lang === 'my' ? NAMES.en[id]?.name : NAMES.my[id]?.name;
+            {results.map((result, index) => {
+              const satellite =
+                result.kind === 'satellite'
+                  ? SATELLITES.find((item) => item.id === result.id)
+                  : undefined;
+              const body = result.kind === 'body' ? BODIES[result.id] : undefined;
+              const primary =
+                result.kind === 'body'
+                  ? lang === 'my'
+                    ? NAMES.my[result.id]?.name
+                    : NAMES.en[result.id]?.name
+                  : satellite?.name[lang];
+              const secondary =
+                result.kind === 'body'
+                  ? lang === 'my'
+                    ? NAMES.en[result.id]?.name
+                    : NAMES.my[result.id]?.name
+                  : satellite
+                    ? `${satellite.name[lang === 'my' ? 'en' : 'my']} · ${t('earth.searchSatellite')}`
+                    : '';
+              const dotColor = satellite?.color ?? body?.accent ?? '#7dd3fc';
+              const dotSoft = satellite?.color ?? body?.accentSoft ?? '#bae6fd';
+              const dotDeep = body?.gradient[0] ?? '#0b1226';
               return (
-                <li key={id}>
+                <li key={`${result.kind}-${result.id}`}>
                   <button
                     type="button"
                     role="option"
                     aria-selected={index === highlight}
                     onMouseEnter={() => setHighlight(index)}
-                    onClick={() => choose(id)}
+                    onClick={() => choose(result)}
                     className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors ${
                       index === highlight ? 'bg-cyan-400/[0.12]' : 'hover:bg-white/[0.05]'
                     }`}
@@ -139,7 +196,7 @@ export function SearchBox({ onSelect }: SearchBoxProps) {
                     <span
                       className="h-3 w-3 shrink-0 rounded-full"
                       style={{
-                        background: `radial-gradient(circle at 32% 28%, ${body.accentSoft} 0%, ${body.accent} 55%, ${body.gradient[0]} 100%)`,
+                        background: `radial-gradient(circle at 32% 28%, ${dotSoft} 0%, ${dotColor} 55%, ${dotDeep} 100%)`,
                       }}
                       aria-hidden="true"
                     />

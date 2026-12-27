@@ -15,6 +15,8 @@ import {
   moonAngleAt,
   perihelionRad,
   spinAngleAt,
+  visualMoonRate,
+  visualSpinRate,
   type SimClock,
 } from '../../sim/simulation';
 import { useI18n } from '../../i18n';
@@ -204,15 +206,25 @@ function Moon({
 }) {
   const orbitRef = useRef<THREE.Group>(null);
   const meshRef = useRef<THREE.Mesh>(null);
+  // Visual moon angle: seeded from the date, then advanced at a dampened
+  // rate so fast moons (e.g. Phobos) do not blur at high time speeds.
+  const angleRef = useRef<number | null>(null);
 
-  useFrame(() => {
+  useFrame((_, delta) => {
     const r = radiusRef.current;
-    const angle = moonAngleAt(
-      moon.phaseDeg,
-      moon.periodDays,
-      Boolean(moon.retrograde),
-      clockRef.current.ms,
-    );
+    if (angleRef.current === null) {
+      angleRef.current = moonAngleAt(
+        moon.phaseDeg,
+        moon.periodDays,
+        Boolean(moon.retrograde),
+        clockRef.current.ms,
+      );
+    } else {
+      angleRef.current +=
+        visualMoonRate(moon.periodDays, Boolean(moon.retrograde), clockRef.current) *
+        Math.min(delta, 0.1);
+    }
+    const angle = angleRef.current;
     const distance = r * moon.orbitFactor;
     if (orbitRef.current) {
       orbitRef.current.position.set(Math.cos(angle) * distance, 0, -Math.sin(angle) * distance);
@@ -284,6 +296,10 @@ export function Planet({
   const atmosphereRef = useRef<THREE.Group>(null);
   const hitRef = useRef<THREE.Mesh>(null);
 
+  // Visual spin angles: seeded from the date, then advanced at a dampened
+  // rate so planets do not blur at high time speeds (see simulation.ts).
+  const spinAngleRef = useRef<number | null>(null);
+  const cloudAngleRef = useRef<number | null>(null);
   const currentRadius = useRef(targetRadius);
   const currentOrbit = useRef(targetOrbit);
   const targetRadiusRef = useRef(targetRadius);
@@ -386,12 +402,25 @@ export function Planet({
       -distance * Math.sin(longitude),
     );
 
+    const frameDelta = Math.min(delta, 0.1);
+    if (spinAngleRef.current === null) {
+      spinAngleRef.current = spinAngleAt(body.rotationHours, simMs);
+    } else {
+      spinAngleRef.current +=
+        visualSpinRate(body.rotationHours, clockRef.current) * frameDelta;
+    }
     spinRef.current.scale.set(r, r * flattening, r);
-    spinRef.current.rotation.y = spinAngleAt(body.rotationHours, simMs);
+    spinRef.current.rotation.y = spinAngleRef.current;
 
     if (cloudRef.current) {
+      if (cloudAngleRef.current === null) {
+        cloudAngleRef.current = spinAngleAt(body.rotationHours / 1.16, simMs);
+      } else {
+        cloudAngleRef.current +=
+          visualSpinRate(body.rotationHours / 1.16, clockRef.current) * frameDelta;
+      }
       cloudRef.current.scale.set(r * 1.012, r * flattening * 1.012, r * 1.012);
-      cloudRef.current.rotation.y = spinAngleAt(body.rotationHours / 1.16, simMs);
+      cloudRef.current.rotation.y = cloudAngleRef.current;
     }
     if (nightRef.current) {
       nightRef.current.scale.setScalar(r * 1.0025);

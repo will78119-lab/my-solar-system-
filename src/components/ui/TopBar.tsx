@@ -53,9 +53,10 @@ interface TopBarProps {
   onOpenSources: () => void;
   onHome: () => void;
   onSelectBody: (id: BodyId) => void;
+  onSelectSatellite: (id: string) => void;
 }
 
-export function TopBar({ onOpenSources, onHome, onSelectBody }: TopBarProps) {
+export function TopBar({ onOpenSources, onHome, onSelectBody, onSelectSatellite }: TopBarProps) {
   const { lang, setLang, numeralStyle, toggleNumeralStyle, t } = useI18n();
 
   const numeralName =
@@ -93,7 +94,7 @@ export function TopBar({ onOpenSources, onHome, onSelectBody }: TopBarProps) {
         </button>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          <SearchBox onSelect={onSelectBody} />
+          <SearchBox onSelect={onSelectBody} onSelectSatellite={onSelectSatellite} />
 
           <div
             className="inline-flex items-center rounded-full border border-white/10 bg-white/[0.045] p-0.5"

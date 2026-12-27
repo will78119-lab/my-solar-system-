@@ -4,6 +4,7 @@ import {
   ChevronRight,
   CircleDot,
   GitCompareArrows,
+  History,
   Info,
   Layers,
   Moon,
@@ -11,6 +12,7 @@ import {
   RotateCcw,
   RotateCw,
   Ruler,
+  Satellite as SatelliteIcon,
   Sparkles,
   Thermometer,
   Weight,
@@ -24,6 +26,7 @@ import {
 import { useI18n } from '../../i18n';
 import { useFormatters, type DistanceUnit, type TempUnit } from './format';
 import { UnitToggles } from './UnitToggles';
+import type { EarthView } from './EarthExplorer';
 
 interface InspectorPanelProps {
   focusId: BodyId | null;
@@ -31,6 +34,7 @@ interface InspectorPanelProps {
   onClose: () => void;
   onNavigate: (id: BodyId) => void;
   onOpenCompare: () => void;
+  onOpenEarthExplorer: (view: EarthView) => void;
   distanceUnit: DistanceUnit;
   tempUnit: TempUnit;
   onDistanceUnitChange: (unit: DistanceUnit) => void;
@@ -69,6 +73,7 @@ export function InspectorPanel({
   onClose,
   onNavigate,
   onOpenCompare,
+  onOpenEarthExplorer,
   distanceUnit,
   tempUnit,
   onDistanceUnitChange,
@@ -180,6 +185,34 @@ export function InspectorPanel({
           <h3 className="section-label">{t('inspector.overview')}</h3>
           <p className={`mt-2.5 ${paragraphClass}`}>{t(`bodies.${body.id}.overview`)}</p>
         </section>
+
+        {body.id === 'earth' && (
+          <section className="rounded-3xl border border-cyan-300/25 bg-gradient-to-br from-cyan-400/[0.14] via-sky-400/[0.06] to-amber-400/[0.08] p-4">
+            <h3 className="section-label">{t('earth.explorerTitle')}</h3>
+            <p className={`mt-2 text-[11.5px] text-slate-200 ${lang === 'my' ? 'leading-[1.95]' : 'leading-[1.75]'}`}>
+              {t('earth.explorerHint')}
+            </p>
+            <div className="mt-3 grid grid-cols-1 gap-2">
+              {(
+                [
+                  { view: 'structure' as EarthView, icon: Layers, label: t('earth.openStructure') },
+                  { view: 'satellites' as EarthView, icon: SatelliteIcon, label: t('earth.openSatellites') },
+                  { view: 'history' as EarthView, icon: History, label: t('earth.openHistory') },
+                ]
+              ).map(({ view, icon: Icon, label }) => (
+                <button
+                  key={view}
+                  type="button"
+                  onClick={() => onOpenEarthExplorer(view)}
+                  className="flex items-center gap-2.5 rounded-2xl border border-white/12 bg-black/25 px-3.5 py-2.5 text-left text-[12.5px] font-semibold leading-[1.8] text-white transition-all hover:border-cyan-300/40 hover:bg-cyan-400/15 active:scale-[0.99]"
+                >
+                  <Icon className="h-4 w-4 shrink-0 text-cyan-200" aria-hidden="true" />
+                  {label}
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
 
         <section>
           <h3 className="section-label">
