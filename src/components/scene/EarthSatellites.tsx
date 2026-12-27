@@ -231,6 +231,7 @@ function Orbiter({
   // Shift the label inward when the model nears a screen edge so it
   // never clips off-screen on narrow portrait viewports.
   const [labelShift, setLabelShift] = useState(0);
+  const [behindEarth, setBehindEarth] = useState(false);
   const worldPos = useMemo(() => new THREE.Vector3(), []);
   const projected = useMemo(() => new THREE.Vector3(), []);
 
@@ -299,6 +300,15 @@ function Orbiter({
       entry.position.copy(worldPos);
       entry.radius = extentUnits * modelScale * Math.max(earth?.radius ?? 0.95, 0.001);
       entry.heightRadius = heightUnits * modelScale * Math.max(earth?.radius ?? 0.95, 0.001);
+      // Hide the HTML label while passing behind Earth's disc, else it
+      // floats over the planet and the craft looks embedded in it.
+      if (earth && !stationary) {
+        const toCraft = worldPos.clone().sub(earth.position);
+        const toCamera = state.camera.position.clone().sub(earth.position);
+        const behind = toCraft.dot(toCamera) < 0 &&
+          toCraft.clone().addScaledVector(toCamera.clone().normalize(), -toCraft.dot(toCamera.clone().normalize())).length() < earth.radius * 1.12;
+        setBehindEarth((prev) => (prev === behind ? prev : behind));
+      }
       projected.copy(worldPos).project(state.camera);
       const shift = projected.x > 0.6 ? -1 : projected.x < -0.6 ? 1 : 0;
       setLabelShift((prev) => (prev === shift ? prev : shift));
@@ -351,7 +361,7 @@ function Orbiter({
           <sphereGeometry args={[detailMode ? 0.34 : 0.2, 12, 8]} />
           <meshBasicMaterial transparent opacity={0} depthWrite={false} />
         </mesh>
-        {(showLabel || hovered) && !focused && !stationary && (
+        {(showLabel || hovered) && !focused && !stationary && !behindEarth && (
           <Html
             position={[0, detailMode ? 0.38 : 0.3, 0]}
             center

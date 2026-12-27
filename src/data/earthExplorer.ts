@@ -472,37 +472,37 @@ export const ORBIT_CRAFT: OrbitCraft[] = [
   {
     id: 'iss', category: 'stations', altitudeKm: 420, periodDays: 0.0646,
     periodLabel: { my: '~၉၃ မိနစ်', en: '~93 minutes' },
-    inclinationDeg: 51.6, sceneRadius: 1.28, hasDeepHistory: true,
+    inclinationDeg: 51.6, sceneRadius: 1.48, hasDeepHistory: true,
   },
   {
     id: 'tiangong', category: 'stations', altitudeKm: 390, periodDays: 0.0632,
     periodLabel: { my: '~၉၁ မိနစ်', en: '~91 minutes' },
-    inclinationDeg: 41.5, sceneRadius: 1.38, hasDeepHistory: true,
+    inclinationDeg: 41.5, sceneRadius: 1.58, hasDeepHistory: true,
   },
   {
     id: 'hubble', category: 'telescopes', altitudeKm: 535, periodDays: 0.066,
     periodLabel: { my: '~၉၅ မိနစ်', en: '~95 minutes' },
-    inclinationDeg: 28.5, sceneRadius: 1.5, hasDeepHistory: true,
+    inclinationDeg: 28.5, sceneRadius: 1.72, hasDeepHistory: true,
   },
   {
     id: 'starlink', category: 'communications', altitudeKm: 550, periodDays: 0.066,
     periodLabel: { my: '~၉၅ မိနစ်', en: '~95 minutes' },
-    inclinationDeg: 53, sceneRadius: 1.34, hasDeepHistory: false,
+    inclinationDeg: 53, sceneRadius: 1.54, hasDeepHistory: false,
   },
   {
     id: 'landsat-9', category: 'observation', altitudeKm: 705, periodDays: 0.0688,
     periodLabel: { my: '~၉၉ မိနစ်', en: '~99 minutes' },
-    inclinationDeg: 98.2, sceneRadius: 1.6, hasDeepHistory: false,
+    inclinationDeg: 98.2, sceneRadius: 1.84, hasDeepHistory: false,
   },
   {
     id: 'navstar-gps', category: 'navigation', altitudeKm: 20200, periodDays: 0.4986,
     periodLabel: { my: '~၁၁ နာရီ ၅၈ မိနစ်', en: '~11 h 58 min' },
-    inclinationDeg: 55, sceneRadius: 2.05, hasDeepHistory: false,
+    inclinationDeg: 55, sceneRadius: 2.2, hasDeepHistory: false,
   },
   {
     id: 'goes', category: 'weather', altitudeKm: 35786, periodDays: 0.9973,
     periodLabel: { my: '၂၃ နာရီ ၅၆ မိနစ် (ကမ္ဘာနှင့် အတူလည်)', en: '23 h 56 min (turns with Earth)' },
-    inclinationDeg: 0, sceneRadius: 2.62, hasDeepHistory: false,
+    inclinationDeg: 0, sceneRadius: 2.72, hasDeepHistory: false,
   },
 ];
 

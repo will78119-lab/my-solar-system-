@@ -189,10 +189,10 @@ export const SPACECRAFT_DEFS: SpacecraftDef[] = [
     // x=-1.695), recentred via modelOffset and scaled to showcase size.
     model: '/models/messenger.glb',
     modelOffset: [1.695, -0.068, 0],
-    modelScale: 0.145,
-    extent: 0.5,
-    height: 0.3,
-    yaw: 0.85,
+    modelScale: 0.118,
+    extent: 0.52,
+    height: 0.27,
+    yaw: 0.6,
     tilt: [0.18, 0, 0.08],
     accent: '#fbbf24',
     credit: {

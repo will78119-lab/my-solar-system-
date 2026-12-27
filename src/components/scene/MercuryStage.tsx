@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -112,7 +112,7 @@ function LabelPill({
 }
 
 /** Slowly rotating Mercury for info / moons / spacecraft-history views. */
-function MercuryGlobe({ sodiumTail = false }: { sodiumTail?: boolean }) {
+function MercuryGlobe({ sodiumTail = false, scale = 1.25 }: { sodiumTail?: boolean; scale?: number }) {
   const ref = useRef<THREE.Group>(null);
   useFrame((_, delta) => {
     if (ref.current) ref.current.rotation.y += Math.min(delta, 0.05) * 0.05;
@@ -120,7 +120,7 @@ function MercuryGlobe({ sodiumTail = false }: { sodiumTail?: boolean }) {
   return (
     <group>
       <group ref={ref}>
-        <MercuryGlb scale={1.25} />
+        <MercuryGlb scale={scale} />
       </group>
       {sodiumTail && (
         <mesh position={[2.05, 0.62, -0.35]} rotation={[0, 0, Math.PI / 2 + 0.42]}>
@@ -233,13 +233,13 @@ interface OrbitDef {
   labelOffset: [number, number, number];
 }
 
-// Radii/eccentricities are compressed so every periapsis stays outside
-// Mercury (r=1.25) and every apoapsis + label fits the portrait frame
-// (max extent ~2.3). Starting phases spread the craft around the planet.
+// Orbit view uses a smaller Mercury (r=1.02) and wider orbits so every
+// periapsis clears the disc by ~0.5 units — craft never visually sink
+// into the planet. Apoapsis max ~2.53, fitted by CameraRig orbit frame.
 const ORBITS: OrbitDef[] = [
-  { id: 'mpo', radius: 1.5, eccentricity: 0.08, inclination: 1.35, phase: 2.35, speed: 0.14, color: '#38bdf8', labelOffset: [0, 0.24, 0] },
-  { id: 'mio', radius: 1.92, eccentricity: 0.18, inclination: 1.15, phase: 5.55, speed: 0.085, color: '#f472b6', labelOffset: [0, -0.3, 0] },
-  { id: 'messenger', radius: 1.7, eccentricity: 0.12, inclination: 1.45, phase: 0.85, speed: 0.11, color: '#fbbf24', historical: true, labelOffset: [0, 0.34, 0] },
+  { id: 'mpo', radius: 1.62, eccentricity: 0.06, inclination: 1.35, phase: 2.35, speed: 0.14, color: '#38bdf8', labelOffset: [0, 0.24, 0] },
+  { id: 'mio', radius: 2.18, eccentricity: 0.16, inclination: 1.15, phase: 5.55, speed: 0.085, color: '#f472b6', labelOffset: [0, -0.3, 0] },
+  { id: 'messenger', radius: 1.9, eccentricity: 0.1, inclination: 1.45, phase: 0.85, speed: 0.11, color: '#fbbf24', historical: true, labelOffset: [0, 0.34, 0] },
 ];
 
 function orbitPoint(def: OrbitDef, angle: number): THREE.Vector3 {
@@ -287,9 +287,15 @@ function OrbitCraft({
   const registry = useSceneRegistry();
   const groupRef = useRef<THREE.Group>(null);
   const angleRef = useRef(def.phase);
+  const [behindPlanet, setBehindPlanet] = useState(false);
+  const behindRef = useRef(false);
   useFrame((_, delta) => {
     if (playing) angleRef.current += Math.min(delta, 0.05) * def.speed;
     const pos = orbitPoint(def, angleRef.current);
+    // Hide the HTML label while the craft passes behind Mercury's disc;
+    // otherwise the pill floats over the planet and looks embedded in it.
+    const behind = pos.z < 0.1 && Math.hypot(pos.x, pos.y) < 1.18;
+    if (behind !== behindRef.current) { behindRef.current = behind; setBehindPlanet(behind); }
     if (groupRef.current) groupRef.current.position.copy(pos);
     registry.current.stations[`mercury-${def.id}`] = {
       position: pos.clone(),
@@ -342,12 +348,12 @@ function OrbitCraft({
           <meshBasicMaterial color={def.color} transparent opacity={0.9} toneMapped={false} />
         </mesh>
       )}
-      <LabelPill
+      {!behindPlanet && <LabelPill
         position={def.labelOffset}
         text={label}
         accent={def.color}
         onClick={() => onSelect(def.id)}
-      />
+      />}
     </group>
   );
 }
@@ -355,7 +361,7 @@ function OrbitCraft({
 function MarinerFlyby({ label, focused, onSelect }: { label: string; focused: boolean; onSelect: () => void }) {
   const registry = useSceneRegistry();
   // Marker sits front-right above Mercury's limb, clear of the orbiters.
-  const marker = useMemo(() => new THREE.Vector3(1.42, 1.08, 0.42), []);
+  const marker = useMemo(() => new THREE.Vector3(1.72, 1.28, 0.55), []);
   useEffect(() => {
     registry.current.stations['mercury-mariner-10'] = {
       position: marker.clone(),
@@ -429,7 +435,7 @@ function MercuryOrbit({
   };
   return (
     <group>
-      <MercuryGlobe />
+      <MercuryGlobe scale={1.02} />
       {ORBITS.map((def) => (
         <OrbitRing key={def.id} def={def} />
       ))}
@@ -569,9 +575,9 @@ function SunDisc() {
     return texture;
   }, []);
   return (
-    <group position={[-4.6, 2.95, -28]}>
+    <group position={[-4.2, 2.35, -28]}>
       <mesh>
-        <circleGeometry args={[2.0, 64]} />
+        <circleGeometry args={[1.85, 64]} />
         <meshBasicMaterial color="#fff3d6" toneMapped={false} />
       </mesh>
       {/* Modest, low-opacity glow: the old 17-unit full-opacity additive

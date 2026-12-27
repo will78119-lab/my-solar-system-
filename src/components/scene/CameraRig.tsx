@@ -209,8 +209,8 @@ function computeDetailDestination(
     // GEO ring scene radius is 2.62 Earth radii; fit it with margin.
     // Viewed from a raised sunlit angle the ring projects as an ellipse,
     // so its screen half-height is well under its half-width.
-    const fitHalfWidth = earthRadius * 2.85;
-    const fitHalfHeight = earthRadius * 1.85;
+    const fitHalfWidth = earthRadius * 3.05;
+    const fitHalfHeight = earthRadius * 1.95;
     const distance = Math.max(
       fitHalfWidth / (tanH * bandWidth),
       fitHalfHeight / (tanV * bandHeight),
@@ -293,13 +293,13 @@ function computeDetailDestination(
       const offset = craftPos.clone().setY(craftPos.y * 0.4 + 0.55);
       if (offset.lengthSq() < 1e-6) offset.set(1, 0.4, 0.6);
       offset.normalize();
-      return frameM(centre, offset, 1.9, 1.55);
+      return frameM(centre, offset, 2.15, 1.7);
     }
     const offset = new THREE.Vector3(0.34, 0.42, 1).normalize();
     const subView = stationId ?? 'info';
     if (subView === 'orbit') {
-      // Whole orbit system: apoapsis ~2.27 + label margin, rings inside.
-      return frameM(new THREE.Vector3(0, 0, 0), offset, 2.6, 1.95);
+      // Whole orbit system: apoapsis ~2.53 + label margin, rings inside.
+      return frameM(new THREE.Vector3(0, 0, 0), offset, 2.95, 2.1);
     }
     if (subView === 'layers') {
       // Cutaway + exploded extent; portrait subject shifted right of the
