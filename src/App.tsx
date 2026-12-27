@@ -8,6 +8,8 @@ import { CompareModal } from './components/ui/CompareModal';
 import { ControlBar } from './components/ui/ControlBar';
 import { EarthExplorer, type EarthView } from './components/ui/EarthExplorer';
 import { EarthDetailPanel } from './components/ui/EarthDetailPanel';
+import { MercuryPanel } from './components/ui/MercuryPanel';
+import type { MercuryCraftId, MercuryLayerId, MercuryView } from './data/mercury';
 import { SpacecraftGallery, SpacecraftPanel } from './components/ui/SpacecraftPanel';
 import { SPACECRAFT_IDS } from './data/spacecraft';
 import {
@@ -50,12 +52,14 @@ interface InitialView {
   /** ?view=spacecraft&id=<id> opens the Spacecraft Explorer. */
   spacecraftId: string | null;
   spacecraftGallery: boolean;
+  mercuryView: MercuryView | null;
+  mercuryCraftId: MercuryCraftId | null;
 }
 
 /** Read ?planet=<id>&date=YYYY-MM-DD deep-link parameters, if present. */
 function readInitialView(): InitialView {
   if (typeof window === 'undefined')
-    return { planetId: null, dateMs: null, earthView: null, earthDetail: false, detailTab: 'interior', detailStationId: null, orbitFocusId: null, spacecraftId: null, spacecraftGallery: false };
+    return { planetId: null, dateMs: null, earthView: null, earthDetail: false, detailTab: 'interior', detailStationId: null, orbitFocusId: null, spacecraftId: null, spacecraftGallery: false, mercuryView: null, mercuryCraftId: null };
   try {
     const params = new URLSearchParams(window.location.search);
     const planet = params.get('planet');
@@ -87,10 +91,20 @@ function readInitialView(): InitialView {
       viewParam === 'spacecraft' && idParam && SPACECRAFT_IDS.includes(idParam)
         ? idParam
         : null;
-    const spacecraftGallery = viewParam === 'spacecraft' && !spacecraftId;
-    return { planetId, dateMs, earthView, earthDetail, detailTab, detailStationId, orbitFocusId, spacecraftId, spacecraftGallery };
+    const mercuryViews: MercuryView[] = ['info', 'layers', 'orbit', 'surface', 'spacecraft', 'moons'];
+    const mercuryView: MercuryView | null =
+      planetId === 'mercury' && viewParam && mercuryViews.includes(viewParam as MercuryView)
+        ? (viewParam as MercuryView)
+        : null;
+    const mercuryCraftIds: MercuryCraftId[] = ['mariner-10', 'messenger', 'mpo', 'mio'];
+    const mercuryCraftId: MercuryCraftId | null =
+      mercuryView && idParam && mercuryCraftIds.includes(idParam as MercuryCraftId)
+        ? (idParam as MercuryCraftId)
+        : null;
+    const spacecraftGallery = viewParam === 'spacecraft' && !spacecraftId && !mercuryView;
+    return { planetId, dateMs, earthView, earthDetail: planetId === 'mercury' ? false : earthDetail, detailTab, detailStationId, orbitFocusId, spacecraftId: mercuryView ? null : spacecraftId, spacecraftGallery, mercuryView, mercuryCraftId };
   } catch {
-    return { planetId: null, dateMs: null, earthView: null, earthDetail: false, detailTab: 'interior', detailStationId: null, orbitFocusId: null, spacecraftId: null, spacecraftGallery: false };
+    return { planetId: null, dateMs: null, earthView: null, earthDetail: false, detailTab: 'interior', detailStationId: null, orbitFocusId: null, spacecraftId: null, spacecraftGallery: false, mercuryView: null, mercuryCraftId: null };
   }
 }
 
@@ -147,6 +161,14 @@ export default function App() {
   const [detailNonce, setDetailNonce] = useState(0);
   const [cutaway, setCutaway] = useState(1);
   const [selectedLayerId, setSelectedLayerId] = useState<EarthLayerId>('outer-core');
+  const [mercuryView, setMercuryView] = useState<MercuryView | null>(null);
+  const [mercuryNonce, setMercuryNonce] = useState(0);
+  const [mercuryExplode, setMercuryExplode] = useState(0);
+  const mercuryExplodeRef = useRef(0);
+  const mercuryExplodeAnimRef = useRef<number | null>(null);
+  const [mercuryLayerId, setMercuryLayerId] = useState<MercuryLayerId>('outer-core');
+  const [mercuryFocusId, setMercuryFocusId] = useState<MercuryCraftId | null>(null);
+  const [mercuryPlaying, setMercuryPlaying] = useState(true);
   const [spacecraftId, setSpacecraftId] = useState<string | null>(null);
   const [spacecraftGalleryOpen, setSpacecraftGalleryOpen] = useState(false);
   const [spacecraftNonce, setSpacecraftNonce] = useState(0);
@@ -231,6 +253,8 @@ export default function App() {
       setDetailStationId(null);
       setOrbitFocusId(null);
       setSpacecraftId(null);
+      setMercuryView(null);
+      setMercuryFocusId(null);
       setSpacecraftGalleryOpen(false);
       if (playingBeforeDetailRef.current !== null) {
         clockRef.current.playing = playingBeforeDetailRef.current;
@@ -250,6 +274,8 @@ export default function App() {
     setDetailStationId(null);
     setOrbitFocusId(null);
     setSpacecraftId(null);
+    setMercuryView(null);
+    setMercuryFocusId(null);
     setSpacecraftGalleryOpen(false);
     if (playingBeforeDetailRef.current !== null) {
       clockRef.current.playing = playingBeforeDetailRef.current;
@@ -352,6 +378,76 @@ export default function App() {
     updateUrl('earth');
   }, [restorePlayingAfterDetail, updateUrl]);
 
+  const enterMercuryDetail = useCallback(
+    (view: MercuryView, craftId: MercuryCraftId | null = null) => {
+      setCompareOpen(false);
+      setSourcesOpen(false);
+      setEarthExplorerOpen(false);
+      setEarthDetail(false);
+      setSpacecraftId(null);
+      setSpacecraftGalleryOpen(false);
+      if (command.focusId !== 'mercury') {
+        setCommand((prev) => ({ focusId: 'mercury', nonce: prev.nonce + 1 }));
+      }
+      setInspectorOpen(false);
+      if (playingBeforeDetailRef.current === null) {
+        playingBeforeDetailRef.current = clockRef.current.playing;
+      }
+      clockRef.current.playing = false;
+      setPlaying(false);
+      setMercuryPlaying(true);
+      setMercuryFocusId(craftId);
+      setMercuryView(view);
+      setMercuryNonce((prev) => prev + 1);
+      updateUrl('mercury', view, craftId);
+    },
+    [command.focusId, updateUrl],
+  );
+
+  const exitMercuryDetail = useCallback(() => {
+    restorePlayingAfterDetail();
+    setMercuryView(null);
+    setMercuryFocusId(null);
+    setInspectorOpen(true);
+    setCommand((prev) => ({ focusId: 'mercury', nonce: prev.nonce + 1 }));
+    updateUrl('mercury', 'hub');
+  }, [restorePlayingAfterDetail, updateUrl]);
+
+  const selectMercuryCraft = useCallback(
+    (craftId: MercuryCraftId | null) => {
+      setMercuryFocusId(craftId);
+      setMercuryNonce((prev) => prev + 1);
+      updateUrl('mercury', 'orbit', craftId);
+    },
+    [updateUrl],
+  );
+
+  const animateMercuryExplode = useCallback((target: number) => {
+    if (mercuryExplodeAnimRef.current !== null) cancelAnimationFrame(mercuryExplodeAnimRef.current);
+    const from = mercuryExplodeRef.current;
+    const start = performance.now();
+    const duration = 3800 * Math.max(0.15, Math.abs(target - from));
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      const value = from + (target - from) * eased;
+      mercuryExplodeRef.current = value;
+      setMercuryExplode(value);
+      if (t < 1) mercuryExplodeAnimRef.current = requestAnimationFrame(step);
+      else mercuryExplodeAnimRef.current = null;
+    };
+    mercuryExplodeAnimRef.current = requestAnimationFrame(step);
+  }, []);
+
+  const handleMercuryExplodeChange = useCallback((value: number) => {
+    if (mercuryExplodeAnimRef.current !== null) {
+      cancelAnimationFrame(mercuryExplodeAnimRef.current);
+      mercuryExplodeAnimRef.current = null;
+    }
+    mercuryExplodeRef.current = value;
+    setMercuryExplode(value);
+  }, []);
+
   const enterSpacecraft = useCallback(
     (id: string, returnTo: 'overview' | 'earth-stations' | 'earth-orbit' = 'overview') => {
       if (!SPACECRAFT_IDS.includes(id)) return;
@@ -453,7 +549,9 @@ export default function App() {
   useEffect(() => {
     if (!loaded || initialPlanetOpenedRef.current) return;
     initialPlanetOpenedRef.current = true;
-    if (initialView.spacecraftId) {
+    if (initialView.mercuryView) {
+      enterMercuryDetail(initialView.mercuryView, initialView.mercuryCraftId);
+    } else if (initialView.spacecraftId) {
       enterSpacecraft(initialView.spacecraftId);
     } else if (initialView.spacecraftGallery) {
       setSpacecraftGalleryOpen(true);
@@ -467,7 +565,7 @@ export default function App() {
         updateUrl('earth', initialView.earthView);
       }
     }
-  }, [loaded, initialView, handleSelect, updateUrl, enterEarthDetail, enterSpacecraft]);
+  }, [loaded, initialView, handleSelect, updateUrl, enterEarthDetail, enterSpacecraft, enterMercuryDetail]);
 
   const handleTogglePlay = useCallback(() => {
     setPlaying((prev) => {
@@ -501,7 +599,12 @@ export default function App() {
     } else {
       url.searchParams.delete('planet');
     }
-    if (spacecraftId) {
+    if (mercuryView) {
+      url.searchParams.set('planet', 'mercury');
+      url.searchParams.set('view', mercuryView);
+      if (mercuryFocusId) url.searchParams.set('id', mercuryFocusId);
+      else url.searchParams.delete('id');
+    } else if (spacecraftId) {
       url.searchParams.delete('planet');
       url.searchParams.set('view', 'spacecraft');
       url.searchParams.set('id', spacecraftId);
@@ -540,7 +643,7 @@ export default function App() {
         updateUrl(command.focusId);
       }
     }
-  }, [command.focusId, spacecraftId, earthDetail, detailTab, detailStationId, orbitFocusId, earthExplorerOpen, earthView, updateUrl]);
+  }, [command.focusId, mercuryView, mercuryFocusId, spacecraftId, earthDetail, detailTab, detailStationId, orbitFocusId, earthExplorerOpen, earthView, updateUrl]);
 
   const handleScreenshot = useCallback(() => {
     const canvas = document.querySelector('canvas');
@@ -674,6 +777,14 @@ export default function App() {
             detailStationId={detailStationId}
             detailNonce={detailNonce}
             cutaway={cutaway}
+            mercuryView={mercuryView}
+            mercuryNonce={mercuryNonce}
+            mercuryExplode={mercuryExplode}
+            mercuryLayerId={mercuryLayerId}
+            onSelectMercuryLayer={setMercuryLayerId}
+            mercuryFocusId={mercuryFocusId}
+            onSelectMercuryCraft={(id) => selectMercuryCraft(id)}
+            mercuryPlaying={mercuryPlaying}
             selectedLayerId={selectedLayerId}
             onSelectLayer={handleSelectLayer}
             onFlightStart={handleFlightStart}
@@ -703,6 +814,7 @@ export default function App() {
         onOpenSpacecraft={() => setSpacecraftGalleryOpen(true)}
         onSelectSpacecraft={(id) => enterSpacecraft(id)}
         onOpenEarthOrbit={() => enterEarthDetail(null, 'orbit')}
+        onOpenMercury={(view, craftId) => enterMercuryDetail(view, craftId ?? null)}
       />
 
       {sceneUnavailable ? (
@@ -745,7 +857,7 @@ export default function App() {
         </div>
       ) : (
         <>
-          {!earthDetail && !spacecraftId && (
+          {!earthDetail && !spacecraftId && !mercuryView && (
           <ControlBar
             scaleMode={scaleMode}
             onScaleModeChange={setScaleMode}
@@ -770,14 +882,14 @@ export default function App() {
           />
           )}
 
-          {focusId === null && loaded && !spacecraftId ? (
+          {focusId === null && loaded && !spacecraftId && !mercuryView ? (
             <HeroIntro scaleMode={scaleMode} onExploreEarth={() => handleSelect('earth')} />
           ) : null}
 
-          {!earthDetail && !spacecraftId && <OrbitHints />}
+          {!earthDetail && !spacecraftId && !mercuryView && <OrbitHints />}
 
           {/* Small persistent source credit (desktop) */}
-          {!earthDetail && !spacecraftId && (
+          {!earthDetail && !spacecraftId && !mercuryView && (
           <button
             type="button"
             onClick={() => setSourcesOpen(true)}
@@ -791,20 +903,21 @@ export default function App() {
 
           <InspectorPanel
             focusId={focusId}
-            open={inspectorOpen && !earthDetail && !spacecraftId}
+            open={inspectorOpen && !earthDetail && !spacecraftId && !mercuryView}
             onClose={handleCloseInspector}
             onNavigate={handleSelect}
             onOpenCompare={() => setCompareOpen(true)}
             onOpenEarthExplorer={handleOpenEarthExplorer}
             onOpenEarthDetail={(tab) => enterEarthDetail(null, tab)}
             onOpenSpacecraftGallery={() => setSpacecraftGalleryOpen(true)}
+            onOpenMercuryDetail={(view) => enterMercuryDetail(view)}
             distanceUnit={distanceUnit}
             tempUnit={tempUnit}
             onDistanceUnitChange={setDistanceUnit}
             onTempUnitChange={setTempUnit}
           />
 
-          {!earthDetail && !spacecraftId && <PlanetDock selectedId={focusId} onSelect={handleSelect} />}
+          {!earthDetail && !spacecraftId && !mercuryView && <PlanetDock selectedId={focusId} onSelect={handleSelect} />}
 
           <EarthDetailPanel
             open={earthDetail}
@@ -830,6 +943,20 @@ export default function App() {
             onFocusStation={focusDetailStation}
             onOpenSpacecraft={(id) => enterSpacecraft(id, detailTab === 'orbit' ? 'earth-orbit' : 'earth-stations')}
             onExit={exitEarthDetail}
+          />
+
+          <MercuryPanel
+            view={mercuryView}
+            explode={mercuryExplode}
+            onExplodeChange={handleMercuryExplodeChange}
+            onAnimateExplode={animateMercuryExplode}
+            selectedLayerId={mercuryLayerId}
+            onSelectLayer={setMercuryLayerId}
+            focusCraftId={mercuryFocusId}
+            onSelectCraft={selectMercuryCraft}
+            playing={mercuryPlaying}
+            onTogglePlay={() => setMercuryPlaying((prev) => !prev)}
+            onExit={exitMercuryDetail}
           />
         </>
       )}

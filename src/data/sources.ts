@@ -71,6 +71,20 @@ export const DATA_SOURCES: DataSource[] = [
     descKey: 'sources.wikipedia.desc',
   },
   {
+    id: 'nasa3dGithub',
+    url: 'https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Models',
+    host: 'github.com',
+    titleKey: 'sources.nasa3dGithub.title',
+    descKey: 'sources.nasa3dGithub.desc',
+  },
+  {
+    id: 'esaBepi',
+    url: 'https://www.esa.int/articles/about-us/directorates/science/bepicolombo/latest-updates-bepicolombo-s-arrival-at-mercury',
+    host: 'esa.int',
+    titleKey: 'sources.esaBepi.title',
+    descKey: 'sources.esaBepi.desc',
+  },
+  {
     id: 'esa',
     url: 'https://www.esa.int/what-we-do/explore-discover-space/solar-system',
     host: 'esa.int',

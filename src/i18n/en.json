@@ -380,6 +380,14 @@
       "title": "NASA JPL Solar System Dynamics — Planetary Satellite Discovery Circumstances",
       "desc": "Official satellite discovery table maintained by the International Astronomical Union records."
     },
+    "nasa3dGithub": {
+      "title": "NASA 3D Resources (GitHub)",
+      "desc": "Free NASA spacecraft 3D models, including the MESSENGER model used in Mercury orbit view. Mercury planet model provided by William."
+    },
+    "esaBepi": {
+      "title": "ESA — BepiColombo arrival at Mercury",
+      "desc": "ESA updates on BepiColombo's November 2026 Mercury arrival, MPO/Mio separation and science phase."
+    },
     "esa": {
       "title": "ESA — Solar System",
       "desc": "European Space Agency overview of the Solar System and its exploration, used as a cross-check."

@@ -11,6 +11,8 @@ import { Background } from './Background';
 import { CameraRig, type CameraCommand } from './CameraRig';
 import { EarthSatellites } from './EarthSatellites';
 import { SpacecraftStage } from './SpacecraftStage';
+import { MercuryStage } from './MercuryStage';
+import type { MercuryCraftId, MercuryLayerId, MercuryView } from '../../data/mercury';
 import { SPACECRAFT_DEF_BY_ID } from '../../data/spacecraft';
 import type { EarthDetailTab, EarthLayerId, SatelliteLayerState } from '../../data/earthExplorer';
 import { Planet } from './Planet';
@@ -43,6 +45,14 @@ interface SolarSystemSceneProps {
   detailStationId: string | null;
   detailNonce: number;
   cutaway: number;
+  mercuryView: MercuryView | null;
+  mercuryNonce: number;
+  mercuryExplode: number;
+  mercuryLayerId: MercuryLayerId;
+  onSelectMercuryLayer: (id: MercuryLayerId) => void;
+  mercuryFocusId: MercuryCraftId | null;
+  onSelectMercuryCraft: (id: MercuryCraftId) => void;
+  mercuryPlaying: boolean;
   selectedLayerId: EarthLayerId;
   onSelectLayer: (id: EarthLayerId) => void;
   onFlightStart: (duration: number, target: BodyId | null) => void;
@@ -160,6 +170,14 @@ export function SolarSystemScene({
   detailStationId,
   detailNonce,
   cutaway,
+  mercuryView,
+  mercuryNonce,
+  mercuryExplode,
+  mercuryLayerId,
+  onSelectMercuryLayer,
+  mercuryFocusId,
+  onSelectMercuryCraft,
+  mercuryPlaying,
   selectedLayerId,
   onSelectLayer,
   onFlightStart,
@@ -225,7 +243,7 @@ export function SolarSystemScene({
         />
 
         {detailMode && <DetailLights registry={registry} />}
-        {(detailMode || spacecraftId) && (
+        {(detailMode || spacecraftId || mercuryView) && (
           <Environment resolution={64} frames={1} background={false}>
             <group rotation={[-Math.PI / 3, 0, 0]}>
               <Lightformer form="rect" intensity={4} position={[0, 5, -9]} scale={[10, 10, 1]} color="#dbeafe" />
@@ -236,7 +254,7 @@ export function SolarSystemScene({
           </Environment>
         )}
 
-        {!detailMode && !spacecraftId && (
+        {!detailMode && !spacecraftId && !mercuryView && (
         <Sun
           scaleMode={scaleMode}
           quality={quality}
@@ -246,7 +264,7 @@ export function SolarSystemScene({
         />
         )}
 
-        {PLANET_ORDER.filter((id) => !spacecraftId && (!detailMode || id === 'earth')).map((id) => (
+        {PLANET_ORDER.filter((id) => !spacecraftId && !mercuryView && (!detailMode || id === 'earth')).map((id) => (
           <Planet
             key={id}
             body={BODIES[id]}
@@ -272,7 +290,7 @@ export function SolarSystemScene({
 
         <EarthSatellites
           visible={
-            spacecraftId
+            spacecraftId || mercuryView
               ? false
               : detailMode
                 ? detailTab === 'stations' || detailTab === 'orbit'
@@ -294,8 +312,21 @@ export function SolarSystemScene({
           onSelectSatellite={onSelectSatellite}
         />
 
-        {!detailMode && !spacecraftId && (
+        {!detailMode && !spacecraftId && !mercuryView && (
           <AsteroidBelt scaleMode={scaleMode} quality={quality} clockRef={clockRef} />
+        )}
+
+        {mercuryView && (
+          <MercuryStage
+            view={mercuryView}
+            explode={mercuryExplode}
+            selectedLayerId={mercuryLayerId}
+            onSelectLayer={onSelectMercuryLayer}
+            focusCraftId={mercuryFocusId}
+            onSelectCraft={onSelectMercuryCraft}
+            playing={mercuryPlaying}
+            showLabels={showLabels}
+          />
         )}
 
         {spacecraftId && SPACECRAFT_DEF_BY_ID[spacecraftId] && (
@@ -317,6 +348,9 @@ export function SolarSystemScene({
           detailNonce={detailNonce}
           spacecraftId={spacecraftId}
           spacecraftNonce={spacecraftNonce}
+          mercuryView={mercuryView}
+          mercuryFocusId={mercuryFocusId}
+          mercuryNonce={mercuryNonce}
         />
 
         <PerformanceMonitor

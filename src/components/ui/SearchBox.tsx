@@ -3,6 +3,7 @@ import { Search, X } from 'lucide-react';
 import { BODIES, BODY_ORDER, type BodyId } from '../../data/solarSystem';
 import { SATELLITES } from '../../data/earthExplorer';
 import { SPACECRAFT_LIST } from '../../data/spacecraft';
+import { MERCURY_CRAFT, MERCURY_HUB, type MercuryCraftId, type MercuryView } from '../../data/mercury';
 import en from '../../i18n/en.json';
 import my from '../../i18n/my.json';
 import { useI18n } from '../../i18n';
@@ -26,15 +27,17 @@ interface SearchBoxProps {
   onSelectSatellite: (id: string) => void;
   onSelectSpacecraft: (id: string) => void;
   onOpenEarthOrbit: () => void;
+  onOpenMercury: (view: MercuryView, craftId?: MercuryCraftId | null) => void;
 }
 
 type SearchResult =
+  | { kind: 'mercury'; id: string; view: MercuryView; craftId: MercuryCraftId | null; title: { my: string; en: string }; subtitle: { my: string; en: string } }
   | { kind: 'orbit'; id: 'earth-orbit' }
   | { kind: 'body'; id: BodyId }
   | { kind: 'satellite'; id: string }
   | { kind: 'spacecraft'; id: string };
 
-export function SearchBox({ onSelect, onSelectSatellite, onSelectSpacecraft, onOpenEarthOrbit }: SearchBoxProps) {
+export function SearchBox({ onSelect, onSelectSatellite, onSelectSpacecraft, onOpenEarthOrbit, onOpenMercury }: SearchBoxProps) {
   const { lang, t } = useI18n();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -119,9 +122,35 @@ export function SearchBox({ onSelect, onSelectSatellite, onSelectSpacecraft, onO
     )
       ? [{ kind: 'orbit', id: 'earth-orbit' }]
       : [];
+    const mercury: SearchResult[] = [
+      ...MERCURY_HUB.map((card) => ({
+        kind: 'mercury' as const,
+        id: `mercury-${card.view}`,
+        view: card.view,
+        craftId: null,
+        title: card.title,
+        subtitle: { my: 'မာကျူရီ', en: 'Mercury' },
+        terms: [card.title.my, card.title.en, `mercury ${card.view}`, card.view],
+      })),
+      ...MERCURY_CRAFT.map((craft) => ({
+        kind: 'mercury' as const,
+        id: `mercury-craft-${craft.id}`,
+        view: 'orbit' as MercuryView,
+        craftId: craft.id,
+        title: craft.name,
+        subtitle: { my: 'မာကျူရီ အာကာသယာဉ်', en: 'Mercury spacecraft' },
+        terms: [
+          craft.id, craft.name.my, craft.name.en,
+          craft.id === 'mpo' || craft.id === 'mio' ? 'bepicolombo' : '',
+          craft.id === 'mariner-10' ? 'mariner' : '',
+        ],
+      })),
+    ]
+      .filter((item) => item.terms.some((term) => term && normalize(term).includes(needle)))
+      .map(({ terms: _terms, ...item }) => item);
     // Spacecraft first when the query matches one by name, so e.g.
     // "Voyager" or "Hubble" opens the deep-history explorer directly.
-    return [...orbit, ...spacecraft, ...bodies, ...satellites];
+    return [...mercury, ...orbit, ...spacecraft, ...bodies, ...satellites];
   }, [query]);
 
   useEffect(() => {
@@ -131,7 +160,8 @@ export function SearchBox({ onSelect, onSelectSatellite, onSelectSpacecraft, onO
   const choose = (result: SearchResult) => {
     setOpen(false);
     setQuery('');
-    if (result.kind === 'orbit') onOpenEarthOrbit();
+    if (result.kind === 'mercury') onOpenMercury(result.view, result.craftId);
+    else if (result.kind === 'orbit') onOpenEarthOrbit();
     else if (result.kind === 'body') onSelect(result.id);
     else if (result.kind === 'spacecraft') onSelectSpacecraft(result.id);
     else onSelectSatellite(result.id);
@@ -197,7 +227,9 @@ export function SearchBox({ onSelect, onSelectSatellite, onSelectSpacecraft, onO
                   : undefined;
               const body = result.kind === 'body' ? BODIES[result.id] : undefined;
               const primary =
-                result.kind === 'orbit'
+                result.kind === 'mercury'
+                  ? result.title[lang]
+                  : result.kind === 'orbit'
                   ? t('earth.orbitTitle')
                   : result.kind === 'body'
                   ? lang === 'my'
@@ -207,7 +239,9 @@ export function SearchBox({ onSelect, onSelectSatellite, onSelectSpacecraft, onO
                     ? craft.content.name[lang]
                     : satellite?.name[lang];
               const secondary =
-                result.kind === 'orbit'
+                result.kind === 'mercury'
+                  ? result.subtitle[lang]
+                  : result.kind === 'orbit'
                   ? t('earth.orbitSearch')
                   : result.kind === 'body'
                   ? lang === 'my'

@@ -380,6 +380,14 @@
       "title": "NASA JPL Solar System Dynamics — Planetary Satellite Discovery Circumstances",
       "desc": "အပြည်ပြည်ဆိုင်ရာ နက္ခတ္တဗေဒအဖွဲ့ (IAU) မှတ်တမ်းများအပေါ် အခြေခံထားသော တရားဝင် ဂြိုဟ်ရံလ ရှာဖွေတွေ့ရှိမှုဇယားဖြစ်သည်။"
     },
+    "nasa3dGithub": {
+      "title": "NASA 3D Resources (GitHub)",
+      "desc": "MESSENGER model အပါအဝင် အခမဲ့ NASA အာကာသယာဉ် 3D model များ။ မာကျူရီဂြိုဟ် model ကို William က ပေးထားပါတယ်။"
+    },
+    "esaBepi": {
+      "title": "ESA — BepiColombo မာကျူရီသို့ ရောက်ရှိမှု",
+      "desc": "၂၀၂၆ နိုဝင်ဘာတွင် BepiColombo မာကျူရီသို့ ရောက်ရှိမှု၊ MPO/Mio ခွဲထွက်မှုနှင့် သိပ္ပံအဆင့်ဆိုင်ရာ ESA သတင်းများ။"
+    },
     "esa": {
       "title": "ESA — Solar System",
       "desc": "နေအဖွဲ့အစည်းနှင့် စူးစမ်းလေ့လာရေးဆိုင်ရာ ဥရောပအာကာသအေဂျင်စီ၏ ခြုံငုံသတင်းအချက်အလက်ဖြစ်ပြီး အချက်အလက်များ ကိုက်ညီမှုရှိကြောင်း စစ်ဆေးရန် အသုံးပြုထားသည်။"
