@@ -35,7 +35,7 @@ interface EarthExplorerProps {
   onSelectSatellite: (id: string) => void;
 }
 
-interface IssLive {
+export interface IssLive {
   latitude: number;
   longitude: number;
   altitude: number;
@@ -61,7 +61,7 @@ function annulusPath(cx: number, cy: number, outer: number, inner: number): stri
   ].join(' ');
 }
 
-function useIssLive(active: boolean) {
+export function useIssLive(active: boolean) {
   const [data, setData] = useState<IssLive | null>(null);
   const [error, setError] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -128,7 +128,7 @@ export function EarthExplorer({
 
   return (
     <Modal open={open} onClose={onClose} labelledBy="earth-explorer-title" maxWidthClass="max-w-5xl">
-      <div className="flex max-h-[calc(100dvh-20px)] flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#060a19]/97 shadow-glass backdrop-blur-2xl sm:max-h-[calc(100dvh-40px)]">
+      <div className="flex max-h-[calc(100dvh-20px)] flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#060a19] shadow-glass backdrop-blur-2xl sm:max-h-[calc(100dvh-40px)]">
         {/* Header */}
         <div className="relative shrink-0 overflow-hidden border-b border-white/10 px-5 pb-4 pt-5 sm:px-7">
           <div
@@ -414,7 +414,7 @@ export function EarthExplorer({
                 <div>
                   <h3 className="section-label">{t('earth.catalogTitle')}</h3>
                   <ul className="mt-3 space-y-1.5">
-                    {SATELLITES.map((item) => (
+                    {timeline.map((item) => (
                       <li key={item.id}>
                         <button
                           type="button"
@@ -487,7 +487,7 @@ export function EarthExplorer({
           {view === 'history' && (
             <div>
               <p className={`max-w-2xl text-[12.5px] text-slate-300 ${paragraph}`}>{t('earth.historyIntro')}</p>
-              <ol className="relative mt-6 space-y-5 border-l border-white/12 pl-6 sm:ml-3">
+              <ol className="relative mt-6 space-y-5 border-l border-white/10 pl-6 sm:ml-3">
                 {timeline.map((item) => (
                   <li key={item.id} className="relative">
                     <span

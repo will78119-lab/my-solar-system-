@@ -7,7 +7,12 @@ export interface LiveBodyState {
   radius: number;
 }
 
-export type BodyRegistry = MutableRefObject<Partial<Record<BodyId, LiveBodyState>>>;
+export interface SceneRegistryState extends Partial<Record<BodyId, LiveBodyState>> {
+  /** Live world positions of named Earth orbiters (iss, tiangong, hubble). */
+  stations: Record<string, LiveBodyState>;
+}
+
+export type BodyRegistry = MutableRefObject<SceneRegistryState>;
 
 export const SceneRegistryContext = createContext<BodyRegistry | null>(null);
 

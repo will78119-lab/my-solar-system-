@@ -205,8 +205,10 @@ html[lang='en'] .section-label {
 
 .dock-orb {
   display: block;
-  width: 26px;
-  height: 26px;
+  width: 22px;
+  height: 22px;
+  aspect-ratio: 1 / 1;
+  flex: none;
   border-radius: 999px;
   box-shadow:
     inset -5px -5px 9px rgba(0, 0, 0, 0.55),
@@ -288,12 +290,12 @@ html[lang='my'] .planet-tag-name {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 80;
+  z-index: 90;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 10px;
-  background: rgba(2, 5, 14, 0.74);
+  background: rgba(2, 5, 14, 0.82);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   overflow-y: auto;

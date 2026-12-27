@@ -117,9 +117,9 @@ export function ControlBar({
       <div
         role="toolbar"
         aria-label={t('controls.groupLabel')}
-        className="pointer-events-auto flex max-w-full flex-col items-center gap-1 rounded-2xl border border-white/10 bg-[#050817]/62 p-1.5 shadow-glass backdrop-blur-2xl sm:p-2"
+        className="pointer-events-auto flex w-full max-w-full flex-col items-center gap-1 rounded-2xl sm:w-auto border border-white/10 bg-[#050817]/85 p-1.5 shadow-glass backdrop-blur-2xl sm:p-2"
       >
-        <div className="flex max-w-full flex-wrap items-center justify-center gap-1 sm:gap-1.5">
+        <div className="no-scrollbar flex max-w-full flex-nowrap items-center justify-start gap-1 overflow-x-auto sm:flex-wrap sm:justify-center sm:gap-1.5 sm:overflow-visible">
           <div
             className="flex shrink-0 items-center gap-0.5 rounded-xl bg-black/25 p-1"
             role="group"

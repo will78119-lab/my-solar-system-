@@ -29,6 +29,8 @@ import {
 } from './shaders';
 import { getRingTexture, type PlanetTextureSet, type SceneTextureAssets } from './textures';
 import type { QualitySettings } from './quality';
+import { EarthCutaway } from './EarthCutaway';
+import type { EarthLayerId } from '../../data/earthExplorer';
 
 const DEG = Math.PI / 180;
 const ORBIT_SEGMENTS = 256;
@@ -266,6 +268,12 @@ interface PlanetProps {
   assets: SceneTextureAssets;
   quality: QualitySettings;
   onSelect: (id: BodyData['id']) => void;
+  /** Earth Detailed Mode: swap the surface for the interior cutaway. */
+  detailMode?: boolean;
+  cutaway?: number;
+  selectedLayerId?: EarthLayerId;
+  onSelectLayer?: (id: EarthLayerId) => void;
+  detailNonce?: number;
 }
 
 export function Planet({
@@ -279,6 +287,11 @@ export function Planet({
   assets,
   quality,
   onSelect,
+  detailMode = false,
+  cutaway = 1,
+  selectedLayerId = 'outer-core',
+  onSelectLayer,
+  detailNonce = 0,
 }: PlanetProps) {
   const { t } = useI18n();
   const registry = useSceneRegistry();
@@ -453,7 +466,7 @@ export function Planet({
       <group ref={bodyRootRef}>
         <group ref={tiltRef} rotation={[0, 0, body.renderTiltDeg * DEG]}>
           {/* Rotating surface with distance-based LOD */}
-          <group ref={spinRef}>
+          <group ref={spinRef} visible={!detailMode}>
             <Detailed distances={[0, 36, 92]}>
               <mesh
                 geometry={geometries.high}
@@ -476,7 +489,7 @@ export function Planet({
             </Detailed>
           </group>
 
-          {cloudMaterial && (
+          {cloudMaterial && !detailMode && (
             <mesh
               ref={cloudRef}
               material={cloudMaterial}
@@ -488,13 +501,13 @@ export function Planet({
             </mesh>
           )}
 
-          {nightMaterial && textures?.nightMap && (
+          {nightMaterial && textures?.nightMap && !detailMode && (
             <mesh ref={nightRef} material={nightMaterial} renderOrder={1} frustumCulled={false}>
               <sphereGeometry args={[1, 64, 40]} />
             </mesh>
           )}
 
-          {atmosphereMaterials && (
+          {atmosphereMaterials && !detailMode && (
             <group ref={atmosphereRef}>
               <mesh
                 material={atmosphereMaterials.inner}
@@ -515,9 +528,21 @@ export function Planet({
             </group>
           )}
 
+          {detailMode && body.id === 'earth' && textures && onSelectLayer && (
+            <EarthCutaway
+              textures={textures}
+              radiusRef={currentRadius}
+              cutaway={cutaway}
+              selectedLayerId={selectedLayerId}
+              onSelectLayer={onSelectLayer}
+              showLabels={showLabel}
+              detailNonce={detailNonce}
+            />
+          )}
+
           {ring && <PlanetRings body={body} radiusRef={currentRadius} assets={assets} />}
 
-          {showMoons &&
+          {showMoons && !detailMode &&
             body.moons.map((moon) => (
               <Moon
                 key={moon.id}
@@ -530,6 +555,7 @@ export function Planet({
         </group>
 
         {/* Generous invisible hit target for small planets in Realistic view */}
+        {!detailMode && (
         <mesh
           ref={hitRef}
           onPointerOver={(event) => {
@@ -551,8 +577,9 @@ export function Planet({
           <sphereGeometry args={[1, 16, 12]} />
           <meshBasicMaterial transparent opacity={0} depthWrite={false} />
         </mesh>
+        )}
 
-        {(showLabel || hovered) && (
+        {(showLabel || hovered) && !detailMode && (
           <Html position={[0, labelY, 0]} center zIndexRange={[30, 0]} style={{ pointerEvents: 'none' }}>
             <div className="planet-tag">
               <span className="planet-tag-dot" style={{ background: body.accent }} />

@@ -402,3 +402,43 @@ export const DEFAULT_SATELLITE_LAYERS: SatelliteLayerState = {
   communications: true,
   observation: true,
 };
+
+export interface StationFacts {
+  size: Bilingual;
+  mass: Bilingual;
+  crew: Bilingual;
+  highlight: Bilingual;
+}
+
+/** Extra facts shown big in Earth Detailed Mode when a station is focused. */
+export const STATION_FACTS: Record<string, StationFacts> = {
+  iss: {
+    size: { my: 'အလျား ၁၀၉ m · အနံ ၇၃ m (ဘောလုံးကွင်းအရွယ်)', en: '109 m long · 73 m wide (football-field sized)' },
+    mass: { my: '~၄၂၀ တန်', en: '~420 tonnes' },
+    crew: { my: 'ပုံမှန် ၇ ဦး (အမေရိကန်၊ ရုရှား၊ ဥရောပ၊ ဂျပန်၊ ကနေဒါ)', en: 'Typically 7 crew (US, Russia, Europe, Japan, Canada)' },
+    highlight: {
+      my: 'တစ်စက္ကန့်လျှင် ၇.၆၆ km နှုန်းဖြင့် ပျံသန်းနေပြီး ၉၃ မိနစ်လျှင် ကမ္ဘာတစ်ပတ် ပြည့်သည်။ နေထွက်ကို တစ်နေ့လျှင် ၁၆ ကြိမ် မြင်ရသည်။',
+      en: 'It flies at 7.66 km per second, circling Earth every 93 minutes and seeing 16 sunrises a day.',
+    },
+  },
+  tiangong: {
+    size: { my: 'အလျား ~၅၅ m (T ပုံစံ module ၃ ခု)', en: '~55 m across (three modules in a T shape)' },
+    mass: { my: '~၁၀၀ တန်', en: '~100 tonnes' },
+    crew: { my: 'ပုံမှန် ၃ ဦး (တရုတ် အာကာသယာဉ်မှူးများ)', en: 'Typically 3 crew (Chinese taikonauts)' },
+    highlight: {
+      my: '"ကောင်းကင်နန်းတော်" ဟု အဓိပ္ပာယ်ရပြီး တရုတ်နိုင်ငံက ကိုယ်တိုင်တည်ဆောက်ခဲ့သော အမြဲလူနေထိုင်နိုင်သည့် အာကာသစခန်းဖြစ်သည်။',
+      en: 'Its name means "Heavenly Palace". China built it independently as a permanently crewed station.',
+    },
+  },
+  hubble: {
+    size: { my: 'အလျား ၁၃.၂ m · မှန်ဘီလူးအချင်း ၂.၄ m', en: '13.2 m long · 2.4 m primary mirror' },
+    mass: { my: '~၁၁ တန်', en: '~11 tonnes' },
+    crew: { my: 'လူမပါ — မြေပြင်မှ ထိန်းချုပ်သည်', en: 'Uncrewed — controlled from the ground' },
+    highlight: {
+      my: '၁၉၉၀ မှ စတင်၍ စကြဝဠာ၏ အနက်ရှိုင်းဆုံးပုံရိပ်များကို ရိုက်ကူးခဲ့ပြီး အာကာသယာဉ်မှူးများက ၅ ကြိမ် သွားရောက်ပြုပြင်ခဲ့သည်။',
+      en: 'Since 1990 it has taken some of the deepest images of the universe; astronauts serviced it five times.',
+    },
+  },
+};
+
+export const DETAIL_STATION_IDS = ['iss', 'tiangong', 'hubble'] as const;

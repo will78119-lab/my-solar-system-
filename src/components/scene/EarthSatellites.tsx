@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import type { SatelliteCategoryId, SatelliteLayerState } from '../../data/earthExplorer';
 import { useI18n } from '../../i18n';
 import { useSceneRegistry } from './registry';
+import { HubbleModel, IssModel, TiangongModel } from './stationModels';
 
 const DEG = Math.PI / 180;
 
@@ -140,91 +141,6 @@ function SatelliteShell({ config }: { config: ShellConfig }) {
   );
 }
 
-function SolarPanel({ position, size, color = '#2f5fd0' }: { position: [number, number, number]; size: [number, number, number]; color?: string }) {
-  return (
-    <mesh position={position} castShadow>
-      <boxGeometry args={size} />
-      <meshStandardMaterial color={color} roughness={0.35} metalness={0.55} emissive={color} emissiveIntensity={0.18} />
-    </mesh>
-  );
-}
-
-function IssModel() {
-  return (
-    <group>
-      {/* Main truss */}
-      <mesh rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.008, 0.008, 0.42, 8]} />
-        <meshStandardMaterial color="#cbd5e1" roughness={0.4} metalness={0.7} />
-      </mesh>
-      {/* Solar array wings */}
-      <SolarPanel position={[-0.17, 0, 0.045]} size={[0.13, 0.004, 0.07]} />
-      <SolarPanel position={[-0.17, 0, -0.045]} size={[0.13, 0.004, 0.07]} />
-      <SolarPanel position={[0.17, 0, 0.045]} size={[0.13, 0.004, 0.07]} />
-      <SolarPanel position={[0.17, 0, -0.045]} size={[0.13, 0.004, 0.07]} />
-      {/* Radiators */}
-      <SolarPanel position={[-0.055, 0.028, 0]} size={[0.07, 0.003, 0.035]} color="#e8edf5" />
-      <SolarPanel position={[0.055, -0.028, 0]} size={[0.07, 0.003, 0.035]} color="#e8edf5" />
-      {/* Pressurised modules */}
-      <mesh rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.02, 0.02, 0.16, 14]} />
-        <meshStandardMaterial color="#e5e9f0" roughness={0.35} metalness={0.35} />
-      </mesh>
-      <mesh position={[0, 0, 0.1]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.015, 0.015, 0.06, 12]} />
-        <meshStandardMaterial color="#d6c9a8" roughness={0.45} metalness={0.3} />
-      </mesh>
-      <mesh position={[0.035, 0.01, 0.02]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.013, 0.013, 0.07, 12]} />
-        <meshStandardMaterial color="#cfd8e3" roughness={0.4} metalness={0.35} />
-      </mesh>
-      {/* Docked capsule */}
-      <mesh position={[0, 0.012, -0.1]}>
-        <coneGeometry args={[0.014, 0.035, 12]} />
-        <meshStandardMaterial color="#f1f5f9" roughness={0.3} metalness={0.25} />
-      </mesh>
-    </group>
-  );
-}
-
-function TiangongModel() {
-  return (
-    <group>
-      <mesh rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.019, 0.019, 0.13, 14]} />
-        <meshStandardMaterial color="#e8e2d4" roughness={0.4} metalness={0.3} />
-      </mesh>
-      <mesh position={[0.045, 0, 0.03]} rotation={[0, 0.5, Math.PI / 2]}>
-        <cylinderGeometry args={[0.014, 0.014, 0.09, 12]} />
-        <meshStandardMaterial color="#d9d2c0" roughness={0.45} metalness={0.3} />
-      </mesh>
-      <mesh position={[-0.045, 0, 0.03]} rotation={[0, -0.5, Math.PI / 2]}>
-        <cylinderGeometry args={[0.014, 0.014, 0.09, 12]} />
-        <meshStandardMaterial color="#d9d2c0" roughness={0.45} metalness={0.3} />
-      </mesh>
-      <SolarPanel position={[-0.13, 0, 0]} size={[0.11, 0.004, 0.045]} color="#b45309" />
-      <SolarPanel position={[0.13, 0, 0]} size={[0.11, 0.004, 0.045]} color="#b45309" />
-    </group>
-  );
-}
-
-function HubbleModel() {
-  return (
-    <group>
-      <mesh rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.016, 0.019, 0.11, 14]} />
-        <meshStandardMaterial color="#c9cedb" roughness={0.35} metalness={0.5} />
-      </mesh>
-      <mesh position={[0, 0, 0.065]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.02, 0.02, 0.025, 14]} />
-        <meshStandardMaterial color="#9aa5ba" roughness={0.4} metalness={0.5} />
-      </mesh>
-      <SolarPanel position={[-0.065, 0, 0]} size={[0.09, 0.003, 0.04]} color="#7c5cd6" />
-      <SolarPanel position={[0.065, 0, 0]} size={[0.09, 0.003, 0.04]} color="#7c5cd6" />
-    </group>
-  );
-}
-
 interface OrbiterProps {
   id: string;
   labelKey: string;
@@ -234,6 +150,12 @@ interface OrbiterProps {
   phase: number;
   labelColor: string;
   showLabel: boolean;
+  modelScale?: number;
+  /** Half-extent of the model in model units, for camera framing. */
+  extentUnits: number;
+  detailMode: boolean;
+  /** Focused in Detailed Mode: orbit pauses and the model slowly turns. */
+  focused: boolean;
   onSelect: (id: string) => void;
   children: React.ReactNode;
 }
@@ -247,32 +169,69 @@ function Orbiter({
   phase,
   labelColor,
   showLabel,
+  modelScale = 1.6,
+  extentUnits,
+  detailMode,
+  focused,
   onSelect,
   children,
 }: OrbiterProps) {
   const { t } = useI18n();
+  const registry = useSceneRegistry();
   const carrierRef = useRef<THREE.Group>(null);
+  const modelRef = useRef<THREE.Group>(null);
   const angleRef = useRef(phase);
+  const radiusRef = useRef(orbitRadius);
   const [hovered, setHovered] = useState(false);
+  // Shift the label inward when the model nears a screen edge so it
+  // never clips off-screen on narrow portrait viewports.
+  const [labelShift, setLabelShift] = useState(0);
+  const worldPos = useMemo(() => new THREE.Vector3(), []);
+  const projected = useMemo(() => new THREE.Vector3(), []);
 
-  useFrame((_, delta) => {
-    angleRef.current += ((Math.PI * 2) / periodSec) * Math.min(delta, 0.1);
+  useFrame((state, delta) => {
+    const dt = Math.min(delta, 0.1);
+    if (!focused) {
+      angleRef.current += ((Math.PI * 2) / periodSec) * dt;
+    }
+    radiusRef.current = THREE.MathUtils.damp(radiusRef.current, orbitRadius, 2.2, dt);
     const angle = angleRef.current;
+    const radius = radiusRef.current;
     if (carrierRef.current) {
       carrierRef.current.position.set(
-        Math.cos(angle) * orbitRadius,
+        Math.cos(angle) * radius,
         0,
-        -Math.sin(angle) * orbitRadius,
+        -Math.sin(angle) * radius,
       );
-      carrierRef.current.rotation.y = angle;
+      // Truss cross-track, modules along the velocity direction.
+      carrierRef.current.rotation.y = angle + Math.PI / 2;
+      carrierRef.current.getWorldPosition(worldPos);
+      // Publish live position for the camera rig.
+      const earth = registry.current.earth;
+      let entry = registry.current.stations[id];
+      if (!entry) {
+        entry = { position: new THREE.Vector3(), radius: 0.1 };
+        registry.current.stations[id] = entry;
+      }
+      entry.position.copy(worldPos);
+      entry.radius = extentUnits * modelScale * Math.max(earth?.radius ?? 0.95, 0.001);
+      projected.copy(worldPos).project(state.camera);
+      const shift = projected.x > 0.72 ? -1 : projected.x < -0.72 ? 1 : 0;
+      setLabelShift((prev) => (prev === shift ? prev : shift));
+    }
+    if (modelRef.current && focused) {
+      // Gentle showcase turn while the camera is parked on the station.
+      modelRef.current.rotation.y += dt * 0.14;
     }
   });
 
   return (
     <group rotation={[inclinationDeg * DEG, 0, 0]}>
-      <OrbitRing radius={orbitRadius} color={labelColor} opacity={0.4} />
+      <OrbitRing radius={orbitRadius} color={labelColor} opacity={detailMode ? 0.3 : 0.4} />
       <group ref={carrierRef}>
-        {children}
+        <group ref={modelRef} scale={modelScale}>
+          {children}
+        </group>
         <mesh
           onPointerOver={(event) => {
             event.stopPropagation();
@@ -289,12 +248,20 @@ function Orbiter({
             onSelect(id);
           }}
         >
-          <sphereGeometry args={[0.16, 12, 8]} />
+          <sphereGeometry args={[detailMode ? 0.34 : 0.2, 12, 8]} />
           <meshBasicMaterial transparent opacity={0} depthWrite={false} />
         </mesh>
-        {(showLabel || hovered) && (
-          <Html position={[0, 0.14, 0]} center zIndexRange={[30, 0]} style={{ pointerEvents: 'none' }}>
-            <div className="planet-tag">
+        {(showLabel || hovered) && !focused && (
+          <Html
+            position={[0, detailMode ? 0.38 : 0.3, 0]}
+            center
+            zIndexRange={[30, 0]}
+            style={{ pointerEvents: 'none' }}
+          >
+            <div
+              className="planet-tag"
+              style={{ transform: `translateX(${labelShift * 42}%)` }}
+            >
               <span className="planet-tag-dot" style={{ background: labelColor }} />
               <span className="planet-tag-name">{t(labelKey, undefined, { digits: false })}</span>
             </div>
@@ -309,15 +276,25 @@ interface EarthSatellitesProps {
   visible: boolean;
   layers: SatelliteLayerState;
   showLabels: boolean;
+  detailMode: boolean;
+  focusedStationId: string | null;
   onSelectSatellite: (id: string) => void;
 }
 
 /**
  * Human-made satellites around Earth. Orbit heights and model sizes are
- * exaggerated for the educational scene scale; the ISS live panel in the
- * Earth Explorer shows the real numbers.
+ * exaggerated for the educational scene scale; the ISS live panel shows the
+ * real numbers. In Detailed Mode the named stations fly a little higher so
+ * their larger models clear the cutaway Earth.
  */
-export function EarthSatellites({ visible, layers, showLabels, onSelectSatellite }: EarthSatellitesProps) {
+export function EarthSatellites({
+  visible,
+  layers,
+  showLabels,
+  detailMode,
+  focusedStationId,
+  onSelectSatellite,
+}: EarthSatellitesProps) {
   const registry = useSceneRegistry();
   const rootRef = useRef<THREE.Group>(null);
 
@@ -337,12 +314,16 @@ export function EarthSatellites({ visible, layers, showLabels, onSelectSatellite
           <Orbiter
             id="iss"
             labelKey="earth.issShort"
-            orbitRadius={1.24}
+            orbitRadius={detailMode ? 1.44 : 1.26}
             inclinationDeg={51.6}
             periodSec={55}
             phase={0.6}
             labelColor="#fbbf24"
             showLabel={showLabels}
+            modelScale={1.65}
+            extentUnits={0.3}
+            detailMode={detailMode}
+            focused={focusedStationId === 'iss'}
             onSelect={onSelectSatellite}
           >
             <IssModel />
@@ -350,12 +331,16 @@ export function EarthSatellites({ visible, layers, showLabels, onSelectSatellite
           <Orbiter
             id="tiangong"
             labelKey="earth.tiangongShort"
-            orbitRadius={1.34}
+            orbitRadius={detailMode ? 1.6 : 1.38}
             inclinationDeg={41.5}
             periodSec={68}
             phase={3.4}
             labelColor="#f59e0b"
             showLabel={showLabels}
+            modelScale={1.6}
+            extentUnits={0.25}
+            detailMode={detailMode}
+            focused={focusedStationId === 'tiangong'}
             onSelect={onSelectSatellite}
           >
             <TiangongModel />
@@ -367,12 +352,16 @@ export function EarthSatellites({ visible, layers, showLabels, onSelectSatellite
         <Orbiter
           id="hubble"
           labelKey="earth.hubbleShort"
-          orbitRadius={1.48}
+          orbitRadius={detailMode ? 1.76 : 1.52}
           inclinationDeg={28.5}
           periodSec={80}
           phase={5.1}
           labelColor="#c4b5fd"
           showLabel={showLabels}
+          modelScale={1.7}
+          extentUnits={0.13}
+          detailMode={detailMode}
+          focused={focusedStationId === 'hubble'}
           onSelect={onSelectSatellite}
         >
           <HubbleModel />

@@ -1,6 +1,6 @@
 import { useCallback, useRef, type MutableRefObject } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { PerformanceMonitor } from '@react-three/drei';
+import { Environment, Lightformer, PerformanceMonitor } from '@react-three/drei';
 import { Bloom, EffectComposer, ToneMapping, Vignette } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
@@ -10,7 +10,7 @@ import { AsteroidBelt } from './AsteroidBelt';
 import { Background } from './Background';
 import { CameraRig, type CameraCommand } from './CameraRig';
 import { EarthSatellites } from './EarthSatellites';
-import type { SatelliteLayerState } from '../../data/earthExplorer';
+import type { EarthLayerId, SatelliteLayerState } from '../../data/earthExplorer';
 import { Planet } from './Planet';
 import { SceneRegistryContext, type BodyRegistry } from './registry';
 import { Sun } from './Sun';
@@ -30,6 +30,12 @@ interface SolarSystemSceneProps {
   onSelectBody: (id: BodyId) => void;
   satelliteLayers: SatelliteLayerState;
   onSelectSatellite: (id: string) => void;
+  detailMode: boolean;
+  detailStationId: string | null;
+  detailNonce: number;
+  cutaway: number;
+  selectedLayerId: EarthLayerId;
+  onSelectLayer: (id: EarthLayerId) => void;
   onFlightStart: (duration: number, target: BodyId | null) => void;
   onFlightEnd: () => void;
   onReady: () => void;
@@ -68,6 +74,42 @@ function Effects({ quality }: { quality: QualitySettings }) {
   );
 }
 
+
+/** Studio-style key/fill lights that track Earth in Detailed Mode. */
+function DetailLights({ registry }: { registry: BodyRegistry }) {
+  const keyRef = useRef<THREE.DirectionalLight>(null);
+  const fillRef = useRef<THREE.DirectionalLight>(null);
+  const targetRef = useRef<THREE.Object3D>(null);
+  useFrame(() => {
+    const earth = registry.current.earth;
+    if (!earth || !keyRef.current || !fillRef.current || !targetRef.current) return;
+    const pos = earth.position;
+    const sunDir = pos.clone().multiplyScalar(-1).normalize();
+    const side = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), sunDir).normalize();
+    keyRef.current.position
+      .copy(pos)
+      .addScaledVector(sunDir, 14)
+      .addScaledVector(side, 5)
+      .add(new THREE.Vector3(0, 7, 0));
+    fillRef.current.position
+      .copy(pos)
+      .addScaledVector(sunDir, -10)
+      .addScaledVector(side, -6)
+      .add(new THREE.Vector3(0, -3, 0));
+    targetRef.current.position.copy(pos);
+    keyRef.current.target = targetRef.current;
+    fillRef.current.target = targetRef.current;
+  });
+  return (
+    <>
+      <object3D ref={targetRef} />
+      <directionalLight ref={keyRef} intensity={2.6} color="#fff4e0" />
+      <directionalLight ref={fillRef} intensity={0.55} color="#7fb2ff" />
+      <hemisphereLight intensity={0.35} color="#bcd6ff" groundColor="#1a1208" />
+    </>
+  );
+}
+
 export function SolarSystemScene({
   assets,
   quality,
@@ -81,13 +123,19 @@ export function SolarSystemScene({
   onSelectBody,
   satelliteLayers,
   onSelectSatellite,
+  detailMode,
+  detailStationId,
+  detailNonce,
+  cutaway,
+  selectedLayerId,
+  onSelectLayer,
   onFlightStart,
   onFlightEnd,
   onReady,
   onPerformanceDecline,
   onPerformanceIncline,
 }: SolarSystemSceneProps) {
-  const registry = useRef<BodyRegistry['current']>({});
+  const registry = useRef<BodyRegistry['current']>({ stations: {} });
 
   const handleCreated = useCallback(
     ({ gl }: { gl: THREE.WebGLRenderer }) => {
@@ -143,6 +191,19 @@ export function SolarSystemScene({
           shadow-camera-far={170}
         />
 
+        {detailMode && <DetailLights registry={registry} />}
+        {detailMode && (
+          <Environment resolution={64} frames={1} background={false}>
+            <group rotation={[-Math.PI / 3, 0, 0]}>
+              <Lightformer form="rect" intensity={4} position={[0, 5, -9]} scale={[10, 10, 1]} color="#dbeafe" />
+              <Lightformer form="rect" intensity={2} position={[-5, 1, -1]} scale={[8, 3, 1]} color="#93c5fd" />
+              <Lightformer form="rect" intensity={2.5} position={[6, -1, 2]} scale={[8, 3, 1]} color="#fde68a" />
+              <Lightformer form="circle" intensity={3} position={[0, 6, 4]} scale={[4, 4, 1]} color="#ffffff" />
+            </group>
+          </Environment>
+        )}
+
+        {!detailMode && (
         <Sun
           scaleMode={scaleMode}
           quality={quality}
@@ -150,8 +211,9 @@ export function SolarSystemScene({
           clockRef={clockRef}
           onSelect={onSelectBody}
         />
+        )}
 
-        {PLANET_ORDER.map((id) => (
+        {PLANET_ORDER.filter((id) => !detailMode || id === 'earth').map((id) => (
           <Planet
             key={id}
             body={BODIES[id]}
@@ -164,23 +226,35 @@ export function SolarSystemScene({
             assets={assets}
             quality={quality}
             onSelect={onSelectBody}
+            detailMode={detailMode && id === 'earth'}
+            cutaway={cutaway}
+            selectedLayerId={selectedLayerId}
+            onSelectLayer={onSelectLayer}
+            detailNonce={detailNonce}
           />
         ))}
 
         <EarthSatellites
-          visible={command.focusId === 'earth'}
+          visible={command.focusId === 'earth' || detailMode}
           layers={satelliteLayers}
           showLabels={showLabels}
+          detailMode={detailMode}
+          focusedStationId={detailMode ? detailStationId : null}
           onSelectSatellite={onSelectSatellite}
         />
 
-        <AsteroidBelt scaleMode={scaleMode} quality={quality} clockRef={clockRef} />
+        {!detailMode && (
+          <AsteroidBelt scaleMode={scaleMode} quality={quality} clockRef={clockRef} />
+        )}
 
         <CameraRig
           command={command}
           scaleMode={scaleMode}
           onFlightStart={onFlightStart}
           onFlightEnd={onFlightEnd}
+          detailMode={detailMode}
+          detailStationId={detailStationId}
+          detailNonce={detailNonce}
         />
 
         <PerformanceMonitor

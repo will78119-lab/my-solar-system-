@@ -26,11 +26,11 @@ export function LoadingOverlay({ done }: LoadingOverlayProps) {
         aria-hidden="true"
       />
       <div className="relative flex flex-col items-center text-center">
-        <div className="relative flex h-28 w-28 items-center justify-center">
+        <div className="relative flex aspect-square h-28 w-28 shrink-0 items-center justify-center">
           <span className="loading-orbit absolute inset-0 rounded-full border border-white/[0.07]" aria-hidden="true" />
           <span className="loading-orbit loading-orbit-delay absolute inset-3 rounded-full border border-cyan-300/15" aria-hidden="true" />
           <span className="loading-planet absolute left-1/2 top-1/2 h-2 w-2 rounded-full bg-cyan-200 shadow-[0_0_14px_rgba(103,232,249,0.9)]" aria-hidden="true" />
-          <BrandMark className="relative h-14 w-14" />
+          <BrandMark className="relative aspect-square h-14 w-14 shrink-0" />
         </div>
 
         <h1

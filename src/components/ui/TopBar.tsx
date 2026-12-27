@@ -8,7 +8,7 @@ export function BrandMark({ className = 'h-9 w-9' }: { className?: string }) {
   const rawId = useId();
   const id = rawId.replace(/[^a-zA-Z0-9]/g, '');
   return (
-    <svg viewBox="0 0 44 44" className={className} aria-hidden="true" fill="none">
+    <svg viewBox="0 0 44 44" preserveAspectRatio="xMidYMid meet" className={className} aria-hidden="true" fill="none">
       <defs>
         <radialGradient id={`sun-${id}`} cx="35%" cy="30%" r="75%">
           <stop offset="0%" stopColor="#fff7dc" />

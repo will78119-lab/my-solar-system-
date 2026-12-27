@@ -29,7 +29,14 @@ interface CameraRigProps {
   scaleMode: ScaleMode;
   onFlightStart: (duration: number, target: BodyId | null) => void;
   onFlightEnd: () => void;
+  /** Earth Detailed Mode: camera centres Earth / a focused station. */
+  detailMode: boolean;
+  detailStationId: string | null;
+  /** Increment to trigger a detail flight (enter, focus station, back). */
+  detailNonce: number;
 }
+
+type FlightKind = 'body' | 'detail-earth' | 'detail-station';
 
 interface Destination {
   position: THREE.Vector3;
@@ -39,6 +46,8 @@ interface Destination {
 
 interface FlightState {
   focusId: BodyId | null;
+  kind: FlightKind;
+  stationId: string | null;
   elapsed: number;
   duration: number;
   startPosition: THREE.Vector3;
@@ -142,7 +151,86 @@ function computeDestination(
   };
 }
 
-export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd }: CameraRigProps) {
+function sunlitOffset(position: THREE.Vector3): THREE.Vector3 {
+  const outward = position.clone().setY(0);
+  if (outward.lengthSq() < 1e-6) outward.set(1, 0, 0);
+  outward.normalize();
+  const tangent = new THREE.Vector3(-outward.z, 0, outward.x);
+  return outward
+    .clone()
+    .multiplyScalar(-0.78)
+    .addScaledVector(tangent, 0.54)
+    .add(new THREE.Vector3(0, 0.34, 0))
+    .normalize();
+}
+
+/** Detailed Mode framing: Earth large in frame, or a station up close. */
+function computeDetailDestination(
+  kind: FlightKind,
+  stationId: string | null,
+  registry: BodyRegistry,
+  aspect: number,
+): Destination {
+  const earth = registry.current.earth;
+  const earthPos = earth ? earth.position.clone() : fallbackPosition('earth', 'educational');
+  const earthRadius = earth ? earth.radius : getRadiusForMode('earth', 'educational');
+
+  if (kind === 'detail-station' && stationId) {
+    const station = registry.current.stations[stationId];
+    const stationPos = station
+      ? station.position.clone()
+      : earthPos.clone().add(new THREE.Vector3(earthRadius * 1.44, 0, 0));
+    const stationRadius = station ? station.radius : earthRadius * 0.45;
+    const radial = stationPos.clone().sub(earthPos);
+    if (radial.lengthSq() < 1e-8) radial.set(1, 0, 0);
+    radial.normalize();
+    const tangent = new THREE.Vector3().crossVectors(WORLD_UP, radial).normalize();
+    // Camera outside the station, Earth as the backdrop.
+    const offset = radial
+      .clone()
+      .multiplyScalar(0.85)
+      .addScaledVector(WORLD_UP, 0.34)
+      .addScaledVector(tangent, 0.32)
+      .normalize();
+    const factor = aspect < 0.8 ? 4.8 : aspect < 1.2 ? 3.8 : 3.0;
+    const distance = Math.max(stationRadius * factor, 0.09);
+    // Shift the framing so the reading panel (bottom sheet on phones,
+    // right panel on desktop) does not cover the station.
+    const target = stationPos.clone();
+    if (aspect < 0.8) {
+      target.addScaledVector(WORLD_UP, -stationRadius * 1.5);
+    } else if (aspect >= 1.2) {
+      const right = new THREE.Vector3()
+        .crossVectors(offset.clone().multiplyScalar(-1), WORLD_UP)
+        .normalize();
+      target.addScaledVector(right, stationRadius * 1.1);
+    }
+    return {
+      position: stationPos.clone().addScaledVector(offset, distance),
+      target,
+      fov: 38,
+    };
+  }
+
+  const factor = aspect < 0.8 ? 5.6 : aspect < 1.2 ? 4.5 : 3.7;
+  const offset = sunlitOffset(earthPos);
+  const target = earthPos.clone();
+  if (aspect < 0.8) {
+    target.addScaledVector(WORLD_UP, -earthRadius * 0.85);
+  } else if (aspect >= 1.2) {
+    const right = new THREE.Vector3()
+      .crossVectors(offset.clone().multiplyScalar(-1), WORLD_UP)
+      .normalize();
+    target.addScaledVector(right, earthRadius * 0.6);
+  }
+  return {
+    position: earthPos.clone().addScaledVector(offset, earthRadius * factor),
+    target,
+    fov: FOCUS_FOV,
+  };
+}
+
+export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, detailMode, detailStationId, detailNonce }: CameraRigProps) {
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const registry = useSceneRegistry();
   const { camera, size } = useThree();
@@ -159,6 +247,10 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd }: Ca
   const mountedRef = useRef(false);
   const focusRef = useRef<BodyId | null>(command.focusId);
   focusRef.current = command.focusId;
+  const detailRef = useRef({ detailMode, detailStationId });
+  detailRef.current = { detailMode, detailStationId };
+  const lastDetailNonceRef = useRef(detailNonce);
+  const detailFollowRef = useRef<{ key: string; lastPosition: THREE.Vector3 } | null>(null);
   // After a flight ends, the camera keeps travelling with the focused planet.
   const followRef = useRef<{ id: BodyId; lastPosition: THREE.Vector3 } | null>(null);
 
@@ -168,7 +260,12 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd }: Ca
   onFlightEndRef.current = onFlightEnd;
 
   const startFlight = useCallback(
-    (focusId: BodyId | null, fixedDuration?: number) => {
+    (
+      focusId: BodyId | null,
+      fixedDuration?: number,
+      kind: FlightKind = 'body',
+      stationId: string | null = null,
+    ) => {
       const controls = controlsRef.current;
       if (!controls) return;
 
@@ -179,7 +276,10 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd }: Ca
       controls.enabled = false;
       followRef.current = null;
 
-      const destination = computeDestination(focusId, scaleRef.current, registry, aspectRef.current);
+      const destination =
+        kind === 'body'
+          ? computeDestination(focusId, scaleRef.current, registry, aspectRef.current)
+          : computeDetailDestination(kind, stationId, registry, aspectRef.current);
       const startPosition = camera.position.clone();
       const startTarget = controls.target.clone();
       const startFov = perspectiveCamera.fov;
@@ -196,8 +296,11 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd }: Ca
       if (sideDirection.lengthSq() > 1e-6) sideDirection.normalize();
       else sideDirection.set(1, 0, 0);
 
+      detailFollowRef.current = null;
       flightRef.current = {
         focusId,
+        kind,
+        stationId,
         elapsed: 0,
         duration,
         startPosition,
@@ -209,7 +312,7 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd }: Ca
         warpAmount: THREE.MathUtils.clamp(longest * 0.16, 2.5, 12),
       };
 
-      onFlightStartRef.current(duration, focusId);
+      onFlightStartRef.current(duration, kind === 'body' ? focusId : 'earth');
     },
     [aspectRef, camera, perspectiveCamera, registry],
   );
@@ -237,8 +340,28 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd }: Ca
     if (!nonceChanged && !scaleChanged) return;
     lastNonceRef.current = command.nonce;
     lastScaleRef.current = scaleMode;
+    if (detailRef.current.detailMode && scaleChanged && !nonceChanged) {
+      const stationId = detailRef.current.detailStationId;
+      startFlight('earth', 1.5, stationId ? 'detail-station' : 'detail-earth', stationId);
+      return;
+    }
     startFlight(command.focusId, scaleChanged && !nonceChanged ? 1.5 : undefined);
   }, [command.focusId, command.nonce, scaleMode, startFlight]);
+
+  // Detailed Mode flights (declared after the command effect so a detail
+  // flight wins when both trigger together, e.g. searching for the ISS).
+  useEffect(() => {
+    if (!mountedRef.current) return;
+    if (detailNonce === lastDetailNonceRef.current) return;
+    lastDetailNonceRef.current = detailNonce;
+    if (!detailMode) return;
+    startFlight(
+      'earth',
+      undefined,
+      detailStationId ? 'detail-station' : 'detail-earth',
+      detailStationId,
+    );
+  }, [detailNonce, detailMode, detailStationId, startFlight]);
 
   useFrame((_, delta) => {
     const controls = controlsRef.current;
@@ -246,6 +369,29 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd }: Ca
     const flight = flightRef.current;
 
     if (!flight) {
+      // Detailed Mode: travel with Earth (and the paused station) so the
+      // framing the user chose is preserved while Earth orbits the Sun.
+      if (detailRef.current.detailMode) {
+        const stationId = detailRef.current.detailStationId;
+        const live = stationId
+          ? registry.current.stations[stationId]
+          : registry.current.earth;
+        const key = stationId ?? 'earth-detail';
+        if (live) {
+          if (detailFollowRef.current && detailFollowRef.current.key === key) {
+            const deltaPos = live.position.clone().sub(detailFollowRef.current.lastPosition);
+            if (deltaPos.lengthSq() > 1e-14) {
+              camera.position.add(deltaPos);
+              controls.target.add(deltaPos);
+            }
+            detailFollowRef.current.lastPosition.copy(live.position);
+          } else {
+            detailFollowRef.current = { key, lastPosition: live.position.clone() };
+          }
+        }
+        return;
+      }
+      detailFollowRef.current = null;
       // Keep the focused planet centred while it travels along its orbit.
       const activeFocus = focusRef.current;
       if (activeFocus && activeFocus !== 'sun') {
@@ -288,12 +434,10 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd }: Ca
     const t = Math.min(1, flight.elapsed / flight.duration);
     const eased = easeInOutCubic(t);
 
-    const destination = computeDestination(
-      flight.focusId,
-      scaleRef.current,
-      registry,
-      aspectRef.current,
-    );
+    const destination =
+      flight.kind === 'body'
+        ? computeDestination(flight.focusId, scaleRef.current, registry, aspectRef.current)
+        : computeDetailDestination(flight.kind, flight.stationId, registry, aspectRef.current);
 
     // Quadratic Bezier arc between the live start and live destination.
     const control = flight.startPosition
@@ -346,12 +490,12 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd }: Ca
       rotateSpeed: 0.6,
       zoomSpeed: 0.85,
       panSpeed: 0.8,
-      minDistance: 0.14,
+      minDistance: detailMode ? 0.03 : 0.14,
       maxDistance: 650,
       minPolarAngle: 0.06,
       maxPolarAngle: Math.PI - 0.06,
     }),
-    [],
+    [detailMode],
   );
 
   return <OrbitControls ref={controlsRef} {...controlProps} />;
