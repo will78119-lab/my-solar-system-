@@ -85,6 +85,38 @@ function ProbePlaceholder() {
   );
 }
 
+/** JWST-shaped placeholder: gold hexagonal mirror over a kite sunshield. */
+function JwstPlaceholder() {
+  return (
+    <group rotation={[0.5, 0, 0]}>
+      {/* Segmented gold primary mirror (hexagonal disc). */}
+      <mesh position={[0, 0.16, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+        <cylinderGeometry args={[0.3, 0.3, 0.03, 6]} />
+        <meshStandardMaterial color="#d4a017" metalness={0.9} roughness={0.25} />
+      </mesh>
+      {/* Secondary mirror on tripod struts. */}
+      <mesh position={[0, 0.16, 0.34]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.05, 0.05, 0.02, 24]} />
+        <meshStandardMaterial color="#e5c158" metalness={0.9} roughness={0.25} />
+      </mesh>
+      {/* Kite-shaped sunshield below. */}
+      <mesh position={[0, -0.14, -0.05]} rotation={[-Math.PI / 2, 0, Math.PI / 4]} receiveShadow>
+        <planeGeometry args={[0.85, 0.6]} />
+        <meshStandardMaterial
+          color="#c7cedb"
+          metalness={0.65}
+          roughness={0.4}
+          side={THREE.DoubleSide}
+        />
+      </mesh>
+      <mesh position={[0, -0.05, -0.05]} castShadow>
+        <boxGeometry args={[0.16, 0.12, 0.2]} />
+        <meshStandardMaterial color="#8a8f98" metalness={0.6} roughness={0.45} />
+      </mesh>
+    </group>
+  );
+}
+
 export function spacecraftFallback(id: string): ReactNode {
   // Procedural models are authored at station scale; enlarge to roughly
   // match the normalized GLB framing while the real model downloads.
@@ -101,6 +133,7 @@ export function spacecraftFallback(id: string): ReactNode {
         <HubbleModel />
       </group>
     );
+  if (id === 'jwst') return <JwstPlaceholder />;
   return <ProbePlaceholder />;
 }
 

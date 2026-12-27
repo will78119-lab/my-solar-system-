@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   CircleDot,
@@ -241,9 +242,9 @@ export function InspectorPanel({
                   key={title}
                   type="button"
                   onClick={onClick}
-                  className={`flex min-h-[64px] w-full items-center gap-3 rounded-2xl border px-3.5 py-3 text-left transition-all active:scale-[0.99] ${classes}`}
+                  className={`flex min-h-[56px] w-full items-center gap-3 rounded-2xl border px-3.5 py-2.5 text-left transition-all active:scale-[0.99] ${classes}`}
                 >
-                  <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${iconClasses}`}>
+                  <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${iconClasses}`}>
                     <Icon className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -256,6 +257,10 @@ export function InspectorPanel({
                 </button>
               ))}
             </div>
+            <p className="mt-3 flex items-center justify-center gap-1 text-center text-[11px] leading-[1.8] text-slate-400">
+              <ChevronDown className="h-3.5 w-3.5 animate-bounce" aria-hidden="true" />
+              {t('earth.hubScroll')}
+            </p>
           </section>
         ) : body.id === 'earth' ? (
           <section>

@@ -69,10 +69,13 @@ export const SPACECRAFT_DEFS: SpacecraftDef[] = [
   },
   {
     id: 'jwst',
-    model: '/models/jwst.glb',
-    modelScale: 0.95,
-    extent: 0.34,
-    height: 0.38,
+    // v1.8.1: renamed file — the v1.8 jwst.glb had a corrupted GLB header
+    // (an extra 4-byte word) so the loader rejected it and fell back to the
+    // generic probe placeholder. This is the same optimized model, repaired.
+    model: '/models/jwst-william.glb',
+    modelScale: 0.8,
+    extent: 0.48,
+    height: 0.27,
     yaw: 0.35,
     tilt: [0.05, 0, 0],
     accent: '#facc15',
