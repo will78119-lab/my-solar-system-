@@ -40,6 +40,8 @@ function interpolate(template: string, vars?: Record<string, string | number>): 
 export interface FormatNumberOptions {
   maximumFractionDigits?: number;
   minimumFractionDigits?: number;
+  /** Zero-pad the integer part (e.g. 2 -> "02"); not fraction digits. */
+  minimumIntegerDigits?: number;
   useGrouping?: boolean;
 }
 
@@ -119,6 +121,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       const formatted = new Intl.NumberFormat('en-US', {
         maximumFractionDigits: options.maximumFractionDigits ?? 2,
         minimumFractionDigits: options.minimumFractionDigits ?? 0,
+        minimumIntegerDigits: options.minimumIntegerDigits ?? 1,
         useGrouping: options.useGrouping ?? true,
       }).format(value);
       return numeralStyle === 'myanmar' ? localizeDigits(formatted) : formatted;

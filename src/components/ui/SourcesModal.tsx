@@ -77,7 +77,7 @@ export function SourcesModal({ open, onClose }: SourcesModalProps) {
                   className="group flex items-start gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.03] px-3.5 py-3 transition-all hover:border-cyan-300/25 hover:bg-cyan-400/[0.06] sm:px-4"
                 >
                   <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-black/25 text-[10px] font-semibold tabular-nums text-cyan-100/85">
-                    {num(index + 1, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    {num(index + 1, { minimumIntegerDigits: 2 })}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">

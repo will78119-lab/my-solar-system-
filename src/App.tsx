@@ -330,6 +330,8 @@ export default function App() {
     setSpacecraftId(null);
     setMercuryView(null);
     setMercuryFocusId(null);
+    setVenusView(null);
+    setVenusFocusId(null);
     setSpacecraftGalleryOpen(false);
     if (playingBeforeDetailRef.current !== null) {
       clockRef.current.playing = playingBeforeDetailRef.current;

@@ -494,7 +494,7 @@ function VenusOrbit({
 function useTerrainGeometry() {
   return useMemo(() => {
     const size = 64;
-    const segments = 150;
+    const segments = 230;
     const geometry = new THREE.PlaneGeometry(size, size, segments, segments);
     geometry.rotateX(-Math.PI / 2);
     const position = geometry.attributes.position;
@@ -534,82 +534,123 @@ function useTerrainGeometry() {
   }, []);
 }
 
-/** Flat pancake rock slabs scattered over the plains. */
+/** Irregular displaced-icosahedron boulders + tilted slabs, varied
+ *  scale/rotation/tint — no flat discs. */
+function jitteredRock(seedStart: number, detail: number, flatness: number) {
+  const geometry = new THREE.IcosahedronGeometry(1, detail);
+  const pos = geometry.attributes.position;
+  let seed = seedStart;
+  const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const v = new THREE.Vector3();
+  const seen = new Map<string, number>();
+  for (let i = 0; i < pos.count; i += 1) {
+    v.fromBufferAttribute(pos, i);
+    const key = `${v.x.toFixed(3)},${v.y.toFixed(3)},${v.z.toFixed(3)}`;
+    if (!seen.has(key)) seen.set(key, 0.72 + random() * 0.55);
+    v.multiplyScalar(seen.get(key)!);
+    pos.setXYZ(i, v.x, v.y * flatness, v.z);
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
 function PancakeRocks() {
-  const matrices = useMemo(() => {
-    let seed = 112233;
-    const random = () => {
-      seed = (seed * 1664525 + 1013904223) >>> 0;
-      return seed / 4294967296;
-    };
-    const list: THREE.Matrix4[] = [];
-    const dummy = new THREE.Object3D();
-    for (let i = 0; i < 260; i += 1) {
-      const x = (random() - 0.5) * 40;
-      const z = (random() - 0.5) * 40 - 3;
-      if (Math.hypot(x + 0.3, z + 3.6) < 1.9) continue;
-      const s = 0.14 + random() * random() * 0.85;
-      dummy.position.set(x, s * 0.10, z);
-      dummy.rotation.set((random() - 0.5) * 0.22, random() * Math.PI, (random() - 0.5) * 0.22);
-      dummy.scale.set(s, s * (0.22 + random() * 0.2), s * (0.75 + random() * 0.45));
-      dummy.updateMatrix();
-      list.push(dummy.matrix.clone());
-    }
-    return list;
-  }, []);
+  const variants = useMemo(() => [
+    { geometry: jitteredRock(112233, 2, 0.55), count: 150, seed: 9911 },
+    { geometry: jitteredRock(445577, 2, 0.38), count: 130, seed: 7733 },
+    { geometry: jitteredRock(889900, 1, 0.8), count: 90, seed: 5511 },
+  ], []);
   return (
-    <instancedMesh
-      ref={(mesh) => {
-        if (mesh) {
-          matrices.forEach((matrix, i) => mesh.setMatrixAt(i, matrix));
-          mesh.instanceMatrix.needsUpdate = true;
+    <group>
+      {variants.map((variant, vi) => {
+        let seed = variant.seed;
+        const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+        const dummy = new THREE.Object3D();
+        const color = new THREE.Color();
+        const matrices: THREE.Matrix4[] = [];
+        const colors: THREE.Color[] = [];
+        for (let i = 0; i < variant.count; i += 1) {
+          const x = (random() - 0.5) * 42;
+          const z = (random() - 0.5) * 42 - 3;
+          if (Math.hypot(x + 0.3, z + 3.6) < 2.0) continue;
+          const sc = 0.1 + random() * random() * 0.75;
+          dummy.position.set(x, sc * 0.16, z);
+          dummy.rotation.set(random() * 0.9, random() * Math.PI * 2, random() * 0.9);
+          dummy.scale.set(sc * (0.8 + random() * 0.7), sc * (0.55 + random() * 0.6), sc * (0.8 + random() * 0.7));
+          dummy.updateMatrix();
+          matrices.push(dummy.matrix.clone());
+          color.setHSL(0.065 + random() * 0.02, 0.52 + random() * 0.2, 0.24 + random() * 0.16);
+          colors.push(color.clone());
         }
-      }}
-      args={[undefined, undefined, matrices.length]}
-      castShadow
-      receiveShadow
-    >
-      <cylinderGeometry args={[1, 1.12, 1, 9]} />
-      <meshStandardMaterial color="#9a5426" roughness={0.97} flatShading />
-    </instancedMesh>
+        return (
+          <instancedMesh
+            key={vi}
+            ref={(mesh) => {
+              if (mesh) {
+                matrices.forEach((m, i) => { mesh.setMatrixAt(i, m); mesh.setColorAt(i, colors[i]); });
+                mesh.instanceMatrix.needsUpdate = true;
+                if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+              }
+            }}
+            args={[variant.geometry, undefined, matrices.length]}
+            castShadow
+            receiveShadow
+          >
+            <meshStandardMaterial roughness={0.98} metalness={0} flatShading />
+          </instancedMesh>
+        );
+      })}
+    </group>
   );
 }
 
-/** Distant mountain silhouettes ringing the horizon, hazed by fog. */
-function Mountains() {
-  const matrices = useMemo(() => {
-    let seed = 445566;
-    const random = () => {
-      seed = (seed * 1664525 + 1013904223) >>> 0;
-      return seed / 4294967296;
+/** Natural mountain ridges: two noise-displaced ring meshes with
+ *  irregular silhouettes (no cones/pyramids), hazed by fog. */
+function RidgeRing({ radius, baseHeight, seedStart, color }: { radius: number; baseHeight: number; seedStart: number; color: string }) {
+  const geometry = useMemo(() => {
+    const seg = 360;
+    const rows = 7;
+    let seed = seedStart;
+    const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    const peaks = Array.from({ length: 48 }, () => random());
+    const peakAt = (t: number) => {
+      const x = t * 48; const i = Math.floor(x) % 48; const f = x - Math.floor(x);
+      const a = peaks[i]; const b = peaks[(i + 1) % 48];
+      return a + (b - a) * (f * f * (3 - 2 * f));
     };
-    const list: THREE.Matrix4[] = [];
-    const dummy = new THREE.Object3D();
-    for (let i = 0; i < 64; i += 1) {
-      const angle = (i / 64) * Math.PI * 2 + random() * 0.08;
-      const radius = 27 + random() * 8;
-      const h = 2.6 + random() * 4.6;
-      dummy.position.set(Math.cos(angle) * radius, h * 0.32, Math.sin(angle) * radius - 4);
-      dummy.rotation.set(0, random() * Math.PI, 0);
-      dummy.scale.set(3.2 + random() * 4.5, h, 2.6 + random() * 3.4);
-      dummy.updateMatrix();
-      list.push(dummy.matrix.clone());
+    const positions: number[] = []; const indices: number[] = [];
+    for (let r = 0; r <= rows; r += 1) {
+      const fr = r / rows; // 0 base front -> 1 crest -> back slope via height curve
+      for (let i = 0; i <= seg; i += 1) {
+        const t = i / seg; const angle = t * Math.PI * 2;
+        const h = baseHeight * (0.35 + peakAt(t) * 1.15 + peakAt((t * 3.7) % 1) * 0.35);
+        const profile = Math.sin(Math.min(1, fr * 1.15) * Math.PI * 0.62);
+        const rad = radius + (fr - 0.35) * 9 + Math.sin(angle * 23 + seedStart) * 0.8;
+        positions.push(Math.cos(angle) * rad, -0.6 + h * profile, Math.sin(angle) * rad - 4);
+      }
     }
-    return list;
-  }, []);
+    for (let r = 0; r < rows; r += 1) for (let i = 0; i < seg; i += 1) {
+      const a = r * (seg + 1) + i; const b = a + 1; const c = a + seg + 1; const d = c + 1;
+      indices.push(a, c, b, b, c, d);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setIndex(indices); geo.computeVertexNormals();
+    return geo;
+  }, [radius, baseHeight, seedStart]);
   return (
-    <instancedMesh
-      ref={(mesh) => {
-        if (mesh) {
-          matrices.forEach((matrix, i) => mesh.setMatrixAt(i, matrix));
-          mesh.instanceMatrix.needsUpdate = true;
-        }
-      }}
-      args={[undefined, undefined, matrices.length]}
-    >
-      <coneGeometry args={[1, 1, 7]} />
-      <meshStandardMaterial color="#7a3d1a" roughness={1} flatShading />
-    </instancedMesh>
+    <mesh geometry={geometry}>
+      <meshStandardMaterial color={color} roughness={1} metalness={0} flatShading side={THREE.DoubleSide} />
+    </mesh>
+  );
+}
+
+function Mountains() {
+  return (
+    <group>
+      <RidgeRing radius={30} baseHeight={4.6} seedStart={445566} color="#8a4d22" />
+      <RidgeRing radius={42} baseHeight={7.5} seedStart={998877} color="#9c5c2a" />
+    </group>
   );
 }
 
@@ -622,10 +663,10 @@ function HazeSky() {
     canvas.height = 256;
     const ctx = canvas.getContext('2d')!;
     const gradient = ctx.createLinearGradient(0, 0, 0, 256);
-    gradient.addColorStop(0, '#8a5a1e');
-    gradient.addColorStop(0.42, '#c98a34');
-    gradient.addColorStop(0.68, '#e8b25e');
-    gradient.addColorStop(1, '#d98e3e');
+    gradient.addColorStop(0, '#c98d3e');
+    gradient.addColorStop(0.38, '#e0a44e');
+    gradient.addColorStop(0.62, '#f0bc6c');
+    gradient.addColorStop(1, '#e2a355');
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, 64, 256);
     const tex = new THREE.CanvasTexture(canvas);
@@ -634,7 +675,7 @@ function HazeSky() {
   }, []);
   return (
     <mesh scale={[1, 1, 1]}>
-      <sphereGeometry args={[90, 32, 20]} />
+      <sphereGeometry args={[120, 32, 20]} />
       <meshBasicMaterial map={texture} side={THREE.BackSide} fog={false} depthWrite={false} />
     </mesh>
   );
@@ -692,29 +733,31 @@ function VenusSurface({ onOpenVenera }: { onOpenVenera: () => void }) {
   const terrain = useTerrainGeometry();
   const ringRef = useRef<THREE.Mesh>(null);
   const scene = useThree((state) => state.scene);
-  const [colorMap, normalMap, roughnessMap] = useLoader(THREE.TextureLoader, [
+  const [colorMap, normalMap, roughnessMap, heightMap] = useLoader(THREE.TextureLoader, [
     '/textures/venus-terrain-color.webp',
     '/textures/venus-terrain-normal.webp',
     '/textures/venus-terrain-roughness.webp',
+    '/textures/venus-terrain-height.webp',
   ]);
   useMemo(() => {
     for (const [map, srgb] of [
       [colorMap, true],
       [normalMap, false],
       [roughnessMap, false],
+      [heightMap, false],
     ] as const) {
       map.wrapS = THREE.RepeatWrapping;
       map.wrapT = THREE.RepeatWrapping;
-      map.repeat.set(7, 7);
-      map.anisotropy = 8;
+      map.repeat.set(9, 9);
+      map.anisotropy = 16;
       if (srgb) map.colorSpace = THREE.SRGBColorSpace;
       map.needsUpdate = true;
     }
-  }, [colorMap, normalMap, roughnessMap]);
+  }, [colorMap, normalMap, roughnessMap, heightMap]);
   // Thick yellow haze: fog swallows the horizon like the reference style.
   useEffect(() => {
     const previous = scene.fog;
-    scene.fog = new THREE.Fog(new THREE.Color('#cf8f3c'), 9, 46);
+    scene.fog = new THREE.FogExp2(new THREE.Color('#dda050'), 0.021);
     return () => {
       scene.fog = previous;
     };
@@ -732,7 +775,9 @@ function VenusSurface({ onOpenVenera }: { onOpenVenera: () => void }) {
         <meshStandardMaterial
           map={colorMap}
           normalMap={normalMap}
-          normalScale={new THREE.Vector2(0.9, 0.9)}
+          normalScale={new THREE.Vector2(1.25, 1.25)}
+          bumpMap={heightMap}
+          bumpScale={0.6}
           roughnessMap={roughnessMap}
           roughness={1}
           metalness={0}
@@ -784,11 +829,11 @@ function VenusSurface({ onOpenVenera }: { onOpenVenera: () => void }) {
       {/* Harsh diffuse yellow light through the acid clouds. */}
       <directionalLight
         position={[-7, 14, -10]}
-        intensity={3.6}
-        color="#ffd9a0"
+        intensity={2.7}
+        color="#ffdfae"
         castShadow
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
+        shadow-mapSize-width={2048}
+        shadow-mapSize-height={2048}
         shadow-bias={-0.0004}
         shadow-camera-left={-10}
         shadow-camera-right={10}
@@ -797,7 +842,8 @@ function VenusSurface({ onOpenVenera }: { onOpenVenera: () => void }) {
         shadow-camera-near={4}
         shadow-camera-far={60}
       />
-      <hemisphereLight intensity={0.85} color="#f5c877" groundColor="#5a2e12" />
+      <hemisphereLight intensity={1.15} color="#f7cf8a" groundColor="#6a3814" />
+      <ambientLight intensity={0.32} color="#e8a558" />
     </group>
   );
 }

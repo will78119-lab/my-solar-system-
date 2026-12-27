@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
@@ -457,6 +457,14 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
   const lastVenusNonceRef = useRef(venusNonce);
   const lastSpacecraftNonceRef = useRef(spacecraftNonce);
   const lastDetailNonceRef = useRef(detailNonce);
+  // Previous Mercury/Venus sub-view (null = stage not mounted). Tracked by
+  // effects declared after the flight effects below, so a flight effect
+  // still reads the view it is transitioning *from*.
+  const prevMercuryViewRef = useRef<MercuryView | null>(null);
+  const prevVenusViewRef = useRef<VenusView | null>(null);
+  // The Venus surface descent plays only on the first entry; returning
+  // (e.g. from a spacecraft page) lands settled instead of replaying it.
+  const venusSurfaceVisitedRef = useRef(false);
   const detailFollowRef = useRef<{ key: string; lastPosition: THREE.Vector3 } | null>(null);
   // After a flight ends, the camera keeps travelling with the focused planet.
   const followRef = useRef<{ id: BodyId; lastPosition: THREE.Vector3 } | null>(null);
@@ -472,6 +480,15 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
       fixedDuration?: number,
       kind: FlightKind = 'body',
       stationId: string | null = null,
+      /**
+       * 'settle': the stage has just swapped in at the origin while the
+       * camera is still elsewhere in the solar system, so start the
+       * flight already framed on the destination (slightly pulled back)
+       * instead of flying across the system past a near-invisible planet
+       * with full-size Html labels stacked over it.
+       * 'instant': cut straight to the destination, no flight at all.
+       */
+      entry: 'fly' | 'settle' | 'instant' = 'fly',
     ) => {
       const controls = controlsRef.current;
       if (!controls) return;
@@ -487,17 +504,58 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
         kind === 'body'
           ? computeDestination(focusId, scaleRef.current, registry, aspectRef.current)
           : computeDetailDestination(kind, stationId, registry, aspectRef.current);
-      const startPosition = camera.position.clone();
-      const startTarget = controls.target.clone();
-      const startFov = perspectiveCamera.fov;
+      let startPosition = camera.position.clone();
+      let startTarget = controls.target.clone();
+      let startFov = perspectiveCamera.fov;
 
       const travel = startPosition.distanceTo(destination.position);
       const targetTravel = startTarget.distanceTo(destination.target);
       const longest = Math.max(travel, targetTravel);
+
+      if (entry === 'instant') {
+        flightRef.current = null;
+        detailFollowRef.current = null;
+        camera.position.copy(destination.position);
+        perspectiveCamera.fov = destination.fov;
+        perspectiveCamera.updateProjectionMatrix();
+        controls.target.copy(destination.target);
+        camera.lookAt(destination.target);
+        controls.enabled = true;
+        controls.update();
+        onFlightEndRef.current();
+        return;
+      }
+
+      // Stage entries (and any stage switch where the user had zoomed far
+      // out) rebase the flight start onto the destination framing: the
+      // planet is correctly placed and craft/layer labels already point
+      // at it on the first frame, then it eases the last stretch in.
+      const isStageKind =
+        kind === 'mercury' || kind === 'mercury-craft' ||
+        kind === 'venus' || kind === 'venus-craft';
+      const settle = entry === 'settle' || (isStageKind && longest > 14);
+      if (settle) {
+        startTarget = destination.target.clone();
+        startPosition = destination.target
+          .clone()
+          .addScaledVector(
+            destination.position.clone().sub(destination.target),
+            1.45,
+          );
+        startFov = destination.fov;
+        // Move now, not on the first flight tick, so no frame renders
+        // the swapped-in stage from the old camera position.
+        camera.position.copy(startPosition);
+        perspectiveCamera.fov = startFov;
+        perspectiveCamera.updateProjectionMatrix();
+        controls.target.copy(startTarget);
+        camera.lookAt(startTarget);
+      }
       // Detail transitions are quick cuts (~1s), never a long warp flight:
       // in Stations mode Earth is hidden and must not sweep through frame.
-      const duration =
-        kind === 'venus-surface'
+      const duration = settle
+        ? 0.55
+        : kind === 'venus-surface'
           ? 2.4 // slow descent through the acid clouds to the plains
           : kind === 'mercury-surface'
           ? 1.15 // quick descent; a long one filled the frame with plain terrain
@@ -621,29 +679,55 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
     startFlight(null, undefined, 'spacecraft', spacecraftId);
   }, [spacecraftNonce, spacecraftId, startFlight]);
 
-  // Mercury Detailed Mode flights.
-  useEffect(() => {
+  // Mercury Detailed Mode flights (layout effects, so an entry rebase
+  // lands before the swapped-in stage is painted from the old camera).
+  // Entering the stage from outside it
+  // (selecting Mercury, hub -> layers/info/..., returning from a
+  // spacecraft page) settles straight into the destination framing;
+  // switches within the stage keep their short flight. The surface
+  // descent keeps its flight.
+  useLayoutEffect(() => {
     if (!mountedRef.current) return;
     if (mercuryNonce === lastMercuryNonceRef.current) return;
     lastMercuryNonceRef.current = mercuryNonce;
     if (!mercuryView) return;
+    const entry = prevMercuryViewRef.current === null ? 'settle' : 'fly';
     if (mercuryView === 'surface') startFlight('mercury', undefined, 'mercury-surface');
     else if (mercuryView === 'orbit' && mercuryFocusId)
-      startFlight('mercury', undefined, 'mercury-craft', `mercury-${mercuryFocusId}`);
-    else startFlight('mercury', undefined, 'mercury', mercuryView);
+      startFlight('mercury', undefined, 'mercury-craft', `mercury-${mercuryFocusId}`, entry);
+    else startFlight('mercury', undefined, 'mercury', mercuryView, entry);
   }, [mercuryNonce, mercuryView, mercuryFocusId, startFlight]);
 
-  // Venus Detailed Mode flights.
-  useEffect(() => {
+  // Venus Detailed Mode flights (same entry rule as Mercury). The surface
+  // descent plays only on the first entry; later entries — notably
+  // returning from a spacecraft page — cut straight to the settled view.
+  useLayoutEffect(() => {
     if (!mountedRef.current) return;
     if (venusNonce === lastVenusNonceRef.current) return;
     lastVenusNonceRef.current = venusNonce;
     if (!venusView) return;
-    if (venusView === 'surface') startFlight('venus', undefined, 'venus-surface');
-    else if (venusView === 'orbit' && venusFocusId)
-      startFlight('venus', undefined, 'venus-craft', `venus-${venusFocusId}`);
-    else startFlight('venus', undefined, 'venus', venusView);
+    const entry = prevVenusViewRef.current === null ? 'settle' : 'fly';
+    if (venusView === 'surface') {
+      if (venusSurfaceVisitedRef.current) {
+        startFlight('venus', undefined, 'venus-surface', null, 'instant');
+      } else {
+        venusSurfaceVisitedRef.current = true;
+        startFlight('venus', undefined, 'venus-surface');
+      }
+    } else if (venusView === 'orbit' && venusFocusId)
+      startFlight('venus', undefined, 'venus-craft', `venus-${venusFocusId}`, entry);
+    else startFlight('venus', undefined, 'venus', venusView, entry);
   }, [venusNonce, venusView, venusFocusId, startFlight]);
+
+  // Declared after the flight effects so they read the previous view
+  // before these update it (including exits to the hub, which change the
+  // view without bumping the nonce).
+  useLayoutEffect(() => {
+    prevMercuryViewRef.current = mercuryView;
+  }, [mercuryView]);
+  useLayoutEffect(() => {
+    prevVenusViewRef.current = venusView;
+  }, [venusView]);
 
   useFrame((_, delta) => {
     const controls = controlsRef.current;

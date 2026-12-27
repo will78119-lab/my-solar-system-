@@ -119,8 +119,7 @@ export function InspectorPanel({
   const eyebrow = isSun
     ? t('inspector.starEyebrow')
     : `${t('inspector.planetEyebrow')} · ${num(body.index, {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
+        minimumIntegerDigits: 2,
       })} / ${num(8)}`;
 
   const mass = f.formatMass(body.massKg);
