@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -25,15 +25,61 @@ const MERCURY_MODEL = '/models/mercury-william.glb';
 const MESSENGER_MODEL = '/models/messenger.glb';
 
 function MercuryGlb({ scale = 1.25 }: { scale?: number }) {
+  const { lang } = useI18n();
+  // Cratered grey-brown canvas texture for the loading placeholder, so the
+  // transient sphere reads as Mercury instead of a plain beige ball.
+  const fallbackTexture = useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 256;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#8b8078';
+    ctx.fillRect(0, 0, 512, 256);
+    let seed = 424242;
+    const random = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    for (let i = 0; i < 2600; i += 1) {
+      const shade = 96 + Math.floor(random() * 84);
+      ctx.fillStyle = `rgba(${shade},${shade - 8},${shade - 18},0.55)`;
+      ctx.beginPath();
+      ctx.arc(random() * 512, random() * 256, 1 + random() * 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (let i = 0; i < 130; i += 1) {
+      const x = random() * 512;
+      const y = random() * 256;
+      const r = 3 + random() * 15;
+      ctx.strokeStyle = 'rgba(60,52,46,0.65)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(70,62,55,0.35)';
+      ctx.beginPath();
+      ctx.arc(x, y, r * 0.82, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return texture;
+  }, []);
   return (
     <group scale={scale}>
       <GlbModel
         url={MERCURY_MODEL}
         fallback={
-          <mesh castShadow receiveShadow>
-            <sphereGeometry args={[1, 48, 32]} />
-            <meshStandardMaterial color="#9a8f85" roughness={0.96} metalness={0} />
-          </mesh>
+          <group>
+            <mesh castShadow receiveShadow>
+              <sphereGeometry args={[1, 48, 32]} />
+              <meshStandardMaterial map={fallbackTexture} roughness={0.96} metalness={0} />
+            </mesh>
+            <LabelPill
+              position={[0, -1.08, 0]}
+              text={lang === 'my' ? 'Mercury model လာနေပါတယ်…' : 'Mercury model loading…'}
+            />
+          </group>
         }
       />
     </group>
@@ -77,12 +123,12 @@ function MercuryGlobe({ sodiumTail = false }: { sodiumTail?: boolean }) {
         <MercuryGlb scale={1.25} />
       </group>
       {sodiumTail && (
-        <mesh position={[2.6, 0.15, -0.4]} rotation={[0, 0, Math.PI / 2 + 0.12]}>
-          <coneGeometry args={[0.42, 3.4, 32, 1, true]} />
+        <mesh position={[2.05, 0.62, -0.35]} rotation={[0, 0, Math.PI / 2 + 0.42]}>
+          <coneGeometry args={[0.36, 2.3, 32, 1, true]} />
           <meshBasicMaterial
             color="#f59e0b"
             transparent
-            opacity={0.13}
+            opacity={0.16}
             blending={THREE.AdditiveBlending}
             depthWrite={false}
             side={THREE.DoubleSide}
@@ -105,16 +151,15 @@ function MercuryLayers({
   onSelectLayer: (id: MercuryLayerId) => void;
   showLabels: boolean;
 }) {
-  const { lang } = useI18n();
   const wedge = 1.35; // ~77 degrees removed, facing the camera (+z)
   const phiStart = Math.PI / 2 + wedge / 2;
   const phiLength = Math.PI * 2 - wedge;
-  const base = 1.22;
+  const base = 1.15;
   return (
     <group rotation={[0.08, -0.35, 0]}>
       {MERCURY_LAYERS.map((layer, index) => {
         const radius = layer.radiusFrac * base;
-        const offsetX = explode * index * 0.34 - explode * 0.68;
+        const offsetX = explode * index * 0.27 - explode * 0.54;
         const selected = layer.id === selectedLayerId;
         return (
           <group key={layer.id} position={[offsetX, 0, 0]}>
@@ -158,13 +203,14 @@ function MercuryLayers({
                 />
               </mesh>
             ))}
+            {/* Anchor dot only: the text labels live in a fixed DOM
+                side column (MercuryPanel) so they never stack over the
+                cutaway centre on portrait phones. */}
             {showLabels && (
-              <LabelPill
-                position={[radius * 0.72, radius * 0.62 - index * 0.06, radius * 0.55]}
-                text={layer.name[lang]}
-                accent={layer.color}
-                onClick={() => onSelectLayer(layer.id)}
-              />
+              <mesh position={[-radius * 0.82, radius * 0.42, radius * 0.38]}>
+                <sphereGeometry args={[selected ? 0.045 : 0.032, 16, 12]} />
+                <meshBasicMaterial color={layer.color} toneMapped={false} />
+              </mesh>
             )}
           </group>
         );
@@ -182,12 +228,18 @@ interface OrbitDef {
   speed: number;
   color: string;
   historical?: boolean;
+  /** Label pill offset from the marker, staggered per craft so the
+   *  pills do not overlap each other at the starting phases. */
+  labelOffset: [number, number, number];
 }
 
+// Radii/eccentricities are compressed so every periapsis stays outside
+// Mercury (r=1.25) and every apoapsis + label fits the portrait frame
+// (max extent ~2.3). Starting phases spread the craft around the planet.
 const ORBITS: OrbitDef[] = [
-  { id: 'mpo', radius: 1.42, eccentricity: 0.18, inclination: 1.35, phase: 0.6, speed: 0.16, color: '#38bdf8' },
-  { id: 'mio', radius: 1.95, eccentricity: 0.42, inclination: 1.15, phase: 2.8, speed: 0.09, color: '#f472b6' },
-  { id: 'messenger', radius: 1.66, eccentricity: 0.35, inclination: 1.45, phase: 4.4, speed: 0.12, color: '#fbbf24', historical: true },
+  { id: 'mpo', radius: 1.5, eccentricity: 0.08, inclination: 1.35, phase: 2.35, speed: 0.14, color: '#38bdf8', labelOffset: [0, 0.24, 0] },
+  { id: 'mio', radius: 1.92, eccentricity: 0.18, inclination: 1.15, phase: 5.55, speed: 0.085, color: '#f472b6', labelOffset: [0, -0.3, 0] },
+  { id: 'messenger', radius: 1.7, eccentricity: 0.12, inclination: 1.45, phase: 0.85, speed: 0.11, color: '#fbbf24', historical: true, labelOffset: [0, 0.34, 0] },
 ];
 
 function orbitPoint(def: OrbitDef, angle: number): THREE.Vector3 {
@@ -241,14 +293,21 @@ function OrbitCraft({
     if (groupRef.current) groupRef.current.position.copy(pos);
     registry.current.stations[`mercury-${def.id}`] = {
       position: pos.clone(),
-      radius: 0.34,
-      heightRadius: 0.24,
+      radius: def.id === 'messenger' ? 0.46 : 0.3,
+      heightRadius: def.id === 'messenger' ? 0.3 : 0.22,
     };
   });
   return (
     <group ref={groupRef}>
       {def.id === 'messenger' ? (
-        <group scale={0.075} rotation={[0.3, 0.8, 0]}>
+        <group
+          scale={focused ? 0.15 : 0.13}
+          rotation={[0.3, 0.8, 0]}
+          onClick={(event) => {
+            event.stopPropagation();
+            onSelect(def.id);
+          }}
+        >
           <group position={[1.695, -0.068, 0]}>
             <GlbModel
               url={MESSENGER_MODEL}
@@ -268,7 +327,7 @@ function OrbitCraft({
             onSelect(def.id);
           }}
         >
-          <sphereGeometry args={[focused ? 0.055 : 0.042, 20, 14]} />
+          <sphereGeometry args={[focused ? 0.078 : 0.06, 20, 14]} />
           <meshStandardMaterial
             color={def.color}
             emissive={def.color}
@@ -277,8 +336,14 @@ function OrbitCraft({
           />
         </mesh>
       )}
+      {focused && (
+        <mesh>
+          <torusGeometry args={[0.17, 0.012, 12, 48]} />
+          <meshBasicMaterial color={def.color} transparent opacity={0.9} toneMapped={false} />
+        </mesh>
+      )}
       <LabelPill
-        position={[0, 0.16, 0]}
+        position={def.labelOffset}
         text={label}
         accent={def.color}
         onClick={() => onSelect(def.id)}
@@ -287,14 +352,24 @@ function OrbitCraft({
   );
 }
 
-function MarinerFlyby({ label, onSelect }: { label: string; onSelect: () => void }) {
+function MarinerFlyby({ label, focused, onSelect }: { label: string; focused: boolean; onSelect: () => void }) {
+  const registry = useSceneRegistry();
+  // Marker sits front-right above Mercury's limb, clear of the orbiters.
+  const marker = useMemo(() => new THREE.Vector3(1.42, 1.08, 0.42), []);
+  useEffect(() => {
+    registry.current.stations['mercury-mariner-10'] = {
+      position: marker.clone(),
+      radius: 0.3,
+      heightRadius: 0.22,
+    };
+  }, [registry, marker]);
   const geometry = useMemo(() => {
     const points: THREE.Vector3[] = [];
     for (let i = 0; i <= 80; i += 1) {
       const t = i / 80;
-      const x = -3.4 + t * 6.8;
-      const y = 1.9 - Math.sin(t * Math.PI) * 1.15;
-      const z = -1.7 + t * 2.6;
+      const x = -2.25 + t * 4.5;
+      const y = 1.72 - Math.sin(t * Math.PI) * 0.92;
+      const z = -1.15 + t * 1.9;
       points.push(new THREE.Vector3(x, y, z));
     }
     return new THREE.BufferGeometry().setFromPoints(points);
@@ -311,16 +386,27 @@ function MarinerFlyby({ label, onSelect }: { label: string; onSelect: () => void
     <group>
       <primitive object={lineObject} />
       <mesh
-        position={[0.4, 0.78, -0.4]}
+        position={marker}
         onClick={(event) => {
           event.stopPropagation();
           onSelect();
         }}
       >
-        <sphereGeometry args={[0.04, 18, 12]} />
+        <sphereGeometry args={[focused ? 0.078 : 0.06, 18, 12]} />
         <meshStandardMaterial color="#a78bfa" emissive="#8b5cf6" emissiveIntensity={1.1} />
       </mesh>
-      <LabelPill position={[0.4, 0.95, -0.4]} text={label} accent="#a78bfa" onClick={onSelect} />
+      {focused && (
+        <mesh position={marker}>
+          <torusGeometry args={[0.17, 0.012, 12, 48]} />
+          <meshBasicMaterial color="#a78bfa" transparent opacity={0.9} toneMapped={false} />
+        </mesh>
+      )}
+      <LabelPill
+        position={[marker.x, marker.y - 0.3, marker.z]}
+        text={label}
+        accent="#a78bfa"
+        onClick={onSelect}
+      />
     </group>
   );
 }
@@ -353,11 +439,15 @@ function MercuryOrbit({
           def={def}
           label={labels[def.id]}
           focused={focusCraftId === def.id}
-          playing={playing}
+          playing={playing && !focusCraftId}
           onSelect={onSelectCraft}
         />
       ))}
-      <MarinerFlyby label={labels['mariner-10']} onSelect={() => onSelectCraft('mariner-10')} />
+      <MarinerFlyby
+        label={labels['mariner-10']}
+        focused={focusCraftId === 'mariner-10'}
+        onSelect={() => onSelectCraft('mariner-10')}
+      />
     </group>
   );
 }
@@ -385,15 +475,15 @@ function useTerrainGeometry() {
         depth: 0.08 + random() * 0.3,
       });
     }
-    const base = new THREE.Color('#8d8178');
-    const dark = new THREE.Color('#5d554e');
-    const light = new THREE.Color('#b3a696');
+    const base = new THREE.Color('#7e746a');
+    const dark = new THREE.Color('#4c453f');
+    const light = new THREE.Color('#a2988a');
     for (let i = 0; i < position.count; i += 1) {
       const x = position.getX(i);
       const z = position.getZ(i);
       let y = Math.sin(x * 0.55) * Math.cos(z * 0.48) * 0.14 + Math.sin(x * 2.1 + z * 1.7) * 0.035;
       // Keep the lander slot area flat.
-      const slotDist = Math.hypot(x, z + 1.2);
+      const slotDist = Math.hypot(x + 0.3, z + 3.4);
       const flat = THREE.MathUtils.smoothstep(slotDist, 0.9, 2.6);
       for (const crater of craters) {
         const d = Math.hypot(x - crater.x, z - crater.z);
@@ -430,7 +520,7 @@ function Rocks() {
     for (let i = 0; i < 240; i += 1) {
       const x = (random() - 0.5) * 34;
       const z = (random() - 0.5) * 34 - 2;
-      if (Math.hypot(x, z + 1.2) < 1.5) continue;
+      if (Math.hypot(x + 0.3, z + 3.4) < 1.7) continue;
       const s = 0.05 + random() * random() * 0.5;
       dummy.position.set(x, s * 0.35, z);
       dummy.rotation.set(random() * 3, random() * 3, random() * 3);
@@ -456,7 +546,7 @@ function Rocks() {
       receiveShadow
     >
       <dodecahedronGeometry args={[1, 0]} />
-      <meshStandardMaterial color="#7d7268" roughness={0.98} flatShading />
+      <meshStandardMaterial color="#6e645a" roughness={0.98} flatShading />
     </instancedMesh>
   );
 }
@@ -468,9 +558,10 @@ function SunDisc() {
     canvas.height = 256;
     const ctx = canvas.getContext('2d')!;
     const gradient = ctx.createRadialGradient(128, 128, 10, 128, 128, 128);
-    gradient.addColorStop(0, 'rgba(255,244,214,0.95)');
-    gradient.addColorStop(0.28, 'rgba(255,205,110,0.55)');
-    gradient.addColorStop(1, 'rgba(255,160,60,0)');
+    gradient.addColorStop(0, 'rgba(255,240,205,0.85)');
+    gradient.addColorStop(0.3, 'rgba(255,196,96,0.38)');
+    gradient.addColorStop(0.65, 'rgba(255,160,60,0.12)');
+    gradient.addColorStop(1, 'rgba(255,140,50,0)');
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, 256, 256);
     const texture = new THREE.CanvasTexture(canvas);
@@ -478,13 +569,21 @@ function SunDisc() {
     return texture;
   }, []);
   return (
-    <group position={[-3.4, 4.6, -30]}>
+    <group position={[-4.6, 2.95, -28]}>
       <mesh>
-        <circleGeometry args={[3.1, 64]} />
+        <circleGeometry args={[2.0, 64]} />
         <meshBasicMaterial color="#fff3d6" toneMapped={false} />
       </mesh>
-      <sprite scale={[17, 17, 1]}>
-        <spriteMaterial map={glow} transparent depthWrite={false} blending={THREE.AdditiveBlending} />
+      {/* Modest, low-opacity glow: the old 17-unit full-opacity additive
+          sprite bloomed into green speckles over the starfield. */}
+      <sprite scale={[9, 9, 1]}>
+        <spriteMaterial
+          map={glow}
+          transparent
+          opacity={0.55}
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+        />
       </sprite>
     </group>
   );
@@ -501,19 +600,29 @@ function MercurySurface() {
     }
   });
   return (
-    <group position={[0, -0.85, 0]}>
+    <group position={[0, -0.08, 0]}>
       <mesh geometry={terrain} receiveShadow>
         <meshStandardMaterial vertexColors roughness={0.98} metalness={0} />
       </mesh>
       <Rocks />
       <SunDisc />
-      {/* Lander model slot: William's model link will fill this. */}
-      <mesh ref={ringRef} position={[0, 0.03, -1.2]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[0.72, 0.86, 64]} />
-        <meshBasicMaterial color="#fbbf24" transparent opacity={0.7} side={THREE.DoubleSide} depthWrite={false} />
+      {/* Lander model slot: William's model link will fill this. Placed
+          near the horizon so the ring + label sit in the visible band
+          above the bottom panel on portrait phones. */}
+      <mesh ref={ringRef} position={[-0.3, 0.04, -3.4]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[0.82, 1.0, 64]} />
+        <meshBasicMaterial color="#fbbf24" transparent opacity={0.85} side={THREE.DoubleSide} depthWrite={false} />
+      </mesh>
+      <mesh position={[-0.3, 0.03, -3.4]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[0.82, 64]} />
+        <meshBasicMaterial color="#fbbf24" transparent opacity={0.1} side={THREE.DoubleSide} depthWrite={false} />
+      </mesh>
+      <mesh position={[-0.3, 0.45, -3.4]}>
+        <cylinderGeometry args={[0.02, 0.05, 0.9, 12, 1, true]} />
+        <meshBasicMaterial color="#fcd34d" transparent opacity={0.4} side={THREE.DoubleSide} depthWrite={false} />
       </mesh>
       <LabelPill
-        position={[0, 0.75, -1.2]}
+        position={[-0.3, 1.0, -3.4]}
         text={
           lang === 'my'
             ? 'အနာဂတ် lander စက်ရုပ် နေရာ — model လာမည်'

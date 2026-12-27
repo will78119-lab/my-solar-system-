@@ -123,6 +123,11 @@ export function SpacecraftGallery({
               <span className={`mt-1.5 block text-[11.5px] text-slate-300 ${paragraph} line-clamp-2`}>
                 {rawDigits(content.missionType[lang])} — {rawDigits(content.destination[lang])}
               </span>
+              {def.modelSlot && (
+                <span className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-amber-300/35 bg-amber-400/10 px-2.5 py-0.5 text-[10px] font-semibold leading-[1.7] text-amber-100">
+                  {lang === 'my' ? '3D model နေရာ — model လာမည်' : '3D model slot — model coming'}
+                </span>
+              )}
             </button>
           ))}
         </div>
@@ -316,6 +321,13 @@ export function SpacecraftPanel({
       <div ref={scrollRef} className="inspector-scroll flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
         {tab === 'overview' && (
           <section>
+            {def.modelSlot && (
+              <p className={`mb-3 rounded-2xl border border-amber-300/30 bg-amber-400/[0.09] p-3 text-[12px] text-amber-50 ${paragraph}`}>
+                {lang === 'my'
+                  ? 'ဒီယာဉ်ရဲ့ 3D model နေရာကို အဆင်သင့် ထားထားပါတယ် — model လာမည်။ အခုတော့ အမှတ်အသားကွင်းနဲ့ ပြထားပြီး သမိုင်းအပြည့်အစုံကို အောက်မှာ ဖတ်နိုင်ပါတယ်။'
+                  : 'This craft\'s 3D model slot is ready — model coming. For now it is shown as a labelled ring, with its full history below.'}
+              </p>
+            )}
             {paragraphs(content.overview[lang])}
             <p
               className={`mt-3 rounded-2xl border p-3 text-[12px] text-slate-100 ${paragraph}`}

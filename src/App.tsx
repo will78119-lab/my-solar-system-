@@ -172,7 +172,13 @@ export default function App() {
   const [spacecraftId, setSpacecraftId] = useState<string | null>(null);
   const [spacecraftGalleryOpen, setSpacecraftGalleryOpen] = useState(false);
   const [spacecraftNonce, setSpacecraftNonce] = useState(0);
-  const spacecraftReturnRef = useRef<'overview' | 'earth-stations' | 'earth-orbit'>('overview');
+  const spacecraftReturnRef = useRef<
+    'overview' | 'earth-stations' | 'earth-orbit' | 'mercury'
+  >('overview');
+  const mercuryReturnRef = useRef<{ view: MercuryView; craftId: MercuryCraftId | null }>({
+    view: 'orbit',
+    craftId: null,
+  });
   const detailEnteredRef = useRef(false);
   const playingBeforeDetailRef = useRef<boolean | null>(null);
 
@@ -449,7 +455,7 @@ export default function App() {
   }, []);
 
   const enterSpacecraft = useCallback(
-    (id: string, returnTo: 'overview' | 'earth-stations' | 'earth-orbit' = 'overview') => {
+    (id: string, returnTo: 'overview' | 'earth-stations' | 'earth-orbit' | 'mercury' = 'overview') => {
       if (!SPACECRAFT_IDS.includes(id)) return;
       spacecraftReturnRef.current = returnTo;
       setCompareOpen(false);
@@ -458,6 +464,8 @@ export default function App() {
       setEarthDetail(false);
       setDetailStationId(null);
       setOrbitFocusId(null);
+      setMercuryView(null);
+      setMercuryFocusId(null);
       setInspectorOpen(false);
       setSpacecraftGalleryOpen(false);
       // Freeze simulation time while studying, like Earth Detailed Mode.
@@ -483,10 +491,14 @@ export default function App() {
       enterEarthDetail(null, 'orbit');
       return;
     }
+    if (spacecraftReturnRef.current === 'mercury') {
+      enterMercuryDetail(mercuryReturnRef.current.view, mercuryReturnRef.current.craftId);
+      return;
+    }
     restorePlayingAfterDetail();
     setCommand((prev) => ({ focusId: null, nonce: prev.nonce + 1 }));
     updateUrl(null);
-  }, [enterEarthDetail, restorePlayingAfterDetail, updateUrl]);
+  }, [enterEarthDetail, enterMercuryDetail, restorePlayingAfterDetail, updateUrl]);
 
   const focusDetailStation = useCallback(
     (stationId: string | null) => {
@@ -957,6 +969,13 @@ export default function App() {
             playing={mercuryPlaying}
             onTogglePlay={() => setMercuryPlaying((prev) => !prev)}
             onExit={exitMercuryDetail}
+            onOpenSpacecraft={(id) => {
+              mercuryReturnRef.current = {
+                view: mercuryView ?? 'orbit',
+                craftId: mercuryView === 'orbit' ? mercuryFocusId : null,
+              };
+              enterSpacecraft(id, 'mercury');
+            }}
           />
         </>
       )}

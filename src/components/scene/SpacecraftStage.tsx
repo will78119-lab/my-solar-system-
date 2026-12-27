@@ -1,4 +1,6 @@
 import { Component, Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { Html } from '@react-three/drei';
+import { useI18n } from '../../i18n';
 import { useFrame, useLoader } from '@react-three/fiber';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -117,7 +119,69 @@ function JwstPlaceholder() {
   );
 }
 
-export function spacecraftFallback(id: string): ReactNode {
+
+/**
+ * Labelled model slot for craft without a real model yet (Mariner 10,
+ * BepiColombo MPO/Mio): a glowing ring + name pill only. William's
+ * instruction is no procedural fake spacecraft, so nothing here pretends
+ * to be the craft — the full history is readable in the panel below.
+ */
+export function ModelSlotPlaceholder({
+  label,
+  accent = '#fbbf24',
+}: {
+  label: string;
+  accent?: string;
+}) {
+  const ringRef = useRef<THREE.Group>(null);
+  const timeRef = useRef(0);
+  useFrame((_, delta) => {
+    timeRef.current += Math.min(delta, 0.1);
+    if (ringRef.current) {
+      const pulse = 1 + Math.sin(timeRef.current * 1.6) * 0.035;
+      ringRef.current.scale.setScalar(pulse);
+      ringRef.current.rotation.z = Math.sin(timeRef.current * 0.35) * 0.08;
+    }
+  });
+  return (
+    <group position={[0, 0.1, 0]}>
+      <group ref={ringRef}>
+        <mesh rotation={[Math.PI / 2.35, 0, 0]}>
+          <torusGeometry args={[0.42, 0.016, 16, 96]} />
+          <meshBasicMaterial color={accent} transparent opacity={0.95} toneMapped={false} />
+        </mesh>
+        <mesh rotation={[Math.PI / 2.35, 0, 0]}>
+          <torusGeometry args={[0.34, 0.008, 12, 96]} />
+          <meshBasicMaterial color={accent} transparent opacity={0.45} toneMapped={false} />
+        </mesh>
+        <mesh rotation={[-Math.PI / 2.35, 0, 0]}>
+          <circleGeometry args={[0.4, 64]} />
+          <meshBasicMaterial
+            color={accent}
+            transparent
+            opacity={0.07}
+            side={THREE.DoubleSide}
+            depthWrite={false}
+          />
+        </mesh>
+        <mesh>
+          <sphereGeometry args={[0.035, 20, 14]} />
+          <meshBasicMaterial color={accent} toneMapped={false} />
+        </mesh>
+      </group>
+      <Html position={[0, -0.48, 0]} center zIndexRange={[30, 0]} wrapperClass="pointer-events-none">
+        <span
+          className="pointer-events-none whitespace-nowrap rounded-full border px-3 py-1 text-[11px] font-semibold leading-[1.8] text-white shadow-lg"
+          style={{ borderColor: `${accent}99`, background: 'rgba(6,10,25,0.92)' }}
+        >
+          {label}
+        </span>
+      </Html>
+    </group>
+  );
+}
+
+export function spacecraftFallback(id: string, def?: SpacecraftDef): ReactNode {
   // Procedural models are authored at station scale; enlarge to roughly
   // match the normalized GLB framing while the real model downloads.
   if (id === 'iss') return <IssModel />;
@@ -134,6 +198,7 @@ export function spacecraftFallback(id: string): ReactNode {
       </group>
     );
   if (id === 'jwst') return <JwstPlaceholder />;
+  if (def?.modelSlot) return <ModelSlotPlaceholder label={def.slotLabel?.en ?? 'Model coming'} accent={def.accent} />;
   return <ProbePlaceholder />;
 }
 
@@ -144,6 +209,7 @@ export function spacecraftFallback(id: string): ReactNode {
  * stations study mode William asked for.
  */
 export function SpacecraftStage({ def }: { def: SpacecraftDef }) {
+  const { lang } = useI18n();
   const registry = useSceneRegistry();
   const modelRef = useRef<THREE.Group>(null);
   const timeRef = useRef(0);
@@ -190,11 +256,37 @@ export function SpacecraftStage({ def }: { def: SpacecraftDef }) {
       <group rotation={[0, 0.35, 0]}>
         <group ref={modelRef} scale={def.modelScale}>
           <group rotation={def.tilt ?? [0, 0, 0]}>
-            {def.model ? (
-              <GlbModel url={def.model} fallback={spacecraftFallback(def.id)} />
-            ) : (
-              spacecraftFallback(def.id)
-            )}
+            <group position={def.modelOffset ?? [0, 0, 0]}>
+              {def.modelSlot ? (
+                <ModelSlotPlaceholder
+                  label={def.slotLabel?.[lang] ?? 'Model coming'}
+                  accent={def.accent}
+                />
+              ) : def.model ? (
+                <GlbModel
+                  url={def.model}
+                  fallback={
+                    def.id === 'messenger' ? (
+                      // Counteract modelOffset/modelScale so the loading
+                      // ring sits centred at showcase size.
+                      <group
+                        position={[-1.695, 0.068, 0]}
+                        scale={1 / def.modelScale}
+                      >
+                        <ModelSlotPlaceholder
+                          label={lang === 'my' ? 'MESSENGER model လာနေပါတယ်…' : 'MESSENGER model loading…'}
+                          accent={def.accent}
+                        />
+                      </group>
+                    ) : (
+                      spacecraftFallback(def.id, def)
+                    )
+                  }
+                />
+              ) : (
+                spacecraftFallback(def.id, def)
+              )}
+            </group>
           </group>
         </group>
       </group>

@@ -3,7 +3,7 @@ import { Search, X } from 'lucide-react';
 import { BODIES, BODY_ORDER, type BodyId } from '../../data/solarSystem';
 import { SATELLITES } from '../../data/earthExplorer';
 import { SPACECRAFT_LIST } from '../../data/spacecraft';
-import { MERCURY_CRAFT, MERCURY_HUB, type MercuryCraftId, type MercuryView } from '../../data/mercury';
+import { MERCURY_HUB, type MercuryCraftId, type MercuryView } from '../../data/mercury';
 import en from '../../i18n/en.json';
 import my from '../../i18n/my.json';
 import { useI18n } from '../../i18n';
@@ -108,9 +108,19 @@ export function SearchBox({ onSelect, onSelectSatellite, onSelectSpacecraft, onO
         def.id,
         content.name.my,
         content.name.en,
+        content.destination.my,
+        content.destination.en,
+        content.missionType.my,
+        content.missionType.en,
         def.id === 'iss' ? 'international space station' : '',
         def.id === 'jwst' ? 'james webb webb telescope' : '',
         def.id === 'parker' ? 'parker solar probe' : '',
+        // Mercury craft: findable by planet + mission names, opening the
+        // big isolated showcase like ISS/JWST.
+        def.id === 'mariner-10' ? 'mariner mercury မာကျူရီ မာရီနာ' : '',
+        def.id === 'messenger' ? 'messenger mercury မာကျူရီ မက်ဆင်ဂျာ' : '',
+        def.id === 'mpo' ? 'bepicolombo mpo mercury planetary orbiter မာကျူရီ' : '',
+        def.id === 'mio' ? 'bepicolombo mio mercury magnetospheric orbiter မာကျူရီ' : '',
       ];
       return candidates.some((candidate) => normalize(candidate).includes(needle));
     }).map(({ def }) => ({ kind: 'spacecraft', id: def.id }));
@@ -131,19 +141,6 @@ export function SearchBox({ onSelect, onSelectSatellite, onSelectSpacecraft, onO
         title: card.title,
         subtitle: { my: 'မာကျူရီ', en: 'Mercury' },
         terms: [card.title.my, card.title.en, `mercury ${card.view}`, card.view],
-      })),
-      ...MERCURY_CRAFT.map((craft) => ({
-        kind: 'mercury' as const,
-        id: `mercury-craft-${craft.id}`,
-        view: 'orbit' as MercuryView,
-        craftId: craft.id,
-        title: craft.name,
-        subtitle: { my: 'မာကျူရီ အာကာသယာဉ်', en: 'Mercury spacecraft' },
-        terms: [
-          craft.id, craft.name.my, craft.name.en,
-          craft.id === 'mpo' || craft.id === 'mio' ? 'bepicolombo' : '',
-          craft.id === 'mariner-10' ? 'mariner' : '',
-        ],
       })),
     ]
       .filter((item) => item.terms.some((term) => term && normalize(term).includes(needle)))

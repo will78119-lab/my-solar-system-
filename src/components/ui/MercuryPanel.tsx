@@ -35,6 +35,8 @@ interface MercuryPanelProps {
   playing: boolean;
   onTogglePlay: () => void;
   onExit: () => void;
+  /** Open the isolated big showcase (spacecraft gallery entry). */
+  onOpenSpacecraft: (id: MercuryCraftId) => void;
 }
 
 const VIEW_TITLES: Record<MercuryView, { my: string; en: string }> = {
@@ -46,7 +48,7 @@ const VIEW_TITLES: Record<MercuryView, { my: string; en: string }> = {
   moons: { my: 'လများ (မရှိ)', en: 'Moons (none)' },
 };
 
-function CraftHistory({ craft }: { craft: MercuryCraft }) {
+function CraftHistory({ craft, onOpenSpacecraft }: { craft: MercuryCraft; onOpenSpacecraft: (id: MercuryCraftId) => void }) {
   const { lang, rawDigits } = useI18n();
   const [open, setOpen] = useState(false);
   const bi = (value: { my: string; en: string }) => rawDigits(value[lang]);
@@ -60,15 +62,25 @@ function CraftHistory({ craft }: { craft: MercuryCraft }) {
       <p className={`mt-2 whitespace-pre-line text-[12.5px] text-slate-200 ${paragraph}`}>
         {bi(craft.overview)}
       </p>
+      <div className="mt-3 flex flex-wrap gap-1.5">
+        <button
+          type="button"
+          onClick={() => onOpenSpacecraft(craft.id)}
+          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-cyan-300/45 bg-cyan-400/15 px-3.5 py-2 text-[12px] font-semibold leading-[1.8] text-white transition-all hover:bg-cyan-400/25 active:scale-[0.99]"
+        >
+          <Rocket className="h-4 w-4" aria-hidden="true" />
+          {lang === 'my' ? 'အကြီးကြည့်ရန်' : 'View big'}
+        </button>
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
-        className="mt-3 inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-amber-300/40 bg-amber-400/10 px-3.5 py-2 text-[12px] font-semibold leading-[1.8] text-white transition-all hover:bg-amber-400/20 active:scale-[0.99]"
+        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-amber-300/40 bg-amber-400/10 px-3.5 py-2 text-[12px] font-semibold leading-[1.8] text-white transition-all hover:bg-amber-400/20 active:scale-[0.99]"
       >
         {lang === 'my' ? 'သမိုင်းအပြည့်အစုံ' : 'Full history'}
         <ChevronDown className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
+      </div>
       {open && (
         <div className="mt-3 space-y-4">
           <p className={`whitespace-pre-line text-[12.5px] text-slate-200 ${paragraph}`}>
@@ -145,6 +157,7 @@ export function MercuryPanel({
   playing,
   onTogglePlay,
   onExit,
+  onOpenSpacecraft,
 }: MercuryPanelProps) {
   const { lang, rawDigits } = useI18n();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -160,7 +173,42 @@ export function MercuryPanel({
     ? MERCURY_CRAFT.find((craft) => craft.id === focusCraftId) ?? null
     : null;
 
+  const orbitFocus = view === 'orbit' && focusCraft ? focusCraft : null;
+  const handleBack = () => {
+    if (orbitFocus) onSelectCraft(null);
+    else onExit();
+  };
+
   return (
+    <>
+    {view === 'layers' && (
+      <div
+        className="fixed left-2.5 top-[150px] z-[55] flex flex-col gap-1.5 sm:left-5 sm:top-32"
+        aria-label={lang === 'my' ? 'မြေလွှာများ' : 'Layers'}
+      >
+        {MERCURY_LAYERS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => onSelectLayer(item.id)}
+            aria-pressed={item.id === selectedLayerId}
+            className={`flex min-h-[36px] items-center gap-1.5 rounded-full border py-1 pl-2.5 pr-2 text-left text-[10.5px] font-semibold leading-[1.7] shadow-lg transition-all ${
+              item.id === selectedLayerId
+                ? 'border-amber-300/70 bg-[#1a1408] text-white'
+                : 'border-white/15 bg-[#060a19] text-slate-200 hover:border-amber-300/40 hover:text-white'
+            }`}
+          >
+            <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: item.color }} aria-hidden="true" />
+            <span className="whitespace-nowrap">{bi(item.name)}</span>
+            <span
+              className="ml-0.5 h-px w-5 shrink-0"
+              style={{ background: `linear-gradient(to right, ${item.color}, transparent)` }}
+              aria-hidden="true"
+            />
+          </button>
+        ))}
+      </div>
+    )}
     <aside
       className="fixed inset-x-3 bottom-3 z-[60] flex max-h-[50dvh] flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#060a19] shadow-glass sm:inset-x-auto sm:bottom-5 sm:right-5 sm:top-24 sm:max-h-none sm:w-[384px]"
       aria-label={bi(VIEW_TITLES[view])}
@@ -170,11 +218,13 @@ export function MercuryPanel({
           <div className="min-w-0">
             <button
               type="button"
-              onClick={onExit}
+              onClick={handleBack}
               className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-amber-300/35 bg-amber-400/10 px-3 py-1.5 text-[11.5px] font-semibold leading-[1.8] text-white transition-all hover:bg-amber-400/20 active:scale-[0.99]"
             >
               <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
-              {lang === 'my' ? 'မာကျူရီလေ့လာခန်းသို့ ပြန်ရန်' : 'Back to Mercury hub'}
+              {orbitFocus
+                ? lang === 'my' ? 'မာကျူရီပတ်လမ်းသို့ ပြန်ရန်' : 'Back to Mercury orbit'
+                : lang === 'my' ? 'မာကျူရီလေ့လာခန်းသို့ ပြန်ရန်' : 'Back to Mercury hub'}
             </button>
             <p className={`mt-2 text-[10px] font-medium leading-[1.8] text-amber-200/80 ${lang === 'en' ? 'uppercase tracking-[0.14em]' : ''}`}>
               {lang === 'my' ? 'မာကျူရီ အသေးစိတ်လေ့လာခန်း' : 'Mercury detailed study'}
@@ -185,7 +235,7 @@ export function MercuryPanel({
           </div>
           <button
             type="button"
-            onClick={onExit}
+            onClick={handleBack}
             aria-label={lang === 'my' ? 'ပိတ်ရန်' : 'Close'}
             title={lang === 'my' ? 'ပိတ်ရန်' : 'Close'}
             className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/30 text-slate-200 transition-all hover:border-white/30 hover:bg-white/15 hover:text-white"
@@ -353,7 +403,7 @@ export function MercuryPanel({
                       : "This craft's 3D model slot is ready — it will be filled from William's model link. For now it is shown as a marker."}
                   </p>
                 )}
-                <CraftHistory key={focusCraft.id} craft={focusCraft} />
+                <CraftHistory key={focusCraft.id} craft={focusCraft} onOpenSpacecraft={onOpenSpacecraft} />
               </div>
             ) : (
               <p className={`mt-4 text-[12px] text-slate-400 ${paragraph}`}>
@@ -391,8 +441,22 @@ export function MercuryPanel({
                 ? 'မာကျူရီဆီ ရောက်ခဲ့တဲ့ မစ်ရှင် သုံးခုပဲ ရှိပါတယ် — Mariner 10 ဖြတ်ပျံ၊ MESSENGER ပတ်လမ်း၊ BepiColombo အခုလက်ရှိ။'
                 : 'Only three missions have ever reached Mercury — Mariner 10 flybys, the MESSENGER orbiter, and BepiColombo, there now.'}
             </p>
+            <div className="flex flex-wrap gap-1.5">
+              {MERCURY_CRAFT.map((craft) => (
+                <button
+                  key={craft.id}
+                  type="button"
+                  onClick={() => onOpenSpacecraft(craft.id)}
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-cyan-300/40 bg-cyan-400/10 px-3 py-1.5 text-[11.5px] font-semibold leading-[1.8] text-white transition-all hover:bg-cyan-400/20 active:scale-[0.99]"
+                >
+                  <Rocket className="h-3.5 w-3.5" aria-hidden="true" />
+                  {craft.id === 'mariner-10' ? 'Mariner 10' : craft.id === 'messenger' ? 'MESSENGER' : craft.id.toUpperCase()}
+                  {lang === 'my' ? ' အကြီးကြည့်ရန်' : ' — view big'}
+                </button>
+              ))}
+            </div>
             {MERCURY_CRAFT.map((craft) => (
-              <CraftHistory key={craft.id} craft={craft} />
+              <CraftHistory key={craft.id} craft={craft} onOpenSpacecraft={onOpenSpacecraft} />
             ))}
           </section>
         )}
@@ -411,5 +475,6 @@ export function MercuryPanel({
         )}
       </div>
     </aside>
+    </>
   );
 }
