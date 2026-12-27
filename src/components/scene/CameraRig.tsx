@@ -15,6 +15,7 @@ import {
 import { useSceneRegistry, type BodyRegistry } from './registry';
 import type { EarthDetailTab } from '../../data/earthExplorer';
 import type { MercuryView } from '../../data/mercury';
+import type { VenusView } from '../../data/venus';
 
 const DEG = Math.PI / 180;
 const OVERVIEW_FOV = 44;
@@ -45,9 +46,13 @@ interface CameraRigProps {
   mercuryView: MercuryView | null;
   mercuryFocusId: string | null;
   mercuryNonce: number;
+  /** Venus Detailed Mode stage at the origin. */
+  venusView: VenusView | null;
+  venusFocusId: string | null;
+  venusNonce: number;
 }
 
-type FlightKind = 'body' | 'detail-earth' | 'detail-station' | 'detail-orbit' | 'spacecraft' | 'mercury' | 'mercury-surface' | 'mercury-craft';
+type FlightKind = 'body' | 'detail-earth' | 'detail-station' | 'detail-orbit' | 'spacecraft' | 'mercury' | 'mercury-surface' | 'mercury-craft' | 'venus' | 'venus-surface' | 'venus-craft';
 
 interface Destination {
   position: THREE.Vector3;
@@ -236,7 +241,11 @@ function computeDetailDestination(
   }
   // Mercury stage framings (origin-centred). stationId carries the
   // Mercury sub-view for kind 'mercury' so each view frames its subject.
-  if (kind === 'mercury' || kind === 'mercury-surface' || kind === 'mercury-craft') {
+  if (
+    kind === 'mercury' || kind === 'mercury-surface' || kind === 'mercury-craft' ||
+    kind === 'venus' || kind === 'venus-surface' || kind === 'venus-craft'
+  ) {
+    const isVenus = kind.startsWith('venus');
     const fovM = 42;
     const tanVM = Math.tan((fovM * DEG) / 2);
     const tanHM = tanVM * Math.max(0.35, aspect);
@@ -266,7 +275,7 @@ function computeDetailDestination(
         .addScaledVector(right, -centreX * tanHM * distance);
       return { position: centre.clone().addScaledVector(offset, distance), target, fov: fovM };
     };
-    if (kind === 'mercury-surface') {
+    if (kind === 'mercury-surface' || kind === 'venus-surface') {
       // Raised camera over the terrain: lander slot ring + label in the
       // visible band above the bottom panel, Sun framed centre-top
       // (projection-checked at portrait aspect 0.46).
@@ -282,7 +291,7 @@ function computeDetailDestination(
             fov: 46,
           };
     }
-    if (kind === 'mercury-craft' && stationId) {
+    if ((kind === 'mercury-craft' || kind === 'venus-craft') && stationId) {
       const craft = registry.current.stations[stationId];
       const craftPos = craft ? craft.position.clone() : new THREE.Vector3(1.4, 0.4, 0);
       // Frame the midpoint between craft and Mercury so the craft reads
@@ -293,13 +302,16 @@ function computeDetailDestination(
       const offset = craftPos.clone().setY(craftPos.y * 0.4 + 0.55);
       if (offset.lengthSq() < 1e-6) offset.set(1, 0.4, 0.6);
       offset.normalize();
-      return frameM(centre, offset, 2.15, 1.7);
+      return frameM(centre, offset, isVenus ? 2.6 : 2.15, isVenus ? 2.0 : 1.7);
     }
     const offset = new THREE.Vector3(0.34, 0.42, 1).normalize();
     const subView = stationId ?? 'info';
     if (subView === 'orbit') {
-      // Whole orbit system: apoapsis ~2.53 + label margin, rings inside.
-      return frameM(new THREE.Vector3(0, 0, 0), offset, 2.95, 2.1);
+      // Whole orbit system: Mercury apoapsis ~2.53, Venus ~3.25, plus
+      // label margin so rings and pills stay inside the frame.
+      return isVenus
+        ? frameM(new THREE.Vector3(0, 0, 0), offset, 3.75, 2.65)
+        : frameM(new THREE.Vector3(0, 0, 0), offset, 2.95, 2.1);
     }
     if (subView === 'layers') {
       // Cutaway + exploded extent; portrait subject shifted right of the
@@ -313,7 +325,7 @@ function computeDetailDestination(
         portraitM ? 0.24 : undefined,
       );
     }
-    if (subView === 'info') {
+    if (subView === 'info' && !isVenus) {
       // Globe + sodium tail: centre shifted toward the tail so its tip
       // fits instead of cropping at the right edge.
       return frameM(new THREE.Vector3(0.85, 0.18, 0), offset, 2.5, 1.5);
@@ -412,7 +424,7 @@ function computeDetailDestination(
   return frame(earthPos, offset, earthRadius * 1.7, earthRadius * 1.2);
 }
 
-export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, detailMode, detailTab, orbitFocusId, detailStationId, detailNonce, spacecraftId, spacecraftNonce, mercuryView, mercuryFocusId, mercuryNonce }: CameraRigProps) {
+export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, detailMode, detailTab, orbitFocusId, detailStationId, detailNonce, spacecraftId, spacecraftNonce, mercuryView, mercuryFocusId, mercuryNonce, venusView, venusFocusId, venusNonce }: CameraRigProps) {
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const registry = useSceneRegistry();
   const { camera, size } = useThree();
@@ -438,6 +450,11 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
   const mercuryFocusIdRef = useRef<string | null>(mercuryFocusId);
   mercuryFocusIdRef.current = mercuryFocusId;
   const lastMercuryNonceRef = useRef(mercuryNonce);
+  const venusRef = useRef<VenusView | null>(venusView);
+  venusRef.current = venusView;
+  const venusFocusIdRef = useRef<string | null>(venusFocusId);
+  venusFocusIdRef.current = venusFocusId;
+  const lastVenusNonceRef = useRef(venusNonce);
   const lastSpacecraftNonceRef = useRef(spacecraftNonce);
   const lastDetailNonceRef = useRef(detailNonce);
   const detailFollowRef = useRef<{ key: string; lastPosition: THREE.Vector3 } | null>(null);
@@ -480,7 +497,9 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
       // Detail transitions are quick cuts (~1s), never a long warp flight:
       // in Stations mode Earth is hidden and must not sweep through frame.
       const duration =
-        kind === 'mercury-surface'
+        kind === 'venus-surface'
+          ? 2.4 // slow descent through the acid clouds to the plains
+          : kind === 'mercury-surface'
           ? 1.15 // quick descent; a long one filled the frame with plain terrain
           : kind !== 'body'
           ? // Station switches barely move the camera: cut quickly instead
@@ -505,7 +524,9 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
         startTarget,
         startFov,
         arcHeight:
-          kind === 'mercury-surface'
+          kind === 'venus-surface'
+            ? 3.4
+            : kind === 'mercury-surface'
             ? 2.2
             : kind !== 'body'
               ? 0
@@ -550,7 +571,7 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
     // Entering detail also bumps the body command to Earth; the detail
     // flight (next effect) owns the camera, so never start a body flight
     // that would sweep past a huge Earth disc first.
-    if (detailRef.current.detailMode || spacecraftRef.current || mercuryRef.current) return;
+    if (detailRef.current.detailMode || spacecraftRef.current || mercuryRef.current || venusRef.current) return;
     if (detailRef.current.detailMode && scaleChanged && !nonceChanged) {
       const stationId =
         detailRef.current.detailTab === 'orbit'
@@ -612,6 +633,18 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
     else startFlight('mercury', undefined, 'mercury', mercuryView);
   }, [mercuryNonce, mercuryView, mercuryFocusId, startFlight]);
 
+  // Venus Detailed Mode flights.
+  useEffect(() => {
+    if (!mountedRef.current) return;
+    if (venusNonce === lastVenusNonceRef.current) return;
+    lastVenusNonceRef.current = venusNonce;
+    if (!venusView) return;
+    if (venusView === 'surface') startFlight('venus', undefined, 'venus-surface');
+    else if (venusView === 'orbit' && venusFocusId)
+      startFlight('venus', undefined, 'venus-craft', `venus-${venusFocusId}`);
+    else startFlight('venus', undefined, 'venus', venusView);
+  }, [venusNonce, venusView, venusFocusId, startFlight]);
+
   useFrame((_, delta) => {
     const controls = controlsRef.current;
     if (!controls) return;
@@ -643,13 +676,19 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
         }
         return;
       }
-      // Mercury stage is origin-centred; follow a focused orbiter if any.
-      if (mercuryRef.current) {
-        const live = mercuryFocusIdRef.current
-          ? registry.current.stations[`mercury-${mercuryFocusIdRef.current}`]
-          : undefined;
-        if (live) {
-          const key = `mercury-${mercuryFocusIdRef.current}`;
+      // Mercury/Venus stages are origin-centred; follow a focused
+      // orbiter if any.
+      if (mercuryRef.current || venusRef.current) {
+        const stageKey = mercuryRef.current
+          ? mercuryFocusIdRef.current
+            ? `mercury-${mercuryFocusIdRef.current}`
+            : null
+          : venusFocusIdRef.current
+            ? `venus-${venusFocusIdRef.current}`
+            : null;
+        const live = stageKey ? registry.current.stations[stageKey] : undefined;
+        if (live && stageKey) {
+          const key = stageKey;
           if (detailFollowRef.current && detailFollowRef.current.key === key) {
             const deltaPos = live.position.clone().sub(detailFollowRef.current.lastPosition);
             if (deltaPos.lengthSq() > 1e-14) {
@@ -764,12 +803,12 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
       rotateSpeed: 0.6,
       zoomSpeed: 0.85,
       panSpeed: 0.8,
-      minDistance: detailMode || spacecraftId || mercuryView ? 0.03 : 0.14,
+      minDistance: detailMode || spacecraftId || mercuryView || venusView ? 0.03 : 0.14,
       maxDistance: 650,
       minPolarAngle: 0.06,
       maxPolarAngle: Math.PI - 0.06,
     }),
-    [detailMode, spacecraftId, mercuryView],
+    [detailMode, spacecraftId, mercuryView, venusView],
   );
 
   return <OrbitControls ref={controlsRef} {...controlProps} />;

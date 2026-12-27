@@ -12,7 +12,9 @@ import { CameraRig, type CameraCommand } from './CameraRig';
 import { EarthSatellites } from './EarthSatellites';
 import { SpacecraftStage } from './SpacecraftStage';
 import { MercuryStage } from './MercuryStage';
+import { VenusStage } from './VenusStage';
 import type { MercuryCraftId, MercuryLayerId, MercuryView } from '../../data/mercury';
+import type { VenusCraftId, VenusLayerId, VenusView } from '../../data/venus';
 import { SPACECRAFT_DEF_BY_ID } from '../../data/spacecraft';
 import type { EarthDetailTab, EarthLayerId, SatelliteLayerState } from '../../data/earthExplorer';
 import { Planet } from './Planet';
@@ -53,6 +55,15 @@ interface SolarSystemSceneProps {
   mercuryFocusId: MercuryCraftId | null;
   onSelectMercuryCraft: (id: MercuryCraftId) => void;
   mercuryPlaying: boolean;
+  venusView: VenusView | null;
+  venusNonce: number;
+  venusExplode: number;
+  venusLayerId: VenusLayerId;
+  onSelectVenusLayer: (id: VenusLayerId) => void;
+  venusFocusId: VenusCraftId | null;
+  onSelectVenusCraft: (id: VenusCraftId) => void;
+  venusPlaying: boolean;
+  onOpenVenera: () => void;
   selectedLayerId: EarthLayerId;
   onSelectLayer: (id: EarthLayerId) => void;
   onFlightStart: (duration: number, target: BodyId | null) => void;
@@ -178,6 +189,15 @@ export function SolarSystemScene({
   mercuryFocusId,
   onSelectMercuryCraft,
   mercuryPlaying,
+  venusView,
+  venusNonce,
+  venusExplode,
+  venusLayerId,
+  onSelectVenusLayer,
+  venusFocusId,
+  onSelectVenusCraft,
+  venusPlaying,
+  onOpenVenera,
   selectedLayerId,
   onSelectLayer,
   onFlightStart,
@@ -243,7 +263,7 @@ export function SolarSystemScene({
         />
 
         {detailMode && <DetailLights registry={registry} />}
-        {(detailMode || spacecraftId || mercuryView) && (
+        {(detailMode || spacecraftId || mercuryView || venusView) && (
           <Environment resolution={64} frames={1} background={false}>
             <group rotation={[-Math.PI / 3, 0, 0]}>
               <Lightformer form="rect" intensity={4} position={[0, 5, -9]} scale={[10, 10, 1]} color="#dbeafe" />
@@ -254,7 +274,7 @@ export function SolarSystemScene({
           </Environment>
         )}
 
-        {!detailMode && !spacecraftId && !mercuryView && (
+        {!detailMode && !spacecraftId && !mercuryView && !venusView && (
         <Sun
           scaleMode={scaleMode}
           quality={quality}
@@ -264,7 +284,7 @@ export function SolarSystemScene({
         />
         )}
 
-        {PLANET_ORDER.filter((id) => !spacecraftId && !mercuryView && (!detailMode || id === 'earth')).map((id) => (
+        {PLANET_ORDER.filter((id) => !spacecraftId && !mercuryView && !venusView && (!detailMode || id === 'earth')).map((id) => (
           <Planet
             key={id}
             body={BODIES[id]}
@@ -290,7 +310,7 @@ export function SolarSystemScene({
 
         <EarthSatellites
           visible={
-            spacecraftId || mercuryView
+            spacecraftId || mercuryView || venusView
               ? false
               : detailMode
                 ? detailTab === 'stations' || detailTab === 'orbit'
@@ -312,7 +332,7 @@ export function SolarSystemScene({
           onSelectSatellite={onSelectSatellite}
         />
 
-        {!detailMode && !spacecraftId && !mercuryView && (
+        {!detailMode && !spacecraftId && !mercuryView && !venusView && (
           <AsteroidBelt scaleMode={scaleMode} quality={quality} clockRef={clockRef} />
         )}
 
@@ -326,6 +346,20 @@ export function SolarSystemScene({
             onSelectCraft={onSelectMercuryCraft}
             playing={mercuryPlaying}
             showLabels={showLabels}
+          />
+        )}
+
+        {venusView && (
+          <VenusStage
+            view={venusView}
+            explode={venusExplode}
+            selectedLayerId={venusLayerId}
+            onSelectLayer={onSelectVenusLayer}
+            focusCraftId={venusFocusId}
+            onSelectCraft={onSelectVenusCraft}
+            playing={venusPlaying}
+            showLabels={showLabels}
+            onOpenVenera={onOpenVenera}
           />
         )}
 
@@ -351,6 +385,9 @@ export function SolarSystemScene({
           mercuryView={mercuryView}
           mercuryFocusId={mercuryFocusId}
           mercuryNonce={mercuryNonce}
+          venusView={venusView}
+          venusFocusId={venusFocusId}
+          venusNonce={venusNonce}
         />
 
         <PerformanceMonitor

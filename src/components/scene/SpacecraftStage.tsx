@@ -266,15 +266,21 @@ export function SpacecraftStage({ def }: { def: SpacecraftDef }) {
                 <GlbModel
                   url={def.model}
                   fallback={
-                    def.id === 'messenger' ? (
+                    def.id === 'messenger' || def.id === 'magellan' ? (
                       // Counteract modelOffset/modelScale so the loading
                       // ring sits centred at showcase size.
                       <group
-                        position={[-1.695, 0.068, 0]}
+                        position={
+                          def.id === 'messenger' ? [-1.695, 0.068, 0] : [0, 0.55, 0]
+                        }
                         scale={1 / def.modelScale}
                       >
                         <ModelSlotPlaceholder
-                          label={lang === 'my' ? 'MESSENGER model လာနေပါတယ်…' : 'MESSENGER model loading…'}
+                          label={
+                            def.id === 'messenger'
+                              ? lang === 'my' ? 'MESSENGER model လာနေပါတယ်…' : 'MESSENGER model loading…'
+                              : lang === 'my' ? 'Magellan model လာနေပါတယ်…' : 'Magellan model loading…'
+                          }
                           accent={def.accent}
                         />
                       </group>

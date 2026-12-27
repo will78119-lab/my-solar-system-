@@ -32,6 +32,7 @@ import { useFormatters, type DistanceUnit, type TempUnit } from './format';
 import { UnitToggles } from './UnitToggles';
 import type { EarthView } from './EarthExplorer';
 import { MERCURY_HUB, type MercuryView } from '../../data/mercury';
+import { VENUS_HUB, type VenusView } from '../../data/venus';
 
 interface InspectorPanelProps {
   focusId: BodyId | null;
@@ -43,6 +44,7 @@ interface InspectorPanelProps {
   onOpenEarthDetail: (tab: 'interior' | 'orbit' | 'stations') => void;
   onOpenSpacecraftGallery: () => void;
   onOpenMercuryDetail: (view: MercuryView) => void;
+  onOpenVenusDetail: (view: VenusView) => void;
   distanceUnit: DistanceUnit;
   tempUnit: TempUnit;
   onDistanceUnitChange: (unit: DistanceUnit) => void;
@@ -85,6 +87,7 @@ export function InspectorPanel({
   onOpenEarthDetail,
   onOpenSpacecraftGallery,
   onOpenMercuryDetail,
+  onOpenVenusDetail,
   distanceUnit,
   tempUnit,
   onDistanceUnitChange,
@@ -96,11 +99,13 @@ export function InspectorPanel({
   // Earth opens on a clear hub menu first; facts are one tap inside it.
   const [earthHub, setEarthHub] = useState(true);
   const [mercuryHub, setMercuryHub] = useState(true);
+  const [venusHub, setVenusHub] = useState(true);
 
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
     setEarthHub(true);
     setMercuryHub(true);
+    setVenusHub(true);
   }, [focusId]);
 
   if (!focusId || !open) return null;
@@ -197,7 +202,45 @@ export function InspectorPanel({
         ref={scrollRef}
         className="inspector-scroll flex-1 space-y-6 overflow-y-auto overscroll-contain px-5 py-5"
       >
-        {body.id === 'mercury' && mercuryHub ? (
+        {body.id === 'venus' && venusHub ? (
+          <section aria-label={lang === 'my' ? 'သောကြာဂြိုဟ် လေ့လာခန်း' : 'Venus hub'}>
+            <h3 className="section-label">{t('earth.hubChoose')}</h3>
+            <p className="mt-1.5 flex items-center gap-1 text-[11px] leading-[1.8] text-slate-400">
+              <ChevronDown className="h-3.5 w-3.5 animate-bounce" aria-hidden="true" />
+              {t('earth.hubScroll')}
+            </p>
+            <div className="mt-3 space-y-2">
+              {VENUS_HUB.map((card) => {
+                const Icon =
+                  card.view === 'info' ? BookOpen
+                  : card.view === 'layers' ? Layers
+                  : card.view === 'orbit' ? OrbitIcon
+                  : card.view === 'surface' ? Rocket
+                  : card.view === 'spacecraft' ? History
+                  : Moon;
+                return (
+                  <button
+                    key={card.view}
+                    type="button"
+                    onClick={() => onOpenVenusDetail(card.view)}
+                    className="flex min-h-[56px] w-full items-center gap-3 rounded-2xl border border-orange-300/35 bg-orange-400/[0.10] px-3.5 py-2.5 text-left transition-all hover:border-orange-200/60 active:scale-[0.99]"
+                  >
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-400/15 text-orange-200">
+                      <Icon className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[14px] font-bold leading-[1.7] text-white">{card.title[lang]}</span>
+                      <span className={`block text-[11px] text-slate-300 ${lang === 'my' ? 'leading-[1.9]' : 'leading-[1.7]'}`}>
+                        {card.hint[lang]}
+                      </span>
+                    </span>
+                    <ChevronRight className="h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" />
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        ) : body.id === 'mercury' && mercuryHub ? (
           <section aria-label={lang === 'my' ? 'မာကျူရီလေ့လာခန်း' : 'Mercury hub'}>
             <h3 className="section-label">{t('earth.hubChoose')}</h3>
             <p className="mt-1.5 flex items-center gap-1 text-[11px] leading-[1.8] text-slate-400">
@@ -339,7 +382,7 @@ export function InspectorPanel({
           </section>
         ) : null}
 
-        {!((body.id === 'earth' && earthHub) || (body.id === 'mercury' && mercuryHub)) && (
+        {!((body.id === 'earth' && earthHub) || (body.id === 'mercury' && mercuryHub) || (body.id === 'venus' && venusHub)) && (
           <>
         <section>
           <h3 className="section-label">{t('inspector.overview')}</h3>
@@ -551,7 +594,7 @@ export function InspectorPanel({
       </div>
 
       {/* Footer navigation */}
-      {!((body.id === 'earth' && earthHub) || (body.id === 'mercury' && mercuryHub)) && (
+      {!((body.id === 'earth' && earthHub) || (body.id === 'mercury' && mercuryHub) || (body.id === 'venus' && venusHub)) && (
       <div className="flex shrink-0 items-stretch gap-1 border-t border-white/10 bg-[#050916]/80 px-2.5 py-2 backdrop-blur-xl">
         <button
           type="button"

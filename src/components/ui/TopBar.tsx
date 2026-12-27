@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { ArrowLeftRight, Database, Rocket } from 'lucide-react';
 import type { BodyId } from '../../data/solarSystem';
 import type { MercuryCraftId, MercuryView } from '../../data/mercury';
+import type { VenusCraftId, VenusView } from '../../data/venus';
 import { useI18n } from '../../i18n';
 import { SearchBox } from './SearchBox';
 
@@ -59,9 +60,10 @@ interface TopBarProps {
   onSelectSpacecraft: (id: string) => void;
   onOpenEarthOrbit: () => void;
   onOpenMercury: (view: MercuryView, craftId?: MercuryCraftId | null) => void;
+  onOpenVenus: (view: VenusView, craftId?: VenusCraftId | null) => void;
 }
 
-export function TopBar({ onOpenSources, onHome, onSelectBody, onSelectSatellite, onOpenSpacecraft, onSelectSpacecraft, onOpenEarthOrbit, onOpenMercury }: TopBarProps) {
+export function TopBar({ onOpenSources, onHome, onSelectBody, onSelectSatellite, onOpenSpacecraft, onSelectSpacecraft, onOpenEarthOrbit, onOpenMercury, onOpenVenus }: TopBarProps) {
   const { lang, setLang, numeralStyle, toggleNumeralStyle, t } = useI18n();
 
   const numeralName =
@@ -116,6 +118,7 @@ export function TopBar({ onOpenSources, onHome, onSelectBody, onSelectSatellite,
             onSelectSpacecraft={onSelectSpacecraft}
             onOpenEarthOrbit={onOpenEarthOrbit}
             onOpenMercury={onOpenMercury}
+            onOpenVenus={onOpenVenus}
           />
 
           <div

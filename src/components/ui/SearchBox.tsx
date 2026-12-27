@@ -4,6 +4,7 @@ import { BODIES, BODY_ORDER, type BodyId } from '../../data/solarSystem';
 import { SATELLITES } from '../../data/earthExplorer';
 import { SPACECRAFT_LIST } from '../../data/spacecraft';
 import { MERCURY_HUB, type MercuryCraftId, type MercuryView } from '../../data/mercury';
+import { VENUS_HUB, type VenusCraftId, type VenusView } from '../../data/venus';
 import en from '../../i18n/en.json';
 import my from '../../i18n/my.json';
 import { useI18n } from '../../i18n';
@@ -28,16 +29,18 @@ interface SearchBoxProps {
   onSelectSpacecraft: (id: string) => void;
   onOpenEarthOrbit: () => void;
   onOpenMercury: (view: MercuryView, craftId?: MercuryCraftId | null) => void;
+  onOpenVenus: (view: VenusView, craftId?: VenusCraftId | null) => void;
 }
 
 type SearchResult =
   | { kind: 'mercury'; id: string; view: MercuryView; craftId: MercuryCraftId | null; title: { my: string; en: string }; subtitle: { my: string; en: string } }
+  | { kind: 'venus'; id: string; view: VenusView; craftId: VenusCraftId | null; title: { my: string; en: string }; subtitle: { my: string; en: string } }
   | { kind: 'orbit'; id: 'earth-orbit' }
   | { kind: 'body'; id: BodyId }
   | { kind: 'satellite'; id: string }
   | { kind: 'spacecraft'; id: string };
 
-export function SearchBox({ onSelect, onSelectSatellite, onSelectSpacecraft, onOpenEarthOrbit, onOpenMercury }: SearchBoxProps) {
+export function SearchBox({ onSelect, onSelectSatellite, onSelectSpacecraft, onOpenEarthOrbit, onOpenMercury, onOpenVenus }: SearchBoxProps) {
   const { lang, t } = useI18n();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -121,6 +124,13 @@ export function SearchBox({ onSelect, onSelectSatellite, onSelectSpacecraft, onO
         def.id === 'messenger' ? 'messenger mercury မာကျူရီ မက်ဆင်ဂျာ' : '',
         def.id === 'mpo' ? 'bepicolombo mpo mercury planetary orbiter မာကျူရီ' : '',
         def.id === 'mio' ? 'bepicolombo mio mercury magnetospheric orbiter မာကျူရီ' : '',
+        // Venus craft: findable by planet + mission names.
+        def.id === 'venera' ? 'venera venus lander သောကြာ ဗီနီရာ' : '',
+        def.id === 'magellan' ? 'magellan venus radar သောကြာ မက်ဂျယ်လန်' : '',
+        def.id === 'venus-express' ? 'venus express esa သောကြာ' : '',
+        def.id === 'akatsuki' ? 'akatsuki venus climate orbiter jaxa သောကြာ အကာဆူကီ' : '',
+        def.id === 'pioneer-venus' ? 'pioneer venus သောကြာ ပိုင်အိုနီးယား' : '',
+        def.id === 'mariner-2' ? 'mariner 2 venus သောကြာ မာရီနာ' : '',
       ];
       return candidates.some((candidate) => normalize(candidate).includes(needle));
     }).map(({ def }) => ({ kind: 'spacecraft', id: def.id }));
@@ -145,9 +155,22 @@ export function SearchBox({ onSelect, onSelectSatellite, onSelectSpacecraft, onO
     ]
       .filter((item) => item.terms.some((term) => term && normalize(term).includes(needle)))
       .map(({ terms: _terms, ...item }) => item);
+    const venus: SearchResult[] = [
+      ...VENUS_HUB.map((card) => ({
+        kind: 'venus' as const,
+        id: `venus-${card.view}`,
+        view: card.view,
+        craftId: null,
+        title: card.title,
+        subtitle: { my: 'သောကြာဂြိုဟ်', en: 'Venus' },
+        terms: [card.title.my, card.title.en, `venus ${card.view}`, card.view],
+      })),
+    ]
+      .filter((item) => item.terms.some((term) => term && normalize(term).includes(needle)))
+      .map(({ terms: _terms, ...item }) => item);
     // Spacecraft first when the query matches one by name, so e.g.
     // "Voyager" or "Hubble" opens the deep-history explorer directly.
-    return [...mercury, ...orbit, ...spacecraft, ...bodies, ...satellites];
+    return [...mercury, ...venus, ...orbit, ...spacecraft, ...bodies, ...satellites];
   }, [query]);
 
   useEffect(() => {
@@ -158,6 +181,7 @@ export function SearchBox({ onSelect, onSelectSatellite, onSelectSpacecraft, onO
     setOpen(false);
     setQuery('');
     if (result.kind === 'mercury') onOpenMercury(result.view, result.craftId);
+    else if (result.kind === 'venus') onOpenVenus(result.view, result.craftId);
     else if (result.kind === 'orbit') onOpenEarthOrbit();
     else if (result.kind === 'body') onSelect(result.id);
     else if (result.kind === 'spacecraft') onSelectSpacecraft(result.id);
@@ -224,7 +248,7 @@ export function SearchBox({ onSelect, onSelectSatellite, onSelectSpacecraft, onO
                   : undefined;
               const body = result.kind === 'body' ? BODIES[result.id] : undefined;
               const primary =
-                result.kind === 'mercury'
+                result.kind === 'mercury' || result.kind === 'venus'
                   ? result.title[lang]
                   : result.kind === 'orbit'
                   ? t('earth.orbitTitle')
@@ -236,7 +260,7 @@ export function SearchBox({ onSelect, onSelectSatellite, onSelectSpacecraft, onO
                     ? craft.content.name[lang]
                     : satellite?.name[lang];
               const secondary =
-                result.kind === 'mercury'
+                result.kind === 'mercury' || result.kind === 'venus'
                   ? result.subtitle[lang]
                   : result.kind === 'orbit'
                   ? t('earth.orbitSearch')
