@@ -386,7 +386,7 @@
     },
     "nasaModels": {
       "title": "NASA 3D Models",
-      "desc": "Spacecraft 3D models from NASA Science and NASA 3D Resources (public domain): Hubble, Voyager, Parker Solar Probe, Cassini, Juno, New Horizons, Europa Clipper and James Webb."
+      "desc": "Spacecraft 3D models from NASA Science and NASA 3D Resources (public domain): Hubble, Voyager, Parker Solar Probe, Cassini, Juno, New Horizons, Europa Clipper. The James Webb model was provided by William."
     },
     "spaceRadar": {
       "title": "Space Radar Models",
@@ -496,6 +496,15 @@
     },
     "orbitStudy": "Earth orbit",
     "orbitStudyHint": "Spacecraft orbiting Earth at the centre",
+    "hubChoose": "Choose what to explore",
+    "hubInfo": "Earth facts",
+    "hubInfoHint": "Overview, science data and atmosphere",
+    "hubGallery": "All spacecraft",
+    "hubGalleryHint": "History and facts for all 11 spacecraft",
+    "hubBack": "Back to Earth hub",
+    "hubMore": "More to explore",
+    "orbitCraftSearch": "Search spacecraft…",
+    "orbitCraftNone": "No spacecraft found",
     "tabOrbit": "Earth orbit",
     "orbitTitle": "Earth Orbit View",
     "orbitHint": "Just as the planets orbit the Sun, spacecraft orbit with Earth at the centre. Tap one to follow it up close.",

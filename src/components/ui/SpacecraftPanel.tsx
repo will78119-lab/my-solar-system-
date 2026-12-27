@@ -37,7 +37,7 @@ function StatusBadge({ status }: { status: string }) {
         : t('spacecraft.statusCompleted');
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[9.5px] font-semibold leading-[1.7] ${STATUS_STYLE[status] ?? STATUS_STYLE.completed}`}
+      className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[9.5px] font-semibold leading-[1.7] ${STATUS_STYLE[status] ?? STATUS_STYLE.completed}`}
     >
       <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
       {label}
@@ -99,20 +99,20 @@ export function SpacecraftGallery({
               onClick={() => onSelect(def.id)}
               className="group rounded-2xl border border-white/[0.08] bg-white/[0.035] p-3.5 text-left transition-all hover:border-cyan-300/35 hover:bg-cyan-400/[0.07] active:scale-[0.99]"
             >
-              <span className="flex items-center justify-between gap-2">
+              <span className="flex items-start justify-between gap-2">
                 <span className="flex min-w-0 items-center gap-2">
                   <span
                     className="h-2.5 w-2.5 shrink-0 rounded-full"
                     style={{ background: def.accent, boxShadow: `0 0 10px ${def.accent}` }}
                     aria-hidden="true"
                   />
-                  <span className="truncate text-[13.5px] font-semibold leading-[1.7] text-white">
+                  <span className="text-[13.5px] font-semibold leading-[1.7] text-white">
                     {rawDigits(content.name[lang])}
                   </span>
                 </span>
                 <StatusBadge status={content.status} />
               </span>
-              <span className="mt-1 block truncate text-[11px] leading-[1.75] text-slate-400">
+              <span className="mt-1 block text-[11px] leading-[1.75] text-slate-400">
                 {rawDigits(content.name[lang === 'my' ? 'en' : 'my'])} ·{' '}
                 {rawDigits(content.agency[lang])} ·{' '}
                 {num(Number(content.launchDate.slice(0, 4)), {
@@ -161,6 +161,12 @@ export function SpacecraftPanel({
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
   }, [tab]);
+  const chipsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    chipsRef.current
+      ?.querySelector('[aria-pressed="true"]')
+      ?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  }, [spacecraftId]);
 
   if (!spacecraftId) return null;
   const content = SPACECRAFT_BY_ID[spacecraftId];
@@ -250,7 +256,8 @@ export function SpacecraftPanel({
           >
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           </button>
-          <div className="inspector-scroll flex flex-1 gap-1.5 overflow-x-auto overscroll-contain py-0.5">
+          <div className="relative min-w-0 flex-1">
+          <div ref={chipsRef} className="inspector-scroll flex gap-1.5 overflow-x-auto overscroll-contain py-0.5 pr-6">
             {SPACECRAFT_LIST.map(({ def: itemDef, content: item }) => (
               <button
                 key={itemDef.id}
@@ -271,6 +278,8 @@ export function SpacecraftPanel({
                 {rawDigits(item.name[lang])}
               </button>
             ))}
+          </div>
+          <div className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[#060a19] to-transparent" aria-hidden="true" />
           </div>
           <button
             type="button"

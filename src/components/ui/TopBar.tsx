@@ -76,11 +76,11 @@ export function TopBar({ onOpenSources, onHome, onSelectBody, onSelectSatellite,
           className="group flex min-w-0 items-center gap-2 rounded-xl px-0.5 py-1.5 text-left sm:gap-3 sm:px-1"
         >
           <BrandMark className="h-8 w-8 shrink-0 transition-transform duration-500 group-hover:rotate-12 sm:h-9 sm:w-9" />
-          <span className="hidden min-[430px]:block min-w-0">
+          <span className="hidden min-[400px]:block min-w-0">
             <span
-              className={`block truncate font-semibold text-white ${
+              className={`block whitespace-nowrap font-semibold text-white ${
                 lang === 'my'
-                  ? 'text-[14px] leading-[1.6] sm:text-[17px]'
+                  ? 'text-[13.5px] leading-[1.6] sm:text-[17px]'
                   : 'text-[15px] leading-[1.25] tracking-[-0.01em] sm:text-[18px]'
               }`}
             >
@@ -96,7 +96,7 @@ export function TopBar({ onOpenSources, onHome, onSelectBody, onSelectSatellite,
           </span>
         </button>
 
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <button
             type="button"
             onClick={onOpenSpacecraft}
@@ -151,14 +151,14 @@ export function TopBar({ onOpenSources, onHome, onSelectBody, onSelectSatellite,
             onClick={toggleNumeralStyle}
             title={numeralLabel}
             aria-label={numeralLabel}
-            className="inline-flex h-[34px] items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.045] px-2.5 text-[11.5px] leading-none text-slate-300 transition-all hover:border-white/20 hover:bg-white/[0.08]"
+            className="inline-flex h-[34px] items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.045] px-2 text-[11.5px] leading-none text-slate-300 sm:px-2.5 transition-all hover:border-white/20 hover:bg-white/[0.08]"
           >
-            <ArrowLeftRight className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-            <span className={numeralStyle === 'latin' ? 'font-semibold text-white' : 'text-slate-500'}>
+            <ArrowLeftRight className="hidden h-3.5 w-3.5 text-slate-400 min-[560px]:block" aria-hidden="true" />
+            <span className={numeralStyle === 'latin' ? 'font-semibold text-white' : 'hidden text-slate-500 min-[560px]:inline'}>
               123
             </span>
             <span
-              className={`myanmar-digits text-[12.5px] leading-[1.9] ${numeralStyle === 'myanmar' ? 'font-semibold text-white' : 'text-slate-500'}`}
+              className={`myanmar-digits text-[12.5px] leading-[1.9] ${numeralStyle === 'myanmar' ? 'font-semibold text-white' : 'hidden text-slate-500 min-[560px]:inline'}`}
             >
               ၁၂၃
             </span>

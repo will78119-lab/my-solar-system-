@@ -386,7 +386,7 @@
     },
     "nasaModels": {
       "title": "NASA 3D Models",
-      "desc": "NASA Science နှင့် NASA 3D Resources မှ အာကာသယာဉ် 3D model များ (public domain) — Hubble၊ Voyager၊ Parker Solar Probe၊ Cassini၊ Juno၊ New Horizons၊ Europa Clipper နှင့် James Webb။"
+      "desc": "NASA Science နှင့် NASA 3D Resources မှ အာကာသယာဉ် 3D model များ (public domain) — Hubble၊ Voyager၊ Parker Solar Probe၊ Cassini၊ Juno၊ New Horizons၊ Europa Clipper။ James Webb model ကို William ကိုယ်တိုင် ပေးပို့ထားသည်။"
     },
     "spaceRadar": {
       "title": "Space Radar Models",
@@ -496,6 +496,15 @@
     },
     "orbitStudy": "ကမ္ဘာပတ်လမ်း",
     "orbitStudyHint": "ကမ္ဘာကို ဗဟိုပြုပြီး အာကာသယာဉ်တွေ ပတ်နေတာ ကြည့်ရန်",
+    "hubChoose": "လေ့လာချင်တာ တစ်ခုကို ရွေးပါ",
+    "hubInfo": "ကမ္ဘာအချက်အလက်",
+    "hubInfoHint": "အကျဉ်းချုပ်၊ သိပ္ပံအချက်အလက်နှင့် လေထုအကြောင်း ဖတ်ရန်",
+    "hubGallery": "အာကာသယာဉ်အားလုံး",
+    "hubGalleryHint": "အာကာသယာဉ် ၁၁ စင်း၏ သမိုင်းနှင့် အချက်အလက်များ",
+    "hubBack": "ကမ္ဘာလေ့လာခန်းသို့ ပြန်ရန်",
+    "hubMore": "ထပ်မံ လေ့လာရန်",
+    "orbitCraftSearch": "အာကာသယာဉ် ရှာရန်…",
+    "orbitCraftNone": "ရှာနေသော အာကာသယာဉ် မတွေ့ပါ",
     "tabOrbit": "ကမ္ဘာပတ်လမ်း",
     "orbitTitle": "ကမ္ဘာပတ်လမ်း မြင်ကွင်း",
     "orbitHint": "ဂြိုဟ်တွေက နေကို ပတ်သလိုပဲ အာကာသယာဉ်တွေက ကမ္ဘာကို ဗဟိုပြုပြီး ပတ်နေပါတယ်။ တစ်ခုကို နှိပ်ရင် အနီးကပ် လိုက်ကြည့်နိုင်ပါတယ်။",

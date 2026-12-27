@@ -404,17 +404,6 @@ export default function App() {
     [detailViewParam, updateUrl],
   );
 
-  const switchDetailTab = useCallback(
-    (tab: EarthDetailTab) => {
-      // Reuse the entry path so clock freeze/restore and layers stay right.
-      enterEarthDetail(
-        tab === 'stations' ? (detailStationId ?? 'iss') : tab === 'orbit' ? orbitFocusId : null,
-        tab,
-      );
-    },
-    [detailStationId, orbitFocusId, enterEarthDetail],
-  );
-
   const focusOrbitCraft = useCallback(
     (craftId: string | null) => {
       setOrbitFocusId(craftId);
@@ -808,6 +797,7 @@ export default function App() {
             onOpenCompare={() => setCompareOpen(true)}
             onOpenEarthExplorer={handleOpenEarthExplorer}
             onOpenEarthDetail={(tab) => enterEarthDetail(null, tab)}
+            onOpenSpacecraftGallery={() => setSpacecraftGalleryOpen(true)}
             distanceUnit={distanceUnit}
             tempUnit={tempUnit}
             onDistanceUnitChange={setDistanceUnit}
@@ -819,7 +809,6 @@ export default function App() {
           <EarthDetailPanel
             open={earthDetail}
             tab={detailTab}
-            onSwitchTab={switchDetailTab}
             explode={explode}
             onExplodeChange={handleExplodeChange}
             onAnimateExplode={animateExplode}
@@ -841,7 +830,6 @@ export default function App() {
             onFocusStation={focusDetailStation}
             onOpenSpacecraft={(id) => enterSpacecraft(id, detailTab === 'orbit' ? 'earth-orbit' : 'earth-stations')}
             onExit={exitEarthDetail}
-            onOpenExplorer={handleOpenEarthExplorer}
           />
         </>
       )}

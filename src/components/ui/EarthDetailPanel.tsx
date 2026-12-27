@@ -1,12 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
-  Globe,
-  History,
-  Layers,
-  Orbit as OrbitIcon,
+  ChevronDown,
   Pause,
   Play,
   Radio,
@@ -14,6 +11,7 @@ import {
   Rocket,
   RotateCcw,
   Satellite as SatelliteIcon,
+  Search,
   X,
 } from 'lucide-react';
 import {
@@ -31,12 +29,11 @@ import {
 } from '../../data/earthExplorer';
 import { SPEED_PRESETS, type SpeedId } from '../../sim/simulation';
 import { useI18n } from '../../i18n';
-import { useIssLive, type EarthView } from './EarthExplorer';
+import { useIssLive } from './EarthExplorer';
 
 interface EarthDetailPanelProps {
   open: boolean;
   tab: EarthDetailTab;
-  onSwitchTab: (tab: EarthDetailTab) => void;
   orbitFocusId: string | null;
   onFocusOrbitCraft: (id: string | null) => void;
   onShowcaseStation: (id: string) => void;
@@ -58,7 +55,6 @@ interface EarthDetailPanelProps {
   onFocusStation: (id: string | null) => void;
   onOpenSpacecraft: (id: string) => void;
   onExit: () => void;
-  onOpenExplorer: (view: EarthView) => void;
 }
 
 /**
@@ -68,7 +64,6 @@ interface EarthDetailPanelProps {
 export function EarthDetailPanel({
   open,
   tab,
-  onSwitchTab,
   orbitFocusId,
   onFocusOrbitCraft,
   onShowcaseStation,
@@ -90,15 +85,22 @@ export function EarthDetailPanel({
   onFocusStation,
   onOpenSpacecraft,
   onExit,
-  onOpenExplorer,
 }: EarthDetailPanelProps) {
   const { lang, t, num, rawDigits } = useI18n();
   const iss = useIssLive(open && (focusedStationId === 'iss' || (tab === 'orbit' && orbitFocusId === 'iss')));
   const scrollRef = useRef<HTMLDivElement>(null);
+  const orbitDetailRef = useRef<HTMLDivElement>(null);
+  const [craftQuery, setCraftQuery] = useState('');
   // Switching target (Earth <-> station) starts reading from the top.
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
-  }, [focusedStationId, orbitFocusId, tab, open]);
+  }, [focusedStationId, tab, open]);
+  // Tapping a craft brings its explanation into view below the list.
+  useEffect(() => {
+    if (tab === 'orbit' && orbitFocusId) {
+      orbitDetailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [tab, orbitFocusId]);
   if (!open) return null;
 
   const bi = (value: { my: string; en: string }) => rawDigits(value[lang]);
@@ -127,7 +129,15 @@ export function EarthDetailPanel({
       <div className="relative shrink-0 border-b border-white/10 px-4 pb-3 pt-4 sm:px-5">
         <div className="relative flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className={`text-[10px] font-medium leading-[1.8] text-cyan-200/80 ${lang === 'en' ? 'uppercase tracking-[0.14em]' : ''}`}>
+            <button
+              type="button"
+              onClick={onExit}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-cyan-300/35 bg-cyan-400/10 px-3 py-1.5 text-[11.5px] font-semibold leading-[1.8] text-white transition-all hover:bg-cyan-400/20 active:scale-[0.99]"
+            >
+              <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {t('earth.hubBack')}
+            </button>
+            <p className={`mt-2 text-[10px] font-medium leading-[1.8] text-cyan-200/80 ${lang === 'en' ? 'uppercase tracking-[0.14em]' : ''}`}>
               {t('earth.detailEyebrow')}
             </p>
             <h2
@@ -158,33 +168,6 @@ export function EarthDetailPanel({
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
-        </div>
-
-        {/* Separated study modes */}
-        <div className="relative mt-3 grid grid-cols-3 gap-1.5" role="tablist" aria-label={t('earth.detailEyebrow')}>
-          {(
-            [
-              { id: 'interior' as const, icon: Globe, label: t('earth.tabInterior') },
-              { id: 'orbit' as const, icon: OrbitIcon, label: t('earth.tabOrbit') },
-              { id: 'stations' as const, icon: SatelliteIcon, label: t('earth.tabStations') },
-            ]
-          ).map(({ id, icon: Icon, label }) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={tab === id}
-              onClick={() => onSwitchTab(id)}
-              className={`inline-flex min-h-[42px] items-center justify-center gap-1 rounded-2xl border px-1.5 py-2 text-[11px] font-bold leading-[1.7] transition-all sm:text-[12px] ${
-                tab === id
-                  ? 'border-cyan-300/60 bg-cyan-400/25 text-white'
-                  : 'border-white/10 bg-white/[0.05] text-slate-300 hover:border-cyan-300/30 hover:text-white'
-              }`}
-            >
-              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-              {label}
-            </button>
-          ))}
         </div>
 
         {tab === 'stations' && (
@@ -238,80 +221,70 @@ export function EarthDetailPanel({
       <div ref={scrollRef} className="inspector-scroll flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
         {tab === 'orbit' ? (
           <section>
-            {/* Pause + speed, tied to the simulation clock */}
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={onTogglePlay}
-                aria-label={playing ? t('earth.orbitPause') : t('earth.orbitPlay')}
-                className="inline-flex h-[40px] w-[44px] shrink-0 items-center justify-center rounded-full border border-sky-300/40 bg-sky-400/15 text-white transition-all hover:bg-sky-400/25"
-              >
-                {playing ? <Pause className="h-4 w-4" aria-hidden="true" /> : <Play className="h-4 w-4" aria-hidden="true" />}
-              </button>
-              <div className="flex flex-1 gap-1 overflow-x-auto pb-0.5" role="group" aria-label={t('earth.orbitSpeed')}>
-                {SPEED_PRESETS.filter((preset) => preset.id !== 'month' && preset.id !== 'year').map((preset) => (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    onClick={() => onSpeedChange(preset.id)}
-                    aria-pressed={speedId === preset.id}
-                    className={`shrink-0 rounded-full border px-2.5 py-1.5 text-[10.5px] font-semibold leading-[1.7] transition-all ${
-                      speedId === preset.id
-                        ? 'border-sky-300/60 bg-sky-400/25 text-white'
-                        : 'border-white/10 bg-white/[0.05] text-slate-300 hover:text-white'
-                    }`}
-                  >
-                    {t(`time.speeds.${preset.id}`)}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <h3 className="section-label mt-4">{t('earth.orbitLayersTitle')}</h3>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {SATELLITE_CATEGORIES.map((category) => (
-                <button
-                  key={category.id}
-                  type="button"
-                  onClick={() => onToggleLayer(category.id)}
-                  aria-pressed={layers[category.id]}
-                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium leading-[1.8] transition-all ${
-                    layers[category.id]
-                      ? 'border-white/35 bg-white/[0.13] text-white'
-                      : 'border-white/10 bg-white/[0.03] text-slate-500 hover:text-slate-200'
-                  }`}
-                >
-                  <span className="h-2 w-2 rounded-full" style={{ background: category.color, opacity: layers[category.id] ? 1 : 0.35 }} aria-hidden="true" />
-                  {bi(category.name)}
-                </button>
-              ))}
-            </div>
-
-            <h3 className="section-label mt-4">{t('earth.orbitCraftTitle')}</h3>
-            <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1">
-              {ORBIT_CRAFT.filter((craft) => layers[craft.category]).map((craft) => {
-                const sat = SATELLITE_BY_ID[craft.id];
+            {/* Find a craft: search + grouped list, all visible */}
+            <label className="flex items-center gap-2 rounded-2xl border border-white/10 bg-black/30 px-3 py-2.5 focus-within:border-sky-300/50">
+              <Search className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+              <input
+                type="search"
+                value={craftQuery}
+                onChange={(event) => setCraftQuery(event.target.value)}
+                placeholder={t('earth.orbitCraftSearch')}
+                aria-label={t('earth.orbitCraftSearch')}
+                className="w-full bg-transparent text-[12.5px] leading-[1.7] text-white placeholder:text-slate-500 focus:outline-none"
+              />
+            </label>
+            {(() => {
+              const q = craftQuery.trim().toLowerCase();
+              const groups = SATELLITE_CATEGORIES.map((category) => ({
+                category,
+                craft: ORBIT_CRAFT.filter(
+                  (craft) =>
+                    craft.category === category.id &&
+                    layers[craft.category] &&
+                    (!q ||
+                      craft.id.includes(q) ||
+                      SATELLITE_BY_ID[craft.id]?.name.en.toLowerCase().includes(q) ||
+                      SATELLITE_BY_ID[craft.id]?.name.my.includes(craftQuery.trim())),
+                ),
+              })).filter((group) => group.craft.length > 0);
+              if (groups.length === 0) {
                 return (
-                  <button
-                    key={craft.id}
-                    type="button"
-                    onClick={() => onFocusOrbitCraft(orbitFocusId === craft.id ? null : craft.id)}
-                    aria-pressed={orbitFocusId === craft.id}
-                    className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11.5px] font-semibold leading-[1.8] transition-all ${
-                      orbitFocusId === craft.id
-                        ? 'border-amber-300/60 bg-amber-400/20 text-white'
-                        : 'border-white/10 bg-white/[0.05] text-slate-200 hover:border-amber-300/30 hover:text-white'
-                    }`}
-                  >
-                    <span className="h-2 w-2 rounded-full" style={{ background: sat?.color ?? '#7dd3fc' }} aria-hidden="true" />
-                    {craft.id === 'iss' ? 'ISS' : craft.id === 'tiangong' ? 'Tiangong' : craft.id === 'hubble' ? 'Hubble' : craft.id === 'navstar-gps' ? 'GPS' : craft.id === 'goes' ? 'GOES' : craft.id === 'starlink' ? 'Starlink' : 'Landsat 9'}
-                  </button>
+                  <p className={`mt-3 text-[12px] text-slate-400 ${paragraph}`}>{t('earth.orbitCraftNone')}</p>
                 );
-              })}
-            </div>
+              }
+              return groups.map(({ category, craft }) => (
+                <div key={category.id} className="mt-3">
+                  <h3 className="flex items-center gap-1.5 text-[11px] font-semibold leading-[1.8] text-slate-300">
+                    <span className="h-2 w-2 rounded-full" style={{ background: category.color }} aria-hidden="true" />
+                    {bi(category.name)}
+                  </h3>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {craft.map((item) => {
+                      const sat = SATELLITE_BY_ID[item.id];
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => onFocusOrbitCraft(orbitFocusId === item.id ? null : item.id)}
+                          aria-pressed={orbitFocusId === item.id}
+                          className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11.5px] font-semibold leading-[1.8] transition-all ${
+                            orbitFocusId === item.id
+                              ? 'border-amber-300/60 bg-amber-400/20 text-white'
+                              : 'border-white/10 bg-white/[0.05] text-slate-200 hover:border-amber-300/30 hover:text-white'
+                          }`}
+                        >
+                          <span className="h-2 w-2 rounded-full" style={{ background: sat?.color ?? '#7dd3fc' }} aria-hidden="true" />
+                          {item.id === 'iss' ? 'ISS' : item.id === 'tiangong' ? 'Tiangong' : item.id === 'hubble' ? 'Hubble' : item.id === 'navstar-gps' ? 'GPS' : item.id === 'goes' ? 'GOES' : item.id === 'starlink' ? 'Starlink' : 'Landsat 9'}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ));
+            })()}
 
             {orbitCraft && orbitSatellite ? (
-              <div className="mt-3">
+              <div ref={orbitDetailRef} className="mt-4 scroll-mt-2">
                 <p className={`text-[13px] text-slate-100 ${paragraph}`}>{bi(orbitSatellite.history)}</p>
                 <dl className="mt-3 grid grid-cols-2 gap-2.5">
                   {[
@@ -389,6 +362,68 @@ export function EarthDetailPanel({
                 {t('earth.orbitIllustrative')}
               </p>
             )}
+
+            {/* Secondary controls, grouped and collapsed */}
+            <details className="group mt-4 rounded-2xl border border-white/[0.08] bg-white/[0.03]">
+              <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between px-3.5 py-2.5 text-[12px] font-semibold leading-[1.8] text-white [&::-webkit-details-marker]:hidden">
+                {t('earth.orbitLayersTitle')}
+                <ChevronDown className="h-4 w-4 text-slate-400 transition-transform group-open:rotate-180" aria-hidden="true" />
+              </summary>
+              <div className="flex flex-wrap gap-1.5 px-3.5 pb-3.5">
+                {SATELLITE_CATEGORIES.map((category) => (
+                  <button
+                    key={category.id}
+                    type="button"
+                    onClick={() => onToggleLayer(category.id)}
+                    aria-pressed={layers[category.id]}
+                    className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium leading-[1.8] transition-all ${
+                      layers[category.id]
+                        ? 'border-white/35 bg-white/[0.13] text-white'
+                        : 'border-white/10 bg-white/[0.03] text-slate-500 hover:text-slate-200'
+                    }`}
+                  >
+                    <span className="h-2 w-2 rounded-full" style={{ background: category.color, opacity: layers[category.id] ? 1 : 0.35 }} aria-hidden="true" />
+                    {bi(category.name)}
+                  </button>
+                ))}
+              </div>
+            </details>
+            <details className="group mt-2 rounded-2xl border border-white/[0.08] bg-white/[0.03]">
+              <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between px-3.5 py-2.5 text-[12px] font-semibold leading-[1.8] text-white [&::-webkit-details-marker]:hidden">
+                {t('earth.orbitSpeed')}
+                <ChevronDown className="h-4 w-4 text-slate-400 transition-transform group-open:rotate-180" aria-hidden="true" />
+              </summary>
+              <div className="flex items-center gap-1.5 px-3.5 pb-3.5">
+                <button
+                  type="button"
+                  onClick={onTogglePlay}
+                  aria-label={playing ? t('earth.orbitPause') : t('earth.orbitPlay')}
+                  className="inline-flex h-[40px] w-[44px] shrink-0 items-center justify-center rounded-full border border-sky-300/40 bg-sky-400/15 text-white transition-all hover:bg-sky-400/25"
+                >
+                  {playing ? <Pause className="h-4 w-4" aria-hidden="true" /> : <Play className="h-4 w-4" aria-hidden="true" />}
+                </button>
+                <div className="relative min-w-0 flex-1">
+                  <div className="inspector-scroll flex gap-1 overflow-x-auto pb-1 pr-6" role="group" aria-label={t('earth.orbitSpeed')}>
+                    {SPEED_PRESETS.filter((preset) => preset.id !== 'month' && preset.id !== 'year').map((preset) => (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => onSpeedChange(preset.id)}
+                        aria-pressed={speedId === preset.id}
+                        className={`shrink-0 whitespace-nowrap rounded-full border px-2.5 py-1.5 text-[10.5px] font-semibold leading-[1.7] transition-all ${
+                          speedId === preset.id
+                            ? 'border-sky-300/60 bg-sky-400/25 text-white'
+                            : 'border-white/10 bg-white/[0.05] text-slate-300 hover:text-white'
+                        }`}
+                      >
+                        {t(`time.speeds.${preset.id}`)}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[#0a0f22] to-transparent" aria-hidden="true" />
+                </div>
+              </div>
+            </details>
           </section>
         ) : tab === 'stations' && station && facts ? (
           <section>
@@ -585,35 +620,6 @@ export function EarthDetailPanel({
           </section>
         )}
 
-        {/* Existing explorer (SVG diagram / catalog / history) */}
-        <section className="mt-5 grid grid-cols-3 gap-1.5 pb-1">
-          {(
-            [
-              { view: 'structure' as EarthView, icon: Layers, label: t('earth.tabStructure') },
-              { view: 'satellites' as EarthView, icon: SatelliteIcon, label: t('earth.tabSatellites') },
-              { view: 'history' as EarthView, icon: History, label: t('earth.tabHistory') },
-            ]
-          ).map(({ view, icon: Icon, label }) => (
-            <button
-              key={view}
-              type="button"
-              onClick={() => onOpenExplorer(view)}
-              className="flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-2xl border border-white/10 bg-white/[0.04] px-2 py-2 text-center text-[10.5px] font-medium leading-[1.7] text-slate-200 transition-all hover:border-cyan-300/30 hover:text-white"
-            >
-              <Icon className="h-4 w-4 text-cyan-200" aria-hidden="true" />
-              {label}
-            </button>
-          ))}
-        </section>
-
-        <button
-          type="button"
-          onClick={onExit}
-          className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/[0.06] px-3 py-2.5 text-[12.5px] font-semibold leading-[1.8] text-white transition-all hover:bg-white/[0.1] active:scale-[0.99]"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          {t('earth.detailExit')}
-        </button>
       </div>
     </aside>
     </>

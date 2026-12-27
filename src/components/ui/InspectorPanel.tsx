@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -9,8 +9,10 @@ import {
   Info,
   Layers,
   Moon,
+  ArrowLeft,
   Orbit as OrbitIcon,
   RotateCcw,
+  Rocket,
   RotateCw,
   Ruler,
   Satellite as SatelliteIcon,
@@ -37,6 +39,7 @@ interface InspectorPanelProps {
   onOpenCompare: () => void;
   onOpenEarthExplorer: (view: EarthView) => void;
   onOpenEarthDetail: (tab: 'interior' | 'orbit' | 'stations') => void;
+  onOpenSpacecraftGallery: () => void;
   distanceUnit: DistanceUnit;
   tempUnit: TempUnit;
   onDistanceUnitChange: (unit: DistanceUnit) => void;
@@ -77,6 +80,7 @@ export function InspectorPanel({
   onOpenCompare,
   onOpenEarthExplorer,
   onOpenEarthDetail,
+  onOpenSpacecraftGallery,
   distanceUnit,
   tempUnit,
   onDistanceUnitChange,
@@ -85,9 +89,12 @@ export function InspectorPanel({
   const { lang, t, tList, num } = useI18n();
   const f = useFormatters();
   const scrollRef = useRef<HTMLDivElement>(null);
+  // Earth opens on a clear hub menu first; facts are one tap inside it.
+  const [earthHub, setEarthHub] = useState(true);
 
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
+    setEarthHub(true);
   }, [focusId]);
 
   if (!focusId || !open) return null;
@@ -184,61 +191,84 @@ export function InspectorPanel({
         ref={scrollRef}
         className="inspector-scroll flex-1 space-y-6 overflow-y-auto overscroll-contain px-5 py-5"
       >
-        {body.id === 'earth' && (
-          <section className="rounded-3xl border border-cyan-300/25 bg-[#0a1428] p-2.5 sm:p-3.5">
-            <h3 className="section-label">{t('earth.explorerTitle')}</h3>
-            {/* Two ways to study Earth: normal (this panel) or detailed 3D */}
-            <div className="mt-2 grid grid-cols-2 gap-1.5 sm:gap-2">
-              <div className="rounded-2xl border border-cyan-300/40 bg-cyan-400/[0.12] px-2 py-2 sm:px-3 sm:py-2.5" aria-current="true">
-                <p className="flex items-center gap-1.5 text-[11.5px] font-semibold leading-[1.7] text-white sm:text-[13px] sm:leading-[1.8]">
-                  <BookOpen className="h-4 w-4 shrink-0 text-cyan-200" aria-hidden="true" />
-                  {t('earth.normalStudy')}
-                </p>
-                <p className={`mt-0.5 hidden text-[11px] text-slate-300 sm:block ${lang === 'my' ? 'leading-[1.95]' : 'leading-[1.75]'}`}>
-                  {t('earth.normalStudyHint')}
-                </p>
-              </div>
+        {body.id === 'earth' && earthHub ? (
+          <section aria-label={t('earth.explorerTitle')}>
+            <h3 className="section-label">{t('earth.hubChoose')}</h3>
+            <div className="mt-3 space-y-2">
+              {[
+                {
+                  icon: BookOpen,
+                  title: t('earth.hubInfo'),
+                  hint: t('earth.hubInfoHint'),
+                  classes: 'border-cyan-300/35 bg-cyan-400/[0.10] hover:border-cyan-200/60',
+                  iconClasses: 'bg-cyan-400/15 text-cyan-200',
+                  onClick: () => setEarthHub(false),
+                },
+                {
+                  icon: Layers,
+                  title: t('earth.interiorStudy'),
+                  hint: t('earth.interiorStudyHint'),
+                  classes: 'border-amber-300/35 bg-amber-400/[0.10] hover:border-amber-200/60',
+                  iconClasses: 'bg-amber-400/15 text-amber-200',
+                  onClick: () => onOpenEarthDetail('interior'),
+                },
+                {
+                  icon: OrbitIcon,
+                  title: t('earth.orbitStudy'),
+                  hint: t('earth.orbitStudyHint'),
+                  classes: 'border-sky-300/35 bg-sky-400/[0.10] hover:border-sky-200/60',
+                  iconClasses: 'bg-sky-400/15 text-sky-200',
+                  onClick: () => onOpenEarthDetail('orbit'),
+                },
+                {
+                  icon: SatelliteIcon,
+                  title: t('earth.stationsStudy'),
+                  hint: t('earth.stationsStudyHint'),
+                  classes: 'border-violet-300/35 bg-violet-400/[0.10] hover:border-violet-200/60',
+                  iconClasses: 'bg-violet-400/15 text-violet-200',
+                  onClick: () => onOpenEarthDetail('stations'),
+                },
+                {
+                  icon: Rocket,
+                  title: t('earth.hubGallery'),
+                  hint: t('earth.hubGalleryHint'),
+                  classes: 'border-rose-300/35 bg-rose-400/[0.10] hover:border-rose-200/60',
+                  iconClasses: 'bg-rose-400/15 text-rose-200',
+                  onClick: onOpenSpacecraftGallery,
+                },
+              ].map(({ icon: Icon, title, hint, classes, iconClasses, onClick }) => (
                 <button
+                  key={title}
                   type="button"
-                  onClick={() => onOpenEarthDetail('interior')}
-                  className="rounded-2xl border border-amber-300/40 bg-amber-400/[0.16] px-2 py-2 text-left sm:px-3 sm:py-2.5 transition-all hover:border-amber-200/60 hover:brightness-110 active:scale-[0.99]"
+                  onClick={onClick}
+                  className={`flex min-h-[64px] w-full items-center gap-3 rounded-2xl border px-3.5 py-3 text-left transition-all active:scale-[0.99] ${classes}`}
                 >
-                  <span className="flex items-center gap-1.5 text-[11.5px] font-bold leading-[1.7] sm:text-[12.5px] sm:leading-[1.8] text-white">
-                    <Layers className="h-4 w-4 shrink-0 text-amber-200" aria-hidden="true" />
-                    {t('earth.interiorStudy')}
+                  <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${iconClasses}`}>
+                    <Icon className="h-5 w-5" aria-hidden="true" />
                   </span>
-                  <span className={`mt-0.5 hidden text-[10.5px] text-slate-100 sm:block ${lang === 'my' ? 'leading-[1.9]' : 'leading-[1.7]'}`}>
-                    {t('earth.interiorStudyHint')}
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[14px] font-bold leading-[1.7] text-white">{title}</span>
+                    <span className={`block text-[11px] text-slate-300 ${lang === 'my' ? 'leading-[1.9]' : 'leading-[1.7]'}`}>
+                      {hint}
+                    </span>
                   </span>
+                  <ChevronRight className="h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" />
                 </button>
-                <button
-                  type="button"
-                  onClick={() => onOpenEarthDetail('orbit')}
-                  className="rounded-2xl border border-sky-300/40 bg-sky-400/[0.16] px-2 py-2 text-left sm:px-3 sm:py-2.5 transition-all hover:border-sky-200/60 hover:brightness-110 active:scale-[0.99]"
-                >
-                  <span className="flex items-center gap-1.5 text-[11.5px] font-bold leading-[1.7] sm:text-[12.5px] sm:leading-[1.8] text-white">
-                    <OrbitIcon className="h-4 w-4 shrink-0 text-sky-200" aria-hidden="true" />
-                    {t('earth.orbitStudy')}
-                  </span>
-                  <span className={`mt-0.5 hidden text-[10.5px] text-slate-100 sm:block ${lang === 'my' ? 'leading-[1.9]' : 'leading-[1.7]'}`}>
-                    {t('earth.orbitStudyHint')}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onOpenEarthDetail('stations')}
-                  className="rounded-2xl border border-cyan-300/40 bg-cyan-400/[0.16] px-2 py-2 text-left sm:px-3 sm:py-2.5 transition-all hover:border-cyan-200/60 hover:brightness-110 active:scale-[0.99]"
-                >
-                  <span className="flex items-center gap-1.5 text-[11.5px] font-bold leading-[1.7] sm:text-[12.5px] sm:leading-[1.8] text-white">
-                    <SatelliteIcon className="h-4 w-4 shrink-0 text-cyan-200" aria-hidden="true" />
-                    {t('earth.stationsStudy')}
-                  </span>
-                  <span className={`mt-0.5 hidden text-[10.5px] text-slate-100 sm:block ${lang === 'my' ? 'leading-[1.9]' : 'leading-[1.7]'}`}>
-                    {t('earth.stationsStudyHint')}
-                  </span>
-                </button>
+              ))}
             </div>
-            <div className="mt-2.5 grid grid-cols-3 gap-1.5">
+          </section>
+        ) : body.id === 'earth' ? (
+          <section>
+            <button
+              type="button"
+              onClick={() => setEarthHub(true)}
+              className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-cyan-300/35 bg-cyan-400/10 px-3.5 py-2 text-[12px] font-semibold leading-[1.8] text-white transition-all hover:bg-cyan-400/20 active:scale-[0.99]"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              {t('earth.hubBack')}
+            </button>
+            <h3 className="section-label mt-4">{t('earth.hubMore')}</h3>
+            <div className="mt-2.5 space-y-1.5">
               {(
                 [
                   { view: 'structure' as EarthView, icon: Layers, label: t('earth.tabStructure') },
@@ -250,17 +280,19 @@ export function InspectorPanel({
                   key={view}
                   type="button"
                   onClick={() => onOpenEarthExplorer(view)}
-                  className="flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-2xl border border-white/10 bg-black/25 px-2 py-2 text-center text-[10.5px] font-medium leading-[1.7] text-slate-100 transition-all hover:border-cyan-300/40 hover:bg-cyan-400/15 active:scale-[0.99]"
+                  className="flex min-h-[48px] w-full items-center gap-2.5 rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-left text-[12.5px] font-medium leading-[1.8] text-slate-100 transition-all hover:border-cyan-300/40 hover:bg-cyan-400/10 active:scale-[0.99]"
                 >
                   <Icon className="h-4 w-4 shrink-0 text-cyan-200" aria-hidden="true" />
-                  {label}
+                  <span className="flex-1">{label}</span>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
                 </button>
               ))}
             </div>
           </section>
-        )}
+        ) : null}
 
-
+        {!(body.id === 'earth' && earthHub) && (
+          <>
         <section>
           <h3 className="section-label">{t('inspector.overview')}</h3>
           <p className={`mt-2.5 ${paragraphClass}`}>{t(`bodies.${body.id}.overview`)}</p>
@@ -466,9 +498,12 @@ export function InspectorPanel({
             {t(`bodies.${body.id}.atmosphereNote`)}
           </p>
         </section>
+          </>
+        )}
       </div>
 
       {/* Footer navigation */}
+      {!(body.id === 'earth' && earthHub) && (
       <div className="flex shrink-0 items-stretch gap-1 border-t border-white/10 bg-[#050916]/80 px-2.5 py-2 backdrop-blur-xl">
         <button
           type="button"
@@ -511,6 +546,7 @@ export function InspectorPanel({
           <ChevronRight className="h-4 w-4 shrink-0 text-slate-500 transition-transform group-hover:translate-x-0.5 group-hover:text-cyan-200" aria-hidden="true" />
         </button>
       </div>
+      )}
     </aside>
   );
 }
