@@ -661,3 +661,19 @@ html[lang='my'] .compare-table thead th .compare-unit {
     animation: none !important;
   }
 }
+
+/* v3.3 phone portrait + landscape: panels/labels must not cover scene */
+@media (max-width: 639px) {
+  .planet-tag { padding: 2px 7px; gap: 4px; max-width: 34vw; }
+  .planet-tag-name { font-size: 9.5px !important; line-height: 1.55 !important; overflow: hidden; text-overflow: ellipsis; }
+  .inspector-panel { max-height: 42dvh !important; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .planet-tag { padding: 1px 6px; }
+  .planet-tag-name { font-size: 9px !important; line-height: 1.45 !important; }
+  .inspector-panel { top: 64px !important; bottom: 64px !important; left: auto !important; right: 8px !important; width: min(46vw, 380px) !important; max-height: none !important; }
+  .hero-card { max-height: calc(100dvh - 140px); }
+  .warp-caption { top: 64px; }
+}
+@media (max-width:639px){.phone-panel{max-height:42dvh!important}}
+@media (max-height:500px) and (orientation:landscape){.phone-panel{top:64px!important;bottom:64px!important;left:auto!important;right:8px!important;width:min(46vw,380px)!important;max-height:none!important}}

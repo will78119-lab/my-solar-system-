@@ -122,7 +122,7 @@ export function EarthDetailPanel({
         />
       )}
     <aside
-      className="fixed inset-x-3 bottom-[84px] z-[60] flex max-h-[46dvh] flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#060a19] shadow-glass sm:inset-x-auto sm:bottom-5 sm:right-5 sm:top-24 sm:max-h-none sm:w-[384px]"
+      className="phone-panel fixed inset-x-3 bottom-[84px] z-[60] flex max-h-[46dvh] flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#060a19] shadow-glass sm:inset-x-auto sm:bottom-5 sm:right-5 sm:top-24 sm:max-h-none sm:w-[384px]"
       aria-label={t('earth.detailTitle')}
     >
       {/* Header */}
