@@ -387,6 +387,15 @@ export function SurfaceStage({ kind, singleId, onOpenCraft }: {
     <DescentGroup>
       <SkyDome def={def} />
       <Suspense fallback={null}><SurfaceTerrain def={def} /><SurfaceFeatures def={def} />{(MOON_GEOGRAPHY[def.id]??[]).map(g=><LabelPill key={g.name} position={g.pos} text={`📍 ${g.name}`} accent="#fbbf24" />)}</Suspense>
+      {/* Earth Moon: William's supplied real surface scan (Apollo 15 & 17
+          Moon 15–26°N textured scan, Sketchfab CC-BY-4.0 by -Arthur-),
+          lazy-loaded over the LROC apron. Bounds x[-37,22.7] y[-0.56,21.4]
+          z[-6.2,9]; scaled/offset so the scan surface sits at craft level. */}
+      {def.id === 'moon' && (
+        <group position={[21.6, -4.67, -48]} scale={[3, 0.18, 6]}>
+          <GlbModel url="/models/moon-surface-william.glb" fallback={null} />
+        </group>
+      )}
       <directionalLight position={[30, 42, 18]} intensity={def.id === 'titan' ? 2.2 : 3.2}
         color={def.id === 'titan' ? '#ffd9a8' : '#ffffff'} castShadow
         shadow-mapSize-width={2048} shadow-mapSize-height={2048} />

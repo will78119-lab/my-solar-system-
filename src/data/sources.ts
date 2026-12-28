@@ -71,6 +71,20 @@ export const DATA_SOURCES: DataSource[] = [
     descKey: 'sources.gol3msMarsTerrain.desc',
   },
   {
+    id: 'olympusMonsModel',
+    url: 'https://sketchfab.com/3d-models/mars-olympus-mons-53679864b41a43b0ae0459ce99d6adf0',
+    host: 'sketchfab.com',
+    titleKey: 'sources.olympusMonsModel.title',
+    descKey: 'sources.olympusMonsModel.desc',
+  },
+  {
+    id: 'moonSurfaceModel',
+    url: 'https://sketchfab.com/3d-models/apollo-15-17-moon-1526n-textured-scan-699e3f98efa8488285f06fc5a5218abe',
+    host: 'sketchfab.com',
+    titleKey: 'sources.moonSurfaceModel.title',
+    descKey: 'sources.moonSurfaceModel.desc',
+  },
+  {
     id: 'wikipedia',
     url: 'https://en.wikipedia.org/wiki/List_of_Solar_System_probes',
     host: 'en.wikipedia.org',

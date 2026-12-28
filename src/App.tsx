@@ -398,6 +398,13 @@ export default function App() {
       setVenusView(null);
       setMercuryFocusId(null);
       setVenusFocusId(null);
+      // Direct planet-to-planet switch from inside ANY module/detail
+      // (Mars/outer stages included): clear every stage so the dock
+      // never requires backing out to the main module first.
+      setMarsView(null);
+      setMarsFocusId(null);
+      setOuterView(null);
+      setOuterFocusId(null);
       if (id === 'earth') setSatelliteLayers({ stations: true, telescopes: true, navigation: true, weather: true, communications: true, observation: true });
       if (id === 'mercury') setMercuryPlaying(true);
       if (id === 'venus') setVenusPlaying(true);
@@ -1625,12 +1632,13 @@ export default function App() {
             onTempUnitChange={setTempUnit}
           />
 
-          {!spacecraftId && (
-            <PlanetDock
-              selectedId={selectedId}
-              onSelect={handleDockSelect}
-            />
-          )}
+          {/* Dock always visible — even inside a planet module/detail
+              or spacecraft showcase — so William can switch directly
+              to another planet without backing out first. */}
+          <PlanetDock
+            selectedId={selectedId}
+            onSelect={handleDockSelect}
+          />
 
           <EarthDetailPanel
             open={earthDetail}

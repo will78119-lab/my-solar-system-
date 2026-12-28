@@ -408,6 +408,14 @@
     "gol3msMarsTerrain": {
       "title": "Mars မြေပြင် — gol3ms (CGTrader)",
       "desc": "gol3ms ရဲ့ Mars မြေပြင် ပုံသဏ္ဍာန် အစစ်၊ credit ပေးပြီး royalty-free licence နဲ့ သုံးထားပါတယ်။"
+    },
+    "olympusMonsModel": {
+      "title": "Olympus Mons model — SebastianSosnowski (Sketchfab)",
+      "desc": "SebastianSosnowski ရဲ့ “Mars - Olympus Mons” 3D model၊ CC BY 4.0၊ William ပေးပို့ပြီး web အတွက် ချုံ့ထားပါတယ်။"
+    },
+    "moonSurfaceModel": {
+      "title": "လမျက်နှာပြင် scan — -Arthur- (Sketchfab)",
+      "desc": "-Arthur- ရဲ့ “Apollo 15 & 17 Moon 15–26°N - Textured Scan”၊ CC BY 4.0၊ William ပေးပို့ပြီး web အတွက် ချုံ့ထားပါတယ်။"
     }
   },
   "earth": {

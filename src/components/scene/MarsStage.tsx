@@ -656,14 +656,14 @@ function MarsSurface({
       >
         <MarsTerrain />
       </Suspense>
-      {/* Olympus Mons shield volcano on horizon (illustrative scale) */}
-      <group position={[-52,-1,-96]}>
-        <mesh scale={[34,13,34]} castShadow receiveShadow><coneGeometry args={[1,1,64]}/>
-          <meshStandardMaterial color="#9a5636" roughness={1} flatShading /></mesh>
-        <mesh position={[0,6.2,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[3.2,5.2,48]}/>
-          <meshStandardMaterial color="#6e3a22" roughness={1} side={THREE.DoubleSide} /></mesh>
-        <mesh position={[0,6.15,0]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[3.2,48]}/>
-          <meshStandardMaterial color="#4a2615" roughness={1} /></mesh>
+      {/* Olympus Mons — William's supplied real model (Sketchfab
+          CC-BY-4.0, SebastianSosnowski), lazy-loaded, on the horizon.
+          Model disc is ~1.9 wide / 0.31 tall, base at y=-0.19. */}
+      <group position={[-52, 5.8, -96]} scale={36}>
+        <GlbModel
+          url="/models/olympus-mons-william.glb"
+          fallback={<LabelPill position={[0, 0.4, 0]} text={lang === 'my' ? 'Olympus Mons model လာနေပါတယ်…' : 'Olympus Mons model loading…'} />}
+        />
       </group>
       {MARS_FEATURES.map(g=><LabelPill key={g.name} position={g.pos} text={`📍 ${g.name}`} accent="#fb923c" />)}
       {MARS_LANDERS.filter((lander) => !singleLanderId || lander.id === singleLanderId).map((lander) => (

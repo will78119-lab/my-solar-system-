@@ -13,7 +13,7 @@ export function PlanetDock({ selectedId, onSelect }: PlanetDockProps) {
   return (
     <nav
       aria-label={t('dock.label')}
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center px-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))] sm:px-5 sm:pb-4"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-[80] flex justify-center px-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))] sm:px-5 sm:pb-4"
     >
       <div className="dock pointer-events-auto flex w-full max-w-full sm:w-auto items-center justify-between gap-0 rounded-2xl border border-white/10 bg-[#050817]/90 px-1 py-1.5 shadow-glass backdrop-blur-2xl sm:justify-center sm:gap-1 sm:rounded-[22px] sm:px-2 sm:py-2">
         {BODY_ORDER.map((id) => {
