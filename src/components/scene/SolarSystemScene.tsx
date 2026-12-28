@@ -37,6 +37,7 @@ interface SolarSystemSceneProps {
   onSelectBody: (id: BodyId) => void;
   satelliteLayers: SatelliteLayerState;
   onSelectSatellite: (id: string) => void;
+  earthSelected: boolean;
   detailMode: boolean;
   detailTab: EarthDetailTab;
   /** Earth Orbit view: craft the camera follows (null = whole Earth). */
@@ -173,6 +174,7 @@ export function SolarSystemScene({
   onSelectBody,
   satelliteLayers,
   onSelectSatellite,
+  earthSelected,
   detailMode,
   detailTab,
   orbitFocusId,
@@ -315,7 +317,7 @@ export function SolarSystemScene({
               ? false
               : detailMode
                 ? detailTab === 'stations' || detailTab === 'orbit'
-                : command.focusId === 'earth'
+                : earthSelected
           }
           layers={satelliteLayers}
           showLabels={showLabels}

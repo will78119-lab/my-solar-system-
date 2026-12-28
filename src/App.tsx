@@ -153,6 +153,10 @@ export default function App() {
 
   const [command, setCommand] = useState<CameraCommand>({ focusId: null, nonce: 0 });
   const [inspectorOpen, setInspectorOpen] = useState(false);
+  // v2.6 authoritative bottom-bar selection. Selected = planet centred
+  // with orbiting craft (where available) + side Main Information
+  // Module. Deselected = plain system, no module, no craft, no pill.
+  const [selectedId, setSelectedId] = useState<BodyId | null>(null);
   const [scaleMode, setScaleMode] = useState<ScaleMode>('educational');
   const [showOrbits, setShowOrbits] = useState(true);
   const [showMoons, setShowMoons] = useState(true);
@@ -290,9 +294,13 @@ export default function App() {
 
   const handleSelect = useCallback(
     (id: BodyId) => {
-      // Mercury/Venus selection (dock, search, scene click, prev/next)
-      // opens the hub modules first, like Earth (v2.3) — never straight
-      // into the orbit view. Orbit is one hub-card tap away.
+      // v2.6 selected state (William's exact spec): selecting a planet
+      // in the bottom bar does NOT jump into its orbit module page.
+      // The planet is centred with its orbiting spacecraft visible
+      // around it AND the side Main Information Module (InspectorPanel
+      // hub/info cards) appears beside it. Detail views (layers,
+      // orbit module, surface, spacecraft, moons) are entered from
+      // the module cards. Sun/other planets: centred + info module.
       setCompareOpen(false);
       setSourcesOpen(false);
       setEarthExplorerOpen(false);
@@ -300,22 +308,55 @@ export default function App() {
       setDetailStationId(null);
       setOrbitFocusId(null);
       setSpacecraftId(null);
-      setMercuryView(null);
-      setMercuryFocusId(null);
-      setVenusView(null);
-      setVenusFocusId(null);
       setSpacecraftGalleryOpen(false);
+      setMercuryFocusId(null);
+      setVenusFocusId(null);
+      // Orbiting-craft scene behind the info module for Mercury/Venus;
+      // Earth craft render in the main scene when Earth is focused.
+      setMercuryView(id === 'mercury' ? 'orbit' : null);
+      setVenusView(id === 'venus' ? 'orbit' : null);
+      if (id === 'mercury') { setMercuryPlaying(true); setMercuryNonce((prev) => prev + 1); }
+      if (id === 'venus') { setVenusPlaying(true); setVenusNonce((prev) => prev + 1); }
+      if (id === 'earth') setSatelliteLayers({ stations: true, telescopes: true, navigation: true, weather: true, communications: true, observation: true });
       if (playingBeforeDetailRef.current !== null) {
         clockRef.current.playing = playingBeforeDetailRef.current;
         setPlaying(playingBeforeDetailRef.current);
         playingBeforeDetailRef.current = null;
       }
+      setSelectedId(id);
       setCommand((prev) => ({ focusId: id, nonce: prev.nonce + 1 }));
       setInspectorOpen(true);
       updateUrl(id, id === 'mercury' || id === 'venus' ? 'hub' : null);
     },
     [updateUrl],
   );
+
+  const handleDeselect = useCallback(() => {
+    // Deselect: info module + orbiting craft disappear; planet alone.
+    setCompareOpen(false);
+    setSourcesOpen(false);
+    setEarthExplorerOpen(false);
+    setEarthDetail(false);
+    setDetailStationId(null);
+    setOrbitFocusId(null);
+    setSpacecraftId(null);
+    setMercuryView(null);
+    setMercuryFocusId(null);
+    setVenusView(null);
+    setVenusFocusId(null);
+    setSpacecraftGalleryOpen(false);
+    if (playingBeforeDetailRef.current !== null) {
+      clockRef.current.playing = playingBeforeDetailRef.current;
+      setPlaying(playingBeforeDetailRef.current);
+      playingBeforeDetailRef.current = null;
+    }
+    setSelectedId(null);
+    setInspectorOpen(false);
+    // Stay showing only that planet alone — do NOT return to the
+    // solar-system view. Only the explicit Back button does that.
+    setCommand((prev) => ({ focusId: prev.focusId, nonce: prev.nonce + 1 }));
+    updateUrl(command.focusId);
+  }, [updateUrl, command.focusId]);
 
   const handleReset = useCallback(() => {
     // Home means home: leave every stage/detail/showcase, close every
@@ -352,6 +393,7 @@ export default function App() {
     playingBeforeDetailRef.current = null;
     setCommand((prev) => ({ focusId: null, nonce: prev.nonce + 1, instant: true }));
     setInspectorOpen(false);
+    setSelectedId(null);
     updateUrl(null);
   }, [updateUrl]);
 
@@ -377,6 +419,15 @@ export default function App() {
       setCompareOpen(false);
       setSourcesOpen(false);
       setEarthExplorerOpen(false);
+      // Clear every other stage so panels/scenes never stack
+      // (Venus orbit -> Earth black-canvas bug).
+      setMercuryView(null);
+      setMercuryFocusId(null);
+      setVenusView(null);
+      setVenusFocusId(null);
+      setSpacecraftId(null);
+      setSpacecraftGalleryOpen(false);
+      setSelectedId('earth');
       if (command.focusId !== 'earth') {
         setCommand((prev) => ({ focusId: 'earth', nonce: prev.nonce + 1 }));
       }
@@ -441,6 +492,7 @@ export default function App() {
     setEarthDetail(false);
     setDetailStationId(null);
     setOrbitFocusId(null);
+    setSelectedId('earth');
     setInspectorOpen(true);
     setCommand((prev) => ({ focusId: 'earth', nonce: prev.nonce + 1 }));
     updateUrl('earth');
@@ -456,6 +508,7 @@ export default function App() {
       setVenusView(null);
       setVenusFocusId(null);
       setSpacecraftGalleryOpen(false);
+      setSelectedId('mercury');
       if (command.focusId !== 'mercury') {
         setCommand((prev) => ({ focusId: 'mercury', nonce: prev.nonce + 1 }));
       }
@@ -476,8 +529,11 @@ export default function App() {
 
   const exitMercuryDetail = useCallback(() => {
     restorePlayingAfterDetail();
-    setMercuryView(null);
+    // Back to selected state: orbiting craft + Main Information Module.
+    setMercuryView('orbit');
     setMercuryFocusId(null);
+    setMercuryNonce((prev) => prev + 1);
+    setSelectedId('mercury');
     setInspectorOpen(true);
     setCommand((prev) => ({ focusId: 'mercury', nonce: prev.nonce + 1 }));
     updateUrl('mercury', 'hub');
@@ -529,6 +585,7 @@ export default function App() {
       setMercuryView(null);
       setMercuryFocusId(null);
       setSpacecraftGalleryOpen(false);
+      setSelectedId('venus');
       if (command.focusId !== 'venus') {
         setCommand((prev) => ({ focusId: 'venus', nonce: prev.nonce + 1 }));
       }
@@ -554,8 +611,10 @@ export default function App() {
 
   const exitVenusDetail = useCallback(() => {
     restorePlayingAfterDetail();
-    setVenusView(null);
+    setVenusView('orbit');
     setVenusFocusId(null);
+    setVenusNonce((prev) => prev + 1);
+    setSelectedId('venus');
     setInspectorOpen(true);
     setCommand((prev) => ({ focusId: 'venus', nonce: prev.nonce + 1 }));
     updateUrl('venus', 'hub');
@@ -659,6 +718,8 @@ export default function App() {
       return;
     }
     restorePlayingAfterDetail();
+    setSelectedId(null);
+    setInspectorOpen(false);
     setCommand((prev) => ({ focusId: null, nonce: prev.nonce + 1 }));
     updateUrl(null);
   }, [enterEarthDetail, enterMercuryDetail, enterVenusDetail, restorePlayingAfterDetail, updateUrl]);
@@ -756,38 +817,17 @@ export default function App() {
   // orbit panel's back button.
   const handleDockSelect = useCallback(
     (id: BodyId) => {
-      const active =
-        command.focusId === id &&
-        (inspectorOpen || earthDetail || mercuryView !== null || venusView !== null);
-      if (active) {
-        setCompareOpen(false);
-        setSourcesOpen(false);
-        setEarthExplorerOpen(false);
-        setEarthDetail(false);
-        setDetailStationId(null);
-        setOrbitFocusId(null);
-        setSpacecraftId(null);
-        setMercuryView(null);
-        setMercuryFocusId(null);
-        setVenusView(null);
-        setVenusFocusId(null);
-        setSpacecraftGalleryOpen(false);
-        restorePlayingAfterDetail();
-        setInspectorOpen(false);
-        setCommand((prev) => ({ focusId: null, nonce: prev.nonce + 1 }));
-        updateUrl(null);
+      // Re-tapping the selected planet deselects it (module + craft
+      // disappear, plain planets, pill highlight cleared). Tapping
+      // any other planet selects it: centred planet + orbiting craft
+      // + side Main Information Module — never the orbit module page.
+      if (selectedId === id) {
+        handleDeselect();
         return;
       }
-      if (id === 'earth') enterEarthDetail(null, 'orbit');
-      else if (id === 'mercury') enterMercuryDetail('orbit');
-      else if (id === 'venus') enterVenusDetail('orbit');
-      else handleSelect(id);
+      handleSelect(id);
     },
-    [
-      command.focusId, inspectorOpen, earthDetail, mercuryView, venusView,
-      restorePlayingAfterDetail, updateUrl,
-      enterEarthDetail, enterMercuryDetail, enterVenusDetail, handleSelect,
-    ],
+    [selectedId, handleDeselect, handleSelect],
   );
 
   const handleTogglePlay = useCallback(() => {
@@ -892,7 +932,7 @@ export default function App() {
     }
   }, []);
 
-  const handleCloseInspector = useCallback(() => setInspectorOpen(false), []);
+  const handleCloseInspector = handleDeselect;
 
   const handleOpenEarthExplorer = useCallback(
     (view: EarthView) => {
@@ -1002,6 +1042,7 @@ export default function App() {
             onSelectBody={handleSelect}
             satelliteLayers={satelliteLayers}
             onSelectSatellite={handleSelectSatellite}
+            earthSelected={selectedId === 'earth'}
             detailMode={earthDetail}
             detailTab={detailTab}
             orbitFocusId={orbitFocusId}
@@ -1109,7 +1150,7 @@ export default function App() {
         </div>
       ) : (
         <>
-          {!earthDetail && !spacecraftId && !mercuryView && !venusView && (
+          {!earthDetail && !spacecraftId && !(mercuryView && !inspectorOpen) && !(venusView && !inspectorOpen) && (
           <ControlBar
             scaleMode={scaleMode}
             onScaleModeChange={setScaleMode}
@@ -1138,10 +1179,10 @@ export default function App() {
             <HeroIntro scaleMode={scaleMode} onExploreEarth={() => handleSelect('earth')} />
           ) : null}
 
-          {!earthDetail && !spacecraftId && !mercuryView && !venusView && <OrbitHints />}
+          {!earthDetail && !spacecraftId && !(mercuryView && !inspectorOpen) && !(venusView && !inspectorOpen) && <OrbitHints />}
 
           {/* Small persistent source credit (desktop) */}
-          {!earthDetail && !spacecraftId && !mercuryView && !venusView && (
+          {!earthDetail && !spacecraftId && !(mercuryView && !inspectorOpen) && !(venusView && !inspectorOpen) && (
           <button
             type="button"
             onClick={() => setSourcesOpen(true)}
@@ -1153,9 +1194,19 @@ export default function App() {
           </button>
           )}
 
+          {focusId !== null && selectedId === null && !earthDetail && !spacecraftId && !mercuryView && !venusView && (
+            <button
+              type="button"
+              onClick={handleReset}
+              className="fixed bottom-[84px] left-3 z-40 inline-flex items-center gap-2 rounded-full border border-cyan-300/40 bg-[#060a19]/95 px-4 py-2.5 text-[12px] font-semibold leading-[1.8] text-cyan-100 shadow-glass backdrop-blur transition-all hover:border-cyan-200/70 active:scale-[0.99] sm:bottom-24 sm:left-5"
+            >
+              {t('controls.reset')}
+            </button>
+          )}
+
           <InspectorPanel
             focusId={focusId}
-            open={inspectorOpen && !earthDetail && !spacecraftId && !mercuryView && !venusView}
+            open={inspectorOpen && !earthDetail && !spacecraftId}
             onClose={handleCloseInspector}
             onNavigate={handleSelect}
             onOpenCompare={() => setCompareOpen(true)}
@@ -1172,7 +1223,7 @@ export default function App() {
 
           {!spacecraftId && (
             <PlanetDock
-              selectedId={earthDetail ? 'earth' : mercuryView ? 'mercury' : venusView ? 'venus' : focusId}
+              selectedId={selectedId}
               onSelect={handleDockSelect}
             />
           )}
@@ -1204,7 +1255,7 @@ export default function App() {
           />
 
           <MercuryPanel
-            view={mercuryView}
+            view={inspectorOpen ? null : mercuryView}
             explode={mercuryExplode}
             onExplodeChange={handleMercuryExplodeChange}
             onAnimateExplode={animateMercuryExplode}
@@ -1225,7 +1276,7 @@ export default function App() {
           />
 
           <VenusPanel
-            view={venusView}
+            view={inspectorOpen ? null : venusView}
             explode={venusExplode}
             onExplodeChange={handleVenusExplodeChange}
             onAnimateExplode={animateVenusExplode}

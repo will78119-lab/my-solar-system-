@@ -376,9 +376,15 @@ export function InspectorPanel({
               {[
                 {
                   icon: BookOpen,
-                  title: t('earth.hubInfo'),
+                  title: lang === 'my' ? `${t(`bodies.${body.id}.name`)} အချက်အလက်` : `${t(`bodies.${body.id}.name`)} facts`,
                   hint: t('earth.hubInfoHint'),
                   onClick: () => scrollRef.current?.scrollBy({ top: 420, behavior: 'smooth' }),
+                },
+                {
+                  icon: Moon,
+                  title: lang === 'my' ? 'လများ' : 'Moons',
+                  hint: `${num(body.moonCount)} · ${shownMoons || (lang === 'my' ? 'လမရှိပါ' : 'No moons')}`,
+                  onClick: () => scrollRef.current?.scrollBy({ top: 900, behavior: 'smooth' }),
                 },
                 {
                   icon: GitCompareArrows,
