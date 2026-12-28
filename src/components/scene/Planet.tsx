@@ -195,6 +195,9 @@ function PlanetRings({
     >
       <meshStandardMaterial
         map={map}
+        emissiveMap={ring.kind === 'saturn' ? map : undefined}
+        emissive={ring.kind === 'saturn' ? '#ffe9c4' : '#000000'}
+        emissiveIntensity={ring.kind === 'saturn' ? 0.55 : 0}
         color={ring.kind === 'saturn' ? '#fff8ea' : ring.color}
         transparent
         opacity={ring.opacity}

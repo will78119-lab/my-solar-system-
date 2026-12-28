@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { MARS_FEATURES } from '../../data/geography';
 import {
   ArrowLeft,
   ChevronDown,
@@ -445,6 +446,13 @@ export function MarsPanel({
                 </button>
               ))}
             </div>
+            {MARS_FEATURES.map((g) => (
+              <article key={g.name} className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5">
+                <h3 className="text-[14px] font-bold leading-[1.7] text-white">📍 {g.name}</h3>
+                <p className="text-[11px] text-amber-200/90">{bi(g.kind)}</p>
+                <p className={`mt-1 text-[12.5px] text-slate-200 ${paragraph}`}>{bi(g.detail)}</p>
+              </article>
+            ))}
             {MARS_HOTSPOTS.map((hotspot) => (
               <article key={hotspot.id}>
                 <h3 className="section-label">{bi(hotspot.title)}</h3>

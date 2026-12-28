@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ChevronDown, Pause, Play, Rocket, X } from 'lucide-react';
 import { OUTER_BODIES, TITAN_SURFACE, MOON_SURFACE, type OuterBodyId, type OuterView } from '../../data/outer';
+import { MOON_SURFACES, MOONS_BY_PARENT } from '../../data/moonSurfaces';
+import { MOON_GEOGRAPHY } from '../../data/geography';
 import { SPACECRAFT_BY_ID, SPACECRAFT_DEF_BY_ID } from '../../data/spacecraft';
 import { useI18n } from '../../i18n';
 
@@ -18,6 +20,7 @@ interface Props {
   onTogglePlay: () => void;
   onExit: () => void;
   onOpenSpacecraft: (id: string) => void;
+  onDescendMoon?: (id: string) => void;
 }
 
 function CraftCard({ id, onOpenSpacecraft }: { id: string; onOpenSpacecraft: (id: string) => void }) {
@@ -89,7 +92,7 @@ function CraftCard({ id, onOpenSpacecraft }: { id: string; onOpenSpacecraft: (id
 
 export function OuterPanel(props: Props) {
   const { bodyId, view, explode, onExplodeChange, onAnimateExplode, selectedLayerId, onSelectLayer,
-    focusCraftId, onSelectCraft, playing, onTogglePlay, onExit, onOpenSpacecraft } = props;
+    focusCraftId, onSelectCraft, playing, onTogglePlay, onExit, onOpenSpacecraft, onDescendMoon } = props;
   const { lang, rawDigits } = useI18n();
   const scrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => { if (scrollRef.current) scrollRef.current.scrollTop = 0; }, [view, bodyId]);
@@ -98,9 +101,10 @@ export function OuterPanel(props: Props) {
   const paragraph = lang === 'my' ? 'leading-[1.95]' : 'leading-[1.75]';
   const isMoon = bodyId === 'moon';
   const body = isMoon ? null : OUTER_BODIES[bodyId];
+  const moonDef = focusCraftId ? MOON_SURFACES[focusCraftId] : undefined;
   const surface = isMoon ? MOON_SURFACE : TITAN_SURFACE;
   const title = isMoon ? surface.title
-    : view === 'surface' ? TITAN_SURFACE.title
+    : view === 'surface' ? (moonDef ? moonDef.name : TITAN_SURFACE.title)
     : body!.hub.find((c) => c.view === view)?.title ?? body!.name;
   const layer = body?.layers.find((l) => l.id === selectedLayerId) ?? body?.layers[0];
   const craftIds = isMoon ? MOON_SURFACE.craftIds : body!.craftIds;
@@ -224,9 +228,32 @@ export function OuterPanel(props: Props) {
             </section>
           )}
 
-          {view === 'surface' && (
+          {view === 'surface' && moonDef && !isMoon ? (
+            <section className="space-y-5">
+              <p className={`whitespace-pre-line text-[12.5px] text-slate-200 ${paragraph}`}>{bi(moonDef.intro)}</p>
+              <div className="grid grid-cols-2 gap-2">
+                {[{label:{my:'အချင်း',en:'Diameter'},value:{my:moonDef.diameter,en:moonDef.diameter}},{label:{my:'ဆွဲငင်အား',en:'Gravity'},value:{my:moonDef.gravity,en:moonDef.gravity}},{label:{my:'အပူချိန်',en:'Temperature'},value:moonDef.temp},{label:{my:'မျက်နှာပြင်',en:'Terrain'},value:moonDef.terrain}].map(f=>
+                  <div key={f.label.en} className="metric-card"><p className="text-[10px] leading-[1.75] text-slate-400">{bi(f.label)}</p><p className="mt-1 text-[12.5px] font-medium leading-[1.75] text-white">{bi(f.value)}</p></div>)}
+              </div>
+              <article><h3 className="section-label">{lang==='my'?'ဆင်းသက်ခဲ့သော ယာဉ်များ':'Landings'}</h3>
+              <p className={`mt-1.5 text-[12.5px] text-slate-200 ${paragraph}`}>{bi(moonDef.landed)}</p></article>
+              <p className="text-[11px] leading-[1.8] text-slate-400">{lang==='my'?'မြင်ကွင်းဟာ အချက်အလက်အခြေပြု ပုံဖော်မှုဖြစ်ပြီး မျက်နှာပြင်ပုံသဏ္ဍာန် အတိအကျမဟုတ်ပါ။':'Scene is a data-based illustration, not an exact surface replica.'}</p>
+              <div className="space-y-3">{(MOON_GEOGRAPHY[moonDef.id]??[]).map(g=>(
+                <article key={g.name} className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5">
+                  <h3 className="text-[14px] font-bold leading-[1.7] text-white">📍 {g.name}</h3>
+                  <p className="text-[11px] text-amber-200/90">{bi(g.kind)}</p>
+                  <p className={`mt-1 text-[12.5px] text-slate-200 ${paragraph}`}>{bi(g.detail)}</p></article>))}</div>
+              <div className="space-y-3">{moonDef.craftIds.map(id=><CraftCard key={id} id={id} onOpenSpacecraft={onOpenSpacecraft} />)}</div>
+            </section>
+          ) : view === 'surface' && (
             <section className="space-y-5">
               <p className={`whitespace-pre-line text-[12.5px] text-slate-200 ${paragraph}`}>{bi(surface.intro)}</p>
+              {isMoon && <p className="text-[11px] leading-[1.8] text-slate-400">{lang==='my'?'မြေပုံ: NASA LRO LROC WAC 4K (NASA SVS CGI Moon Kit, public domain)':'Map: NASA LRO LROC WAC 4K (NASA SVS CGI Moon Kit, public domain)'}</p>}
+              {isMoon && <div className="space-y-3">{MOON_GEOGRAPHY.moon.map(g=>(
+                <article key={g.name} className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5">
+                  <h3 className="text-[14px] font-bold leading-[1.7] text-white">📍 {g.name}</h3>
+                  <p className="text-[11px] text-amber-200/90">{bi(g.kind)}</p>
+                  <p className={`mt-1 text-[12.5px] text-slate-200 ${paragraph}`}>{bi(g.detail)}</p></article>))}</div>}
               <div className="grid grid-cols-2 gap-2">
                 {surface.facts.map((fact) => (
                   <div key={fact.label.en} className="metric-card">
@@ -255,6 +282,13 @@ export function OuterPanel(props: Props) {
 
           {view === 'moons' && body && (
             <section className="space-y-5">
+              <div className="flex flex-wrap gap-1.5">
+                {MOONS_BY_PARENT(bodyId).map(moon=>(
+                  <button key={moon.id} type="button" onClick={()=>onDescendMoon?.(moon.id)}
+                    className="inline-flex min-h-[42px] items-center rounded-full border border-amber-300/50 bg-amber-400/15 px-3.5 py-2 text-[12px] font-semibold leading-[1.8] text-white hover:bg-amber-400/25">
+                    ⬇ {moon.name.en} {lang==='my'?'မျက်နှာပြင်သို့ ဆင်းရန်':'surface'}
+                  </button>))}
+              </div>
               {body.moons.map((section) => (
                 <article key={section.id}>
                   <h3 className="section-label">{bi(section.title)}</h3>

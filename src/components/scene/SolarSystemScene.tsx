@@ -93,6 +93,7 @@ interface SolarSystemSceneProps {
   outerPlaying: boolean;
   outerSelected: OuterBodyId | null;
   onOpenOuterCraft: (id: string) => void;
+  onDescendMoon?: (id: string) => void;
   onOpenLander: (id: string) => void;
   onOpenMarsLander: (id: string) => void;
   selectedLayerId: EarthLayerId;
@@ -264,7 +265,7 @@ export function SolarSystemScene({
   onSelectMarsCraft,
   marsPlaying,
   outerBody, outerView, outerNonce, outerExplode, outerLayerId, onSelectOuterLayer,
-  outerFocusId, onSelectOuterCraft, outerPlaying, outerSelected, onOpenOuterCraft,
+  outerFocusId, onSelectOuterCraft, outerPlaying, outerSelected, onOpenOuterCraft, onDescendMoon,
   onOpenLander,
   onOpenMarsLander,
   selectedLayerId,
@@ -514,7 +515,7 @@ export function SolarSystemScene({
           <OuterStage bodyId={outerBody} view={outerView} explode={outerExplode}
             selectedLayerId={outerLayerId} onSelectLayer={onSelectOuterLayer}
             focusCraftId={outerFocusId} onSelectCraft={onSelectOuterCraft}
-            playing={outerPlaying} onOpenCraft={onOpenOuterCraft} />
+            playing={outerPlaying} onOpenCraft={onOpenOuterCraft} onDescendMoon={onDescendMoon} />
         )}
         {outerView === 'surface' && outerBody === 'moon' && (
           <SurfaceStage kind="moon" onOpenCraft={onOpenOuterCraft} />

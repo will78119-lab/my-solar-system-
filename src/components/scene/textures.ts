@@ -29,7 +29,7 @@ const TEXTURE_FILES = {
   saturn: '4k_saturn.webp',
   uranus: '2k_uranus.webp',
   neptune: '2k_neptune.webp',
-  saturnRing: '4k_saturn_ring_alpha.webp',
+  saturnRing: '4k_saturn_ring_hq.webp',
   moon: '4k_moon.webp',
 } as const;
 

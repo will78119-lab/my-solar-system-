@@ -1458,10 +1458,11 @@ export default function App() {
               outerReturnRef.current = {
                 body: outerBody ?? (selectedId && selectedId in OUTER_BODIES ? (selectedId as OuterBodyId) : 'saturn'),
                 view: outerView ?? 'surface',
-                craftId: outerView === 'orbit' ? outerFocusId : null,
+                craftId: outerFocusId,
               };
               enterSpacecraft(id, 'outer');
             }}
+            onDescendMoon={(id) => { if (outerBody && outerBody !== 'moon') enterOuterDetail(outerBody, 'surface', id); }}
             onOpenLander={(id) => {
               venusReturnRef.current = { view: 'surface', craftId: null };
               enterSpacecraft(id, 'venus');
@@ -1733,11 +1734,12 @@ export default function App() {
               playing={outerPlaying}
               onTogglePlay={() => setOuterPlaying((prev) => !prev)}
               onExit={exitOuterDetail}
+              onDescendMoon={(id) => { if (outerBody && outerBody !== 'moon') enterOuterDetail(outerBody, 'surface', id); }}
               onOpenSpacecraft={(id) => {
                 outerReturnRef.current = {
                   body: outerBody,
                   view: outerView ?? 'orbit',
-                  craftId: outerView === 'orbit' ? outerFocusId : null,
+                  craftId: outerFocusId,
                 };
                 enterSpacecraft(id, 'outer');
               }}
