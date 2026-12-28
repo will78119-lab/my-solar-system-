@@ -28,6 +28,8 @@ export interface CameraCommand {
   nonce: number;
   /** Cut straight to the destination (home/reset), no flight. */
   instant?: boolean;
+  /** Silent short reframe in place (deselect): no warp/travel caption. */
+  reframe?: boolean;
 }
 
 interface CameraRigProps {
@@ -154,8 +156,10 @@ function computeDestination(
   if (panelOpen && portrait) {
     const tanV = Math.tan((FOCUS_FOV * DEG) / 2);
     const tanH = tanV * Math.max(0.35, aspect);
-    const fitHalfWidth = radius * (focusId === 'earth' ? 3.0 : focusId === 'saturn' ? 2.4 : 1.45);
-    const fitHalfHeight = radius * (focusId === 'earth' ? 2.05 : 1.45);
+    // Mercury/Venus orbiters reach ~3.1 / ~3.9 planet radii (incl.
+    // labels); fitting only the disc clipped them at the portrait edges.
+    const fitHalfWidth = radius * (focusId === 'earth' ? 3.0 : focusId === 'venus' ? 3.9 : focusId === 'mercury' ? 3.1 : focusId === 'saturn' ? 2.4 : 1.45);
+    const fitHalfHeight = radius * (focusId === 'earth' ? 2.05 : focusId === 'venus' ? 2.5 : focusId === 'mercury' ? 2.1 : 1.45);
     distance = Math.max(distance, fitHalfWidth / (tanH * 0.92), fitHalfHeight / (tanV * 0.34));
   }
 
@@ -537,6 +541,23 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
   const detailFollowRef = useRef<{ key: string; lastPosition: THREE.Vector3 } | null>(null);
   // After a flight ends, the camera keeps travelling with the focused planet.
   const followRef = useRef<{ id: BodyId; lastPosition: THREE.Vector3 } | null>(null);
+  // Visible journey: glowing path line + marker shown during body flights.
+  const pathRef = useRef<THREE.Line | null>(null);
+  const pathMarkerRef = useRef<THREE.Mesh>(null);
+  const pathPositions = useMemo(() => new Float32Array(65 * 3), []);
+  const pathLine = useMemo(() => {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(pathPositions, 3));
+    const line = new THREE.Line(
+      geometry,
+      new THREE.LineBasicMaterial({ color: '#67e8f9', transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }),
+    );
+    line.frustumCulled = false;
+    line.visible = false;
+    line.renderOrder = 5;
+    return line;
+  }, [pathPositions]);
+  pathRef.current = pathLine;
 
   const onFlightStartRef = useRef(onFlightStart);
   onFlightStartRef.current = onFlightStart;
@@ -670,16 +691,16 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
             ? 2.2
             : kind !== 'body'
               ? 0
-              : THREE.MathUtils.clamp(travel * 0.1, 0.12, 6.5),
-        sideArc: kind !== 'body' ? 0 : THREE.MathUtils.clamp(travel * 0.055, 0.08, 3.8),
+              : THREE.MathUtils.clamp(travel * 0.38, 0.6, 20),
+        sideArc: kind !== 'body' ? 0 : THREE.MathUtils.clamp(travel * 0.16, 0.2, 9),
         sideDirection,
-        warpAmount: kind !== 'body' ? 0 : THREE.MathUtils.clamp(longest * 0.16, 2.5, 12),
+        warpAmount: kind !== 'body' ? 0 : THREE.MathUtils.clamp(longest * 0.07, 1.2, 5),
       };
 
       // No warp overlay for detail transitions: its blue flash + dark
       // vignette read as a brief Earth disc on entry and every station
       // switch, even though Earth itself is hidden from the first frame.
-      if (kind === 'body') onFlightStartRef.current(duration, focusId);
+      if (kind === 'body' && entry !== 'settle') onFlightStartRef.current(duration, focusId);
       else onFlightEndRef.current();
     },
     [aspectRef, camera, perspectiveCamera, registry],
@@ -734,9 +755,9 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
       scaleChanged && !nonceChanged ? 1.5 : undefined,
       'body',
       null,
-      command.instant ? 'instant' : 'fly',
+      command.instant ? 'instant' : command.reframe ? 'settle' : 'fly',
     );
-  }, [command.focusId, command.nonce, command.instant, scaleMode, startFlight]);
+  }, [command.focusId, command.nonce, command.instant, command.reframe, scaleMode, startFlight]);
 
   // Detailed Mode flights (declared after the command effect so a detail
   // flight wins when both trigger together, e.g. searching for the ISS).
@@ -829,6 +850,8 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
     const flight = flightRef.current;
 
     if (!flight) {
+      if (pathRef.current) pathRef.current.visible = false;
+      if (pathMarkerRef.current) pathMarkerRef.current.visible = false;
       // Detailed Mode: travel with Earth (and the paused station) so the
       // framing the user chose is preserved while Earth orbits the Sun.
       if (detailRef.current.detailMode) {
@@ -946,6 +969,26 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
     const baseFov = THREE.MathUtils.lerp(flight.startFov, destination.fov, eased);
     const fov = baseFov + Math.sin(Math.PI * eased) * flight.warpAmount;
 
+    if (pathRef.current && pathMarkerRef.current) {
+      const showPath = flight.kind === 'body' && t < 1;
+      pathRef.current.visible = showPath;
+      pathMarkerRef.current.visible = showPath;
+      if (showPath) {
+        for (let i = 0; i < 65; i += 1) {
+          const u = i / 64;
+          const inv = 1 - u;
+          pathPositions[i * 3] = flight.startPosition.x * inv * inv + control.x * 2 * inv * u + destination.position.x * u * u;
+          pathPositions[i * 3 + 1] = flight.startPosition.y * inv * inv + control.y * 2 * inv * u + destination.position.y * u * u;
+          pathPositions[i * 3 + 2] = flight.startPosition.z * inv * inv + control.z * 2 * inv * u + destination.position.z * u * u;
+        }
+        const attr = pathRef.current.geometry.attributes.position as THREE.BufferAttribute;
+        attr.needsUpdate = true;
+        pathRef.current.geometry.computeBoundingSphere();
+        pathMarkerRef.current.position.copy(position);
+        const s = Math.max(0.05, camera.position.distanceTo(target) * 0.012);
+        pathMarkerRef.current.scale.setScalar(s);
+      }
+    }
     camera.position.copy(position);
     camera.lookAt(target);
     perspectiveCamera.fov = fov;
@@ -989,5 +1032,14 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
     [detailMode, spacecraftId, mercuryView, venusView],
   );
 
-  return <OrbitControls ref={controlsRef} {...controlProps} />;
+  return (
+    <>
+      <primitive object={pathLine} />
+      <mesh ref={pathMarkerRef} visible={false} frustumCulled={false} renderOrder={6}>
+        <sphereGeometry args={[1, 16, 12]} />
+        <meshBasicMaterial color="#a5f3fc" transparent opacity={0.95} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
+      </mesh>
+      <OrbitControls ref={controlsRef} {...controlProps} />
+    </>
+  );
 }

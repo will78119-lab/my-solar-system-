@@ -10,7 +10,7 @@ import {
 } from '../../data/mercury';
 import { useI18n } from '../../i18n';
 import { useSceneRegistry } from './registry';
-import { GlbModel } from './SpacecraftStage';
+import { GlbModel, preloadGlb } from './SpacecraftStage';
 
 /**
  * Mercury Detailed Mode stage at the origin (like the spacecraft showcase):
@@ -22,64 +22,22 @@ import { GlbModel } from './SpacecraftStage';
  */
 
 const MERCURY_MODEL = '/models/mercury-william.glb';
+preloadGlb(MERCURY_MODEL);
 const MESSENGER_MODEL = '/models/messenger.glb';
 
 function MercuryGlb({ scale = 1.25 }: { scale?: number }) {
   const { lang } = useI18n();
-  // Cratered grey-brown canvas texture for the loading placeholder, so the
-  // transient sphere reads as Mercury instead of a plain beige ball.
-  const fallbackTexture = useMemo(() => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 256;
-    const ctx = canvas.getContext('2d')!;
-    ctx.fillStyle = '#8b8078';
-    ctx.fillRect(0, 0, 512, 256);
-    let seed = 424242;
-    const random = () => {
-      seed = (seed * 1664525 + 1013904223) >>> 0;
-      return seed / 4294967296;
-    };
-    for (let i = 0; i < 2600; i += 1) {
-      const shade = 96 + Math.floor(random() * 84);
-      ctx.fillStyle = `rgba(${shade},${shade - 8},${shade - 18},0.55)`;
-      ctx.beginPath();
-      ctx.arc(random() * 512, random() * 256, 1 + random() * 5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    for (let i = 0; i < 130; i += 1) {
-      const x = random() * 512;
-      const y = random() * 256;
-      const r = 3 + random() * 15;
-      ctx.strokeStyle = 'rgba(60,52,46,0.65)';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.fillStyle = 'rgba(70,62,55,0.35)';
-      ctx.beginPath();
-      ctx.arc(x, y, r * 0.82, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    return texture;
-  }, []);
+  // v2.9: William's GLB only — no old texture-sphere fallback, just a
+  // loading label until the same model used everywhere arrives.
   return (
     <group scale={scale}>
       <GlbModel
         url={MERCURY_MODEL}
         fallback={
-          <group>
-            <mesh castShadow receiveShadow>
-              <sphereGeometry args={[1, 48, 32]} />
-              <meshStandardMaterial map={fallbackTexture} roughness={0.96} metalness={0} />
-            </mesh>
-            <LabelPill
-              position={[0, -1.08, 0]}
-              text={lang === 'my' ? 'Mercury model လာနေပါတယ်…' : 'Mercury model loading…'}
-            />
-          </group>
+          <LabelPill
+            position={[0, -1.08, 0]}
+            text={lang === 'my' ? 'Mercury model လာနေပါတယ်…' : 'Mercury model loading…'}
+          />
         }
       />
     </group>

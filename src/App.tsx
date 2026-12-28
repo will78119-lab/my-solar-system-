@@ -416,6 +416,10 @@ export default function App() {
     // (From an origin detail stage, cut straight beside the planet.)
     if ((mercuryView || venusView || spacecraftId) && command.focusId) {
       setCommand((prev) => ({ focusId: prev.focusId, nonce: prev.nonce + 1, instant: true }));
+    } else if (command.focusId) {
+      // Re-centre the planet alone (it was framed in the band above /
+      // beside the module) with a short silent ease — not a travel flight.
+      setCommand((prev) => ({ focusId: prev.focusId, nonce: prev.nonce + 1, reframe: true }));
     }
     updateUrl(command.focusId);
   }, [updateUrl, command.focusId, cancelTravel, mercuryView, venusView, spacecraftId]);
@@ -1114,15 +1118,15 @@ export default function App() {
             scaleMode={scaleMode}
             showOrbits={showOrbits}
             showMoons={showMoons}
-            showLabels={showLabels}
+            showLabels={showLabels && !inspectorPending}
             clockRef={clockRef}
             dpr={dpr}
             onSelectBody={handleSelect}
             satelliteLayers={satelliteLayers}
             onSelectSatellite={handleSelectSatellite}
-            earthSelected={selectedId === 'earth'}
-            mercurySelected={selectedId === 'mercury'}
-            venusSelected={selectedId === 'venus'}
+            earthSelected={selectedId === 'earth' && !inspectorPending}
+            mercurySelected={selectedId === 'mercury' && !inspectorPending}
+            venusSelected={selectedId === 'venus' && !inspectorPending}
             detailMode={earthDetail}
             detailTab={detailTab}
             orbitFocusId={orbitFocusId}

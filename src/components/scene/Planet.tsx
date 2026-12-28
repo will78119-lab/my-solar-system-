@@ -394,7 +394,7 @@ export function Planet({
     const strength = body.atmosphereStrength ?? 0.6;
     return {
       inner: makeFresnelMaterial(body.atmosphereColor, strength * 0.62, 2.7, THREE.FrontSide, true),
-      outer: makeFresnelMaterial(body.atmosphereColor, strength * 0.36, 3.1, THREE.BackSide, true),
+      outer: makeFresnelMaterial(body.atmosphereColor, strength * 0.22, 3.1, THREE.FrontSide, true),
     };
   }, [body.atmosphereColor, body.atmosphereStrength]);
 
@@ -472,7 +472,8 @@ export function Planet({
     entry.radius = r;
   });
 
-  if (!textures || !surfaceMaterial) return null;
+  // Mercury/Venus: William's GLB only — no old texture sphere at all.
+  if (!PLANET_GLB[body.id] && (!textures || !surfaceMaterial)) return null;
 
   const labelY = getRadiusForMode(body.id, scaleMode) * 1.4 + (scaleMode === 'realistic' ? 0.04 : 0.16);
   const ring = body.ringDef;
@@ -486,29 +487,24 @@ export function Planet({
           {/* Rotating surface with distance-based LOD */}
           <group ref={spinRef} visible={!detailMode && !detailHidden}>
             {PLANET_GLB[body.id] ? (
-              <GlbModel
-                url={PLANET_GLB[body.id]!}
-                fallback={
-                  <mesh geometry={geometries.high} material={surfaceMaterial} castShadow receiveShadow />
-                }
-              />
+              <GlbModel url={PLANET_GLB[body.id]!} fallback={null} />
             ) : (
             <Detailed distances={[0, 36, 92]}>
               <mesh
                 geometry={geometries.high}
-                material={surfaceMaterial}
+                material={surfaceMaterial ?? undefined}
                 castShadow
                 receiveShadow
               />
               <mesh
                 geometry={geometries.medium}
-                material={surfaceMaterial}
+                material={surfaceMaterial ?? undefined}
                 castShadow
                 receiveShadow
               />
               <mesh
                 geometry={geometries.low}
-                material={surfaceMaterial}
+                material={surfaceMaterial ?? undefined}
                 castShadow
                 receiveShadow
               />
@@ -534,7 +530,7 @@ export function Planet({
             </mesh>
           )}
 
-          {atmosphereMaterials && !detailMode && !detailHidden && (
+          {atmosphereMaterials && !PLANET_GLB[body.id] && !detailMode && !detailHidden && (
             <group ref={atmosphereRef}>
               <mesh
                 material={atmosphereMaterials.inner}
@@ -546,7 +542,7 @@ export function Planet({
               </mesh>
               <mesh
                 material={atmosphereMaterials.outer}
-                scale={1.15}
+                scale={1.06}
                 renderOrder={1}
                 frustumCulled={false}
               >

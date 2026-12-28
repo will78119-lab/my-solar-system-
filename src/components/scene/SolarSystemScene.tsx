@@ -294,7 +294,7 @@ export function SolarSystemScene({
         />
 
         {detailMode && <DetailLights registry={registry} />}
-        {(detailMode || spacecraftId || mercuryView || venusView) && (
+        {(detailMode || spacecraftId) && (
           <Environment resolution={64} frames={1} background={false}>
             <group rotation={[-Math.PI / 3, 0, 0]}>
               <Lightformer form="rect" intensity={4} position={[0, 5, -9]} scale={[10, 10, 1]} color="#dbeafe" />
@@ -322,7 +322,7 @@ export function SolarSystemScene({
             scaleMode={scaleMode}
             showOrbits={showOrbits && !detailMode}
             showMoons={showMoons && !(detailMode && detailTab === 'orbit')}
-            showLabel={showLabels && !detailMode && (command.focusId === null || command.focusId === id)}
+            showLabel={showLabels && !detailMode && command.focusId === null}
             clockRef={clockRef}
             focused={command.focusId === id}
             assets={assets}

@@ -13,7 +13,7 @@ import {
 } from '../../data/venus';
 import { useI18n } from '../../i18n';
 import { useSceneRegistry } from './registry';
-import { GlbModel } from './SpacecraftStage';
+import { GlbModel, preloadGlb } from './SpacecraftStage';
 import { VENUS_LANDERS, VENUS_LANDER_CONTENT } from '../../data/venusLanders';
 
 /**
@@ -27,54 +27,23 @@ import { VENUS_LANDERS, VENUS_LANDER_CONTENT } from '../../data/venusLanders';
  */
 
 const VENUS_MODEL = '/models/venus-william.glb';
+preloadGlb(VENUS_MODEL);
 const MAGELLAN_MODEL = '/models/magellan.glb';
 const VENUS_SURFACE_MODEL = '/models/venus-surface.glb';
 
 function VenusGlb({ scale = 1.25 }: { scale?: number }) {
   const { lang } = useI18n();
-  // Creamy swirled canvas texture for the loading placeholder, so the
-  // transient sphere reads as Venus's cloud deck.
-  const fallbackTexture = useMemo(() => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 256;
-    const ctx = canvas.getContext('2d')!;
-    ctx.fillStyle = '#d9a45c';
-    ctx.fillRect(0, 0, 512, 256);
-    let seed = 987654;
-    const random = () => {
-      seed = (seed * 1664525 + 1013904223) >>> 0;
-      return seed / 4294967296;
-    };
-    for (let i = 0; i < 90; i += 1) {
-      const y = random() * 256;
-      const shade = 190 + Math.floor(random() * 55);
-      ctx.strokeStyle = `rgba(${shade},${Math.floor(shade * 0.72)},${Math.floor(shade * 0.42)},0.35)`;
-      ctx.lineWidth = 4 + random() * 14;
-      ctx.beginPath();
-      ctx.moveTo(-20, y);
-      ctx.bezierCurveTo(140, y + (random() - 0.5) * 46, 360, y + (random() - 0.5) * 46, 532, y + (random() - 0.5) * 30);
-      ctx.stroke();
-    }
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    return texture;
-  }, []);
+  // v2.9: William's GLB only — no old texture-sphere fallback, just a
+  // loading label until the same model used everywhere arrives.
   return (
     <group scale={scale}>
       <GlbModel
         url={VENUS_MODEL}
         fallback={
-          <group>
-            <mesh castShadow receiveShadow>
-              <sphereGeometry args={[1, 48, 32]} />
-              <meshStandardMaterial map={fallbackTexture} roughness={0.9} metalness={0} />
-            </mesh>
-            <LabelPill
-              position={[0, -1.08, 0]}
-              text={lang === 'my' ? 'Venus model လာနေပါတယ်…' : 'Venus model loading…'}
-            />
-          </group>
+          <LabelPill
+            position={[0, -1.08, 0]}
+            text={lang === 'my' ? 'Venus model လာနေပါတယ်…' : 'Venus model loading…'}
+          />
         }
       />
     </group>
@@ -113,65 +82,15 @@ function LabelPill({
  */
 function VenusGlobe({ scale = 1.25 }: { scale?: number }) {
   const ref = useRef<THREE.Group>(null);
-  const cloudRef = useRef<THREE.Mesh>(null);
-  const cloudTexture = useMemo(() => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 256;
-    const ctx = canvas.getContext('2d')!;
-    ctx.clearRect(0, 0, 512, 256);
-    let seed = 13579;
-    const random = () => {
-      seed = (seed * 1664525 + 1013904223) >>> 0;
-      return seed / 4294967296;
-    };
-    for (let i = 0; i < 130; i += 1) {
-      const y = random() * 256;
-      ctx.strokeStyle = `rgba(255,240,205,${0.16 + random() * 0.20})`;
-      ctx.lineWidth = 10 + random() * 26;
-      ctx.beginPath();
-      ctx.moveTo(-20, y);
-      ctx.bezierCurveTo(150, y + (random() - 0.5) * 60, 350, y + (random() - 0.5) * 60, 532, y + (random() - 0.5) * 36);
-      ctx.stroke();
-    }
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    return texture;
-  }, []);
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
     if (ref.current) ref.current.rotation.y -= dt * 0.02; // retrograde, slow
-    if (cloudRef.current) cloudRef.current.rotation.y -= dt * 0.16; // super-rotation
   });
+  // v2.9: exactly the same bare GLB as the solar-system view — no extra
+  // cloud shell or limb glow, so Venus looks identical in both places.
   return (
-    <group>
-      <group ref={ref}>
-        <VenusGlb scale={scale} />
-      </group>
-      <mesh ref={cloudRef} scale={scale * 1.015}>
-        <sphereGeometry args={[1, 48, 32]} />
-        <meshStandardMaterial
-          map={cloudTexture}
-          color="#f6e3bb"
-          transparent
-          opacity={0.86}
-          roughness={1}
-          metalness={0}
-          depthWrite={false}
-        />
-      </mesh>
-      {/* Warm limb glow for the thick atmosphere. */}
-      <mesh scale={scale * 1.09}>
-        <sphereGeometry args={[1, 48, 32]} />
-        <meshBasicMaterial
-          color="#f2b04a"
-          transparent
-          opacity={0.10}
-          blending={THREE.AdditiveBlending}
-          depthWrite={false}
-          side={THREE.BackSide}
-        />
-      </mesh>
+    <group ref={ref}>
+      <VenusGlb scale={scale} />
     </group>
   );
 }
@@ -729,13 +648,13 @@ function VenusSurface({
   // Thick golden haze: near slabs stay crisp, Maat Mons fades to a
   // hazy silhouette instead of disappearing or staying razor sharp.
   useEffect(() => {
-    const previous = scene.fog;
-    const previousBackground = scene.background;
     scene.fog = new THREE.Fog(new THREE.Color('#dda050'), 25, 3200);
     scene.background = new THREE.Color('#e8b25e');
     return () => {
-      scene.fog = previous;
-      scene.background = previousBackground;
+      // Always restore the site defaults: capturing "previous" could
+      // re-apply the golden haze itself on remount and tint Earth red.
+      scene.fog = null;
+      scene.background = new THREE.Color('#02030a');
     };
   }, [scene]);
   return (
@@ -822,7 +741,7 @@ export function VenusStage({
           <directionalLight
             position={[6, 7, 9]}
             intensity={3.4}
-            color="#fff0d6"
+            color="#fff4e0"
             castShadow
             shadow-mapSize-width={1024}
             shadow-mapSize-height={1024}
@@ -835,8 +754,8 @@ export function VenusStage({
             shadow-camera-near={2}
             shadow-camera-far={30}
           />
-          <directionalLight position={[-7, -3, 6]} intensity={1.05} color="#ffb37f" />
-          <hemisphereLight intensity={0.5} color="#ffe3b3" groundColor="#1a0f06" />
+          <directionalLight position={[-7, -3, 6]} intensity={1.05} color="#7fb2ff" />
+          <hemisphereLight intensity={0.5} color="#bcd6ff" groundColor="#1a1208" />
         </>
       )}
       {(view === 'info' || view === 'moons' || view === 'spacecraft') && <VenusGlobe />}

@@ -264,8 +264,8 @@ export const BODIES: Record<BodyId, BodyData> = {
     accent: '#e8b765',
     accentSoft: '#ffe1a8',
     gradient: ['#3a230d', '#b47b32', '#f4d18d'],
-    atmosphereColor: '#ffd27a',
-    atmosphereStrength: 1.25,
+    atmosphereColor: '#f2d49b',
+    atmosphereStrength: 0.55,
     visual: {
       eduRadius: 0.9,
       realisticRadius: realisticRadius(6051.8),
