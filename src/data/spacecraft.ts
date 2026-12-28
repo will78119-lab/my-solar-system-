@@ -3,6 +3,7 @@ import { MERCURY_CRAFT, type MercuryCraftId } from './mercury';
 import { VENUS_CRAFT, type VenusCraftId } from './venus';
 import { VENUS_LANDERS, VENUS_LANDER_CONTENT } from './venusLanders';
 import { MARS_CRAFT, MARS_LANDERS, MARS_LANDER_CONTENT } from './mars';
+import { ALL_NEW_CRAFT, OUTER_BODIES, MOON_SURFACE, type OuterCraft } from './outer';
 
 export type { SpacecraftContent } from './spacecraftContent';
 
@@ -39,6 +40,28 @@ export interface SpacecraftDef {
 const NASA_CREDIT = {
   en: '3D model: NASA (public domain)',
   my: '3D model: NASA (public domain)',
+};
+
+
+/** v4.0 real downloaded models (NASA 3D Resources, public domain,
+ *  normalized longest-axis = 1). Absent ids = labelled model slots. */
+const OUTER_MODEL_MAP: Record<string, string> = {
+  'pioneer-10': '/models/pioneer-10.glb',
+  'pioneer-11': '/models/pioneer-10.glb',
+  galileo: '/models/galileo.glb',
+  'galileo-probe': '/models/galileo-probe.glb',
+  huygens: '/models/huygens.glb',
+  ulysses: '/models/ulysses.glb',
+  soho: '/models/soho.glb',
+  stereo: '/models/stereo.glb',
+  sdo: '/models/sdo.glb',
+  hinode: '/models/hinode.glb',
+  ace: '/models/ace.glb',
+  ibex: '/models/ibex.glb',
+  'apollo-11-lm': '/models/apollo-lunar-module.glb',
+  lro: '/models/lro.glb',
+  ladee: '/models/ladee.glb',
+  clementine: '/models/clementine.glb',
 };
 
 export const SPACECRAFT_DEFS: SpacecraftDef[] = [
@@ -369,6 +392,29 @@ export const SPACECRAFT_DEFS: SpacecraftDef[] = [
           my: `${lander.creditName} 3D model: NASA (public domain)`,
         },
   })),
+
+  // --- v4.0 outer planets / Sun / Titan / Moon craft: real NASA GLBs
+  // where licence-clean files exist, labelled slots otherwise. ---
+  ...ALL_NEW_CRAFT.map((craft): SpacecraftDef => {
+    const model = OUTER_MODEL_MAP[craft.id] ?? null;
+    const lander = (craft.bodies.includes('moon') && !['lro','ladee','clementine'].includes(craft.id)) || craft.id === 'huygens' || craft.id === 'dragonfly';
+    return {
+      id: craft.id,
+      model,
+      modelSlot: !model,
+      slotLabel: model ? undefined : { en: `${craft.name.en} — model coming`, my: `${craft.name.en} — model လာမည်` },
+      lander,
+      modelScale: 0.95,
+      extent: 0.48,
+      height: 0.36,
+      yaw: 0.5,
+      tilt: craft.id === 'huygens' ? [0, 0, Math.PI / 2] : undefined,
+      accent: '#fbbf24',
+      credit: model
+        ? { en: '3D model: NASA 3D Resources (public domain)', my: '3D model — NASA 3D Resources (public domain)' }
+        : { en: 'Information: NASA / ESA / Wikipedia — 3D model slot, model coming', my: 'အချက်အလက် — NASA / ESA / Wikipedia · 3D model နေရာ — model လာမည်' },
+    };
+  }),
 ];
 
 export const SPACECRAFT_IDS = SPACECRAFT_DEFS.map((def) => def.id);
@@ -637,8 +683,34 @@ export const MARS_SPACECRAFT_CONTENT: SpacecraftContent[] = MARS_CRAFT.map((craf
   sources: craft.sources,
 }));
 
+
+/** v4.0 outer/Sun/Titan/Moon craft content adapted to SpacecraftContent. */
+export const OUTER_SPACECRAFT_CONTENT: SpacecraftContent[] = ALL_NEW_CRAFT.map((craft: OuterCraft) => ({
+  id: craft.id,
+  name: craft.name,
+  agency: craft.agency,
+  launchDate: craft.launchDate,
+  launchVehicle: { en: 'See timeline', my: 'အချိန်ဇယားမှာ ကြည့်ပါ' },
+  launchSite: { en: 'See timeline', my: 'အချိန်ဇယားမှာ ကြည့်ပါ' },
+  missionType: { en: craft.bodies.join(' / '), my: craft.bodies.join(' / ') },
+  destination: { en: craft.bodies.join(' / '), my: craft.bodies.join(' / ') },
+  status: craft.status === 'planned' || craft.status === 'concept' ? 'en-route' : craft.status,
+  statusDetail: craft.statusDetail,
+  massKg: 0,
+  size: { en: 'See history', my: 'သမိုင်းမှာ ကြည့်ပါ' },
+  power: { en: 'See history', my: 'သမိုင်းမှာ ကြည့်ပါ' },
+  overview: craft.overview,
+  history: craft.history,
+  timeline: craft.timeline,
+  instruments: craft.instruments,
+  discoveries: craft.discoveries,
+  technology: craft.overview,
+  funFacts: craft.facts,
+  sources: craft.sources,
+}));
+
 export const SPACECRAFT_BY_ID: Record<string, SpacecraftContent> = Object.fromEntries(
-  [...SPACECRAFT_CONTENT, ...MERCURY_SPACECRAFT_CONTENT, ...VENUS_SPACECRAFT_CONTENT, ...VENUS_LANDER_CONTENT, ...MARS_SPACECRAFT_CONTENT, ...MARS_LANDER_CONTENT].map((craft) => [craft.id, craft]),
+  [...SPACECRAFT_CONTENT, ...MERCURY_SPACECRAFT_CONTENT, ...VENUS_SPACECRAFT_CONTENT, ...VENUS_LANDER_CONTENT, ...MARS_SPACECRAFT_CONTENT, ...MARS_LANDER_CONTENT, ...OUTER_SPACECRAFT_CONTENT].map((craft) => [craft.id, craft]),
 );
 
 /** Gallery order = registry order, with content attached. */
@@ -650,7 +722,7 @@ export const SPACECRAFT_LIST: { def: SpacecraftDef; content: SpacecraftContent }
 
 /** Planet context for spacecraft browsing (v2.4): inside a planet hub only
  *  that planet's craft are listed; the top gallery/search stay global. */
-export type SpacecraftPlanetScope = 'earth' | 'mercury' | 'venus' | 'mars';
+export type SpacecraftPlanetScope = 'earth' | 'mercury' | 'venus' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'neptune' | 'sun' | 'moon';
 
 export const PLANET_SPACECRAFT_IDS: Record<SpacecraftPlanetScope, string[]> = {
   earth: ['iss', 'tiangong', 'hubble'],
@@ -663,6 +735,12 @@ export const PLANET_SPACECRAFT_IDS: Record<SpacecraftPlanetScope, string[]> = {
     ...MARS_CRAFT.map((craft) => craft.id),
     ...MARS_LANDERS.map((lander) => lander.id),
   ],
+  jupiter: OUTER_BODIES.jupiter.craftIds,
+  saturn: OUTER_BODIES.saturn.craftIds,
+  uranus: OUTER_BODIES.uranus.craftIds,
+  neptune: OUTER_BODIES.neptune.craftIds,
+  sun: OUTER_BODIES.sun.craftIds,
+  moon: [...MOON_SURFACE.craftIds, 'lro', 'ladee', 'clementine'],
 };
 
 export function spacecraftListForScope(scope: SpacecraftPlanetScope | null) {
@@ -670,3 +748,9 @@ export function spacecraftListForScope(scope: SpacecraftPlanetScope | null) {
   const ids = new Set(PLANET_SPACECRAFT_IDS[scope]);
   return SPACECRAFT_LIST.filter(({ def }) => ids.has(def.id));
 }
+
+/** Titan/Moon surface craft studied on the surface itself (v4.0). */
+export const TITAN_LANDER_IDS = ['huygens', 'dragonfly'];
+export const MOON_LANDER_IDS = MOON_SURFACE.craftIds;
+export const isTitanLanderId = (id: string | null): id is string => Boolean(id && TITAN_LANDER_IDS.includes(id));
+export const isMoonLanderId = (id: string | null): id is string => Boolean(id && MOON_LANDER_IDS.includes(id));

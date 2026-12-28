@@ -25,12 +25,12 @@ const TEXTURE_FILES = {
   earth: '2k_earth_daymap.jpg',
   earthClouds: '2k_earth_clouds.jpg',
   earthNight: '2k_earth_nightmap.jpg',
-  jupiter: '2k_jupiter.jpg',
-  saturn: '2k_saturn.jpg',
-  uranus: '2k_uranus.jpg',
-  neptune: '2k_neptune.jpg',
-  saturnRing: '2k_saturn_ring_alpha.png',
-  moon: '2k_moon.jpg',
+  jupiter: '4k_jupiter.webp',
+  saturn: '4k_saturn.webp',
+  uranus: '2k_uranus.webp',
+  neptune: '2k_neptune.webp',
+  saturnRing: '4k_saturn_ring_alpha.webp',
+  moon: '4k_moon.webp',
 } as const;
 
 const TEXTURE_BASE = `${(import.meta.env.BASE_URL || '/').replace(/\/?$/, '/')}textures/`;

@@ -20,6 +20,7 @@ import { VENUS_LANDERS, isVenusLanderId } from '../../data/venusLanders';
 import type { MarsView } from '../../data/mars';
 import { MARS_LANDERS, isMarsLanderId } from '../../data/mars';
 import { getGlowTexture } from './textures';
+import { isTitanLanderId, isMoonLanderId } from '../../data/spacecraft';
 
 const DEG = Math.PI / 180;
 const OVERVIEW_FOV = 44;
@@ -61,11 +62,15 @@ interface CameraRigProps {
   marsView: MarsView | null;
   marsFocusId: string | null;
   marsNonce: number;
+  outerBody: string | null;
+  outerView: string | null;
+  outerFocusId: string | null;
+  outerNonce: number;
   /** Main Information Module open: frame the planet in the visible band. */
   panelOpen: boolean;
 }
 
-type FlightKind = 'body' | 'detail-earth' | 'detail-station' | 'detail-orbit' | 'spacecraft' | 'mercury' | 'mercury-surface' | 'mercury-craft' | 'venus' | 'venus-surface' | 'venus-craft' | 'mars' | 'mars-surface' | 'mars-craft';
+type FlightKind = 'body' | 'detail-earth' | 'detail-station' | 'detail-orbit' | 'spacecraft' | 'mercury' | 'mercury-surface' | 'mercury-craft' | 'venus' | 'venus-surface' | 'venus-craft' | 'mars' | 'mars-surface' | 'mars-craft' | 'outer' | 'outer-surface' | 'outer-craft';
 
 interface Destination {
   position: THREE.Vector3;
@@ -286,7 +291,8 @@ function computeDetailDestination(
   if (
     kind === 'mercury' || kind === 'mercury-surface' || kind === 'mercury-craft' ||
     kind === 'venus' || kind === 'venus-surface' || kind === 'venus-craft' ||
-    kind === 'mars' || kind === 'mars-surface' || kind === 'mars-craft'
+    kind === 'mars' || kind === 'mars-surface' || kind === 'mars-craft' ||
+    kind === 'outer' || kind === 'outer-surface' || kind === 'outer-craft'
   ) {
     const isVenus = kind.startsWith('venus') || kind.startsWith('mars');
     const fovM = 42;
@@ -341,7 +347,7 @@ function computeDetailDestination(
             fov: 50,
           };
     }
-    if (kind === 'mars-surface') {
+    if (kind === 'mars-surface' || kind === 'outer-surface') {
       return portraitM
         ? { position: new THREE.Vector3(0, 11, 20), target: new THREE.Vector3(0, -2.5, -18), fov: 58 }
         : { position: new THREE.Vector3(3.5, 8, 18), target: new THREE.Vector3(0, -1, -18), fov: 50 };
@@ -359,7 +365,7 @@ function computeDetailDestination(
             fov: 46,
           };
     }
-    if ((kind === 'mercury-craft' || kind === 'venus-craft' || kind === 'mars-craft') && stationId) {
+    if ((kind === 'mercury-craft' || kind === 'venus-craft' || kind === 'mars-craft' || kind === 'outer-craft') && stationId) {
       const craft = registry.current.stations[stationId];
       const craftPos = craft ? craft.position.clone() : new THREE.Vector3(1.4, 0.4, 0);
       // Frame the midpoint between craft and Mercury so the craft reads
@@ -374,6 +380,9 @@ function computeDetailDestination(
     }
     const offset = new THREE.Vector3(0.34, 0.42, 1).normalize();
     const subView = stationId ?? 'info';
+    if (subView === 'orbit' && kind === 'outer') {
+      return frameM(new THREE.Vector3(0, 0, 0), offset, 4.6, 3.1);
+    }
     if (subView === 'orbit') {
       // Whole orbit system: Mercury apoapsis ~2.53, Venus ~3.25, plus
       // label margin so rings and pills stay inside the frame.
@@ -476,6 +485,10 @@ function computeDetailDestination(
     const offset = new THREE.Vector3(0.34, 0.3, 1).normalize();
     return frame(centre, offset, 2.6, height / 2 + 0.85);
   }
+  if (kind === 'spacecraft' && stationId && (isTitanLanderId(stationId) || isMoonLanderId(stationId))) {
+    // Single Titan/Moon lander on its surface (v4.0), same framing as Mars.
+    return frame(new THREE.Vector3(0, 0.6, -16), new THREE.Vector3(0.3, 0.32, 1).normalize(), 3.4, 2.6);
+  }
   if (kind === 'spacecraft' && stationId) {
     const craft = registry.current.stations[stationId];
     const craftRadius = craft ? craft.radius : 0.48;
@@ -518,7 +531,7 @@ function computeDetailDestination(
   return frame(earthPos, offset, earthRadius * 1.7, earthRadius * 1.2);
 }
 
-export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, detailMode, detailTab, orbitFocusId, detailStationId, detailNonce, spacecraftId, spacecraftNonce, mercuryView, mercuryFocusId, mercuryNonce, venusView, venusFocusId, venusNonce, marsView, marsFocusId, marsNonce, panelOpen }: CameraRigProps) {
+export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, detailMode, detailTab, orbitFocusId, detailStationId, detailNonce, spacecraftId, spacecraftNonce, mercuryView, mercuryFocusId, mercuryNonce, venusView, venusFocusId, venusNonce, marsView, marsFocusId, marsNonce, outerBody, outerView, outerFocusId, outerNonce, panelOpen }: CameraRigProps) {
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const registry = useSceneRegistry();
   const { camera, size } = useThree();
@@ -556,6 +569,8 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
   const marsFocusIdRef = useRef<string | null>(marsFocusId);
   marsFocusIdRef.current = marsFocusId;
   const lastMarsNonceRef = useRef(marsNonce);
+  const lastOuterNonceRef = useRef(outerNonce);
+  const prevOuterViewRef = useRef<string | null>(null);
   const lastSpacecraftNonceRef = useRef(spacecraftNonce);
   const lastDetailNonceRef = useRef(detailNonce);
   // Previous Mercury/Venus sub-view (null = stage not mounted). Tracked by
@@ -736,7 +751,7 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
               : THREE.MathUtils.clamp(travel * 0.5, 0.8, 26),
         sideArc: kind !== 'body' ? 0 : THREE.MathUtils.clamp(travel * 0.16, 0.2, 9),
         sideDirection,
-        warpAmount: kind !== 'body' ? 0 : THREE.MathUtils.clamp(longest * 0.04, 0.6, 2.5),
+        warpAmount: 0, // v4.0: no warp FOV streaks
       };
 
       // No warp overlay for detail transitions: its blue flash + dark
@@ -894,6 +909,19 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
     else startFlight('mars', undefined, 'mars', marsView, entry);
   }, [marsNonce, marsView, marsFocusId, startFlight]);
 
+  useLayoutEffect(() => {
+    if (!mountedRef.current) return;
+    if (outerNonce === lastOuterNonceRef.current) return;
+    lastOuterNonceRef.current = outerNonce;
+    if (!outerView || !outerBody) return;
+    const entry = prevOuterViewRef.current === null ? 'settle' : 'fly';
+    const focus = (outerBody === 'moon' ? 'earth' : outerBody) as BodyId;
+    if (outerView === 'surface') startFlight(focus, undefined, 'outer-surface', null, entry);
+    else if (outerView === 'orbit' && outerFocusId)
+      startFlight(focus, undefined, 'outer-craft', `outer-${outerFocusId}`, entry);
+    else startFlight(focus, undefined, 'outer', outerView, entry);
+  }, [outerNonce, outerView, outerBody, outerFocusId, startFlight]);
+
   // Declared after the flight effects so they read the previous view
   // before these update it (including exits to the hub, which change the
   // view without bumping the nonce).
@@ -906,6 +934,9 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
   useLayoutEffect(() => {
     prevMarsViewRef.current = marsView;
   }, [marsView]);
+  useLayoutEffect(() => {
+    prevOuterViewRef.current = outerView;
+  }, [outerView]);
 
   useFrame((_, delta) => {
     const controls = controlsRef.current;
@@ -1037,7 +1068,7 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
     const fov = baseFov + Math.sin(Math.PI * eased) * flight.warpAmount;
 
     if (pathRef.current && pathMarkerRef.current) {
-      const showPath = flight.kind === 'body' && t < 1;
+      const showPath = false; // v4.0: no light-streak path (William)
       pathRef.current.visible = showPath;
       if (pathPointsRef.current) pathPointsRef.current.visible = showPath;
       pathMarkerRef.current.visible = showPath;
@@ -1092,12 +1123,12 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
       rotateSpeed: 0.6,
       zoomSpeed: 0.85,
       panSpeed: 0.8,
-      minDistance: detailMode || spacecraftId || mercuryView || venusView || marsView ? 0.03 : 0.14,
+      minDistance: detailMode || spacecraftId || mercuryView || venusView || marsView || outerView ? 0.03 : 0.14,
       maxDistance: 650,
       minPolarAngle: 0.06,
       maxPolarAngle: Math.PI - 0.06,
     }),
-    [detailMode, spacecraftId, mercuryView, venusView, marsView],
+    [detailMode, spacecraftId, mercuryView, venusView, marsView, outerView],
   );
 
   return (

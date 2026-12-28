@@ -4,6 +4,7 @@ import type { BodyId } from '../../data/solarSystem';
 import type { MercuryCraftId, MercuryView } from '../../data/mercury';
 import type { VenusCraftId, VenusView } from '../../data/venus';
 import type { MarsCraftId, MarsView } from '../../data/mars';
+import type { OuterBodyId, OuterView } from '../../data/outer';
 import { useI18n } from '../../i18n';
 import { SearchBox } from './SearchBox';
 
@@ -63,9 +64,10 @@ interface TopBarProps {
   onOpenMercury: (view: MercuryView, craftId?: MercuryCraftId | null) => void;
   onOpenVenus: (view: VenusView, craftId?: VenusCraftId | null) => void;
   onOpenMars: (view: MarsView, craftId?: MarsCraftId | null) => void;
+  onOpenOuter: (body: OuterBodyId | 'moon', view: OuterView) => void;
 }
 
-export function TopBar({ onOpenSources, onHome, onSelectBody, onSelectSatellite, onOpenSpacecraft, onSelectSpacecraft, onOpenEarthOrbit, onOpenMercury, onOpenVenus, onOpenMars }: TopBarProps) {
+export function TopBar({ onOpenSources, onHome, onSelectBody, onSelectSatellite, onOpenSpacecraft, onSelectSpacecraft, onOpenEarthOrbit, onOpenMercury, onOpenVenus, onOpenMars, onOpenOuter }: TopBarProps) {
   const { lang, setLang, numeralStyle, toggleNumeralStyle, t } = useI18n();
 
   const numeralName =
@@ -122,6 +124,7 @@ export function TopBar({ onOpenSources, onHome, onSelectBody, onSelectSatellite,
             onOpenMercury={onOpenMercury}
             onOpenVenus={onOpenVenus}
             onOpenMars={onOpenMars}
+            onOpenOuter={onOpenOuter}
           />
 
           <div

@@ -33,6 +33,7 @@ import type { EarthView } from './EarthExplorer';
 import { MERCURY_HUB, type MercuryView } from '../../data/mercury';
 import { VENUS_HUB, type VenusView } from '../../data/venus';
 import { MARS_HUB, type MarsView } from '../../data/mars';
+import { OUTER_BODIES, type OuterBodyId, type OuterView } from '../../data/outer';
 
 interface InspectorPanelProps {
   focusId: BodyId | null;
@@ -46,6 +47,7 @@ interface InspectorPanelProps {
   onOpenMercuryDetail: (view: MercuryView) => void;
   onOpenVenusDetail: (view: VenusView) => void;
   onOpenMarsDetail: (view: MarsView) => void;
+  onOpenOuterDetail: (body: OuterBodyId | 'moon', view: OuterView) => void;
   distanceUnit: DistanceUnit;
   tempUnit: TempUnit;
   onDistanceUnitChange: (unit: DistanceUnit) => void;
@@ -90,6 +92,7 @@ export function InspectorPanel({
   onOpenMercuryDetail,
   onOpenVenusDetail,
   onOpenMarsDetail,
+  onOpenOuterDetail,
   distanceUnit,
   tempUnit,
   onDistanceUnitChange,
@@ -354,6 +357,14 @@ export function InspectorPanel({
                   onClick: () => onOpenEarthDetail('stations'),
                 },
                 {
+                  icon: Moon,
+                  title: lang === 'my' ? 'လမျက်နှာပြင်' : 'Moon surface',
+                  hint: lang === 'my' ? 'Apollo ကနေ Blue Ghost အထိ ဆင်းသက်ယာဉ်များ' : 'Landers from Apollo to Blue Ghost',
+                  classes: 'border-slate-300/35 bg-slate-400/[0.10] hover:border-slate-200/60',
+                  iconClasses: 'bg-slate-400/15 text-slate-200',
+                  onClick: () => onOpenOuterDetail('moon', 'surface'),
+                },
+                {
                   icon: Rocket,
                   title: t('earth.hubGallery'),
                   hint: t('earth.hubGalleryHint'),
@@ -404,6 +415,39 @@ export function InspectorPanel({
                   <ChevronRight className="h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" />
                 </button>
               ))}
+            </div>
+          </section>
+        ) : body.id in OUTER_BODIES ? (
+          <section aria-label={OUTER_BODIES[body.id as OuterBodyId].name[lang]}>
+            <h3 className="section-label">{t('earth.hubChoose')}</h3>
+            <p className="mt-1.5 flex items-center gap-1 text-[11px] leading-[1.8] text-slate-400">
+              <ChevronDown className="h-3.5 w-3.5 animate-bounce" aria-hidden="true" />
+              {t('earth.hubScroll')}
+            </p>
+            <div className="mt-3 space-y-2">
+              {OUTER_BODIES[body.id as OuterBodyId].hub.map((card) => {
+                const Icon =
+                  card.view === 'info' ? BookOpen
+                  : card.view === 'layers' ? Layers
+                  : card.view === 'orbit' ? OrbitIcon
+                  : card.view === 'surface' ? Rocket
+                  : card.view === 'spacecraft' ? History
+                  : Moon;
+                return (
+                  <button key={card.view} type="button"
+                    onClick={() => onOpenOuterDetail(body.id as OuterBodyId, card.view)}
+                    className="flex min-h-[56px] w-full items-center gap-3 rounded-2xl border border-white/15 bg-white/[0.05] px-3.5 py-2.5 text-left transition-all hover:border-white/35 active:scale-[0.99]">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-slate-100">
+                      <Icon className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[14px] font-bold leading-[1.7] text-white">{card.title[lang]}</span>
+                      <span className={`block text-[11px] text-slate-300 ${lang === 'my' ? 'leading-[1.9]' : 'leading-[1.7]'}`}>{card.hint[lang]}</span>
+                    </span>
+                    <ChevronRight className="h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" />
+                  </button>
+                );
+              })}
             </div>
           </section>
         ) : (

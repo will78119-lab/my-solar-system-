@@ -51,6 +51,12 @@ const SCOPE_LABEL: Record<SpacecraftPlanetScope, { my: string; en: string }> = {
   mercury: { my: 'မာကျူရီနှင့် သက်ဆိုင်သော အာကာသယာဉ်များ', en: 'Mercury spacecraft' },
   venus: { my: 'သောကြာဂြိုဟ်နှင့် သက်ဆိုင်သော အာကာသယာဉ်များ', en: 'Venus spacecraft' },
   mars: { my: 'အင်္ဂါဂြိုဟ်နှင့် သက်ဆိုင်သော အာကာသယာဉ်များ', en: 'Mars spacecraft' },
+  jupiter: { my: 'ကြာသပတေးဂြိုဟ်နှင့် သက်ဆိုင်သော အာကာသယာဉ်များ', en: 'Jupiter spacecraft' },
+  saturn: { my: 'စနေဂြိုဟ်နှင့် သက်ဆိုင်သော အာကာသယာဉ်များ', en: 'Saturn spacecraft' },
+  uranus: { my: 'ယူရေးနပ်စ်ဂြိုဟ်နှင့် သက်ဆိုင်သော အာကာသယာဉ်များ', en: 'Uranus spacecraft' },
+  neptune: { my: 'နက်ပကျွန်းဂြိုဟ်နှင့် သက်ဆိုင်သော အာကာသယာဉ်များ', en: 'Neptune spacecraft' },
+  sun: { my: 'နေနှင့် သက်ဆိုင်သော အာကာသယာဉ်များ', en: 'Sun spacecraft' },
+  moon: { my: 'လနှင့် သက်ဆိုင်သော အာကာသယာဉ်များ', en: 'Moon spacecraft' },
 };
 
 export function SpacecraftGallery({

@@ -6,6 +6,7 @@ import { SPACECRAFT_LIST } from '../../data/spacecraft';
 import { MERCURY_HUB, type MercuryCraftId, type MercuryView } from '../../data/mercury';
 import { VENUS_HUB, type VenusCraftId, type VenusView } from '../../data/venus';
 import { MARS_HUB, type MarsCraftId, type MarsView } from '../../data/mars';
+import { OUTER_BODY_LIST, type OuterBodyId, type OuterView } from '../../data/outer';
 import en from '../../i18n/en.json';
 import my from '../../i18n/my.json';
 import { useI18n } from '../../i18n';
@@ -32,18 +33,20 @@ interface SearchBoxProps {
   onOpenMercury: (view: MercuryView, craftId?: MercuryCraftId | null) => void;
   onOpenVenus: (view: VenusView, craftId?: VenusCraftId | null) => void;
   onOpenMars: (view: MarsView, craftId?: MarsCraftId | null) => void;
+  onOpenOuter: (body: OuterBodyId | 'moon', view: OuterView) => void;
 }
 
 type SearchResult =
   | { kind: 'mercury'; id: string; view: MercuryView; craftId: MercuryCraftId | null; title: { my: string; en: string }; subtitle: { my: string; en: string } }
   | { kind: 'venus'; id: string; view: VenusView; craftId: VenusCraftId | null; title: { my: string; en: string }; subtitle: { my: string; en: string } }
   | { kind: 'mars'; id: string; view: MarsView; craftId: MarsCraftId | null; title: { my: string; en: string }; subtitle: { my: string; en: string } }
+  | { kind: 'outer'; id: string; body: OuterBodyId | 'moon'; view: OuterView; title: { my: string; en: string }; subtitle: { my: string; en: string } }
   | { kind: 'orbit'; id: 'earth-orbit' }
   | { kind: 'body'; id: BodyId }
   | { kind: 'satellite'; id: string }
   | { kind: 'spacecraft'; id: string };
 
-export function SearchBox({ onSelect, onSelectSatellite, onSelectSpacecraft, onOpenEarthOrbit, onOpenMercury, onOpenVenus, onOpenMars }: SearchBoxProps) {
+export function SearchBox({ onSelect, onSelectSatellite, onSelectSpacecraft, onOpenEarthOrbit, onOpenMercury, onOpenVenus, onOpenMars, onOpenOuter }: SearchBoxProps) {
   const { lang, t } = useI18n();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -191,7 +194,31 @@ export function SearchBox({ onSelect, onSelectSatellite, onSelectSpacecraft, onO
       .map(({ terms: _terms, ...item }) => item);
     // Spacecraft first when the query matches one by name, so e.g.
     // "Voyager" or "Hubble" opens the deep-history explorer directly.
-    return [...mercury, ...venus, ...mars, ...orbit, ...spacecraft, ...bodies, ...satellites];
+    const outer: SearchResult[] = [
+      ...OUTER_BODY_LIST.flatMap((body) =>
+        body.hub.map((card) => ({
+          kind: 'outer' as const,
+          id: `${body.id}-${card.view}`,
+          body: body.id as OuterBodyId,
+          view: card.view,
+          title: card.title,
+          subtitle: body.name,
+          terms: [card.title.my, card.title.en, `${body.id} ${card.view}`, body.name.en, body.name.my,
+            body.id === 'saturn' ? 'titan တိုက်တန် saturn rings' : '',
+            body.id === 'jupiter' ? 'europa ganymede io callisto' : '',
+            body.id === 'sun' ? 'solar probe corona နေရောင်ခြည်' : ''],
+        })),
+      ),
+      {
+        kind: 'outer' as const, id: 'moon-surface', body: 'moon' as const, view: 'surface' as OuterView,
+        title: { my: 'လမျက်နှာပြင်', en: 'Moon surface' },
+        subtitle: { my: 'လ', en: 'Moon' },
+        terms: ['moon surface', 'လမျက်နှာပြင်', 'apollo lander', 'လ ဆင်းသက်ယာဉ်'],
+      },
+    ]
+      .filter((item) => item.terms.some((term) => term && normalize(term).includes(needle)))
+      .map(({ terms: _terms, ...item }) => item);
+    return [...mercury, ...venus, ...mars, ...outer, ...orbit, ...spacecraft, ...bodies, ...satellites];
   }, [query]);
 
   useEffect(() => {
@@ -204,6 +231,7 @@ export function SearchBox({ onSelect, onSelectSatellite, onSelectSpacecraft, onO
     if (result.kind === 'mercury') onOpenMercury(result.view, result.craftId);
     else if (result.kind === 'venus') onOpenVenus(result.view, result.craftId);
     else if (result.kind === 'mars') onOpenMars(result.view, result.craftId);
+    else if (result.kind === 'outer') onOpenOuter(result.body, result.view);
     else if (result.kind === 'orbit') onOpenEarthOrbit();
     else if (result.kind === 'body') onSelect(result.id);
     else if (result.kind === 'spacecraft') onSelectSpacecraft(result.id);
