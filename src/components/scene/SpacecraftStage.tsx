@@ -10,7 +10,7 @@ import { useSceneRegistry } from './registry';
 import { HubbleModel, IssModel, TiangongModel } from './stationModels';
 
 /** Generic meshopt GLB loader with shadows + tuned env intensity. */
-function GlbScene({ url }: { url: string }) {
+function GlbScene({ url, neutralize = false }: { url: string; neutralize?: boolean }) {
   const gltf = useLoader(GLTFLoader, url, (loader) => {
     loader.setMeshoptDecoder(MeshoptDecoder);
   });
@@ -21,16 +21,26 @@ function GlbScene({ url }: { url: string }) {
       if (mesh.isMesh) {
         mesh.castShadow = true;
         mesh.receiveShadow = true;
-        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-        materials.forEach((material) => {
+        // Clone materials per instance: shared cached materials must never
+        // leak one planet's tint/settings into another (Mercury/Venus).
+        const cloned = (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).map(
+          (material) => material.clone(),
+        );
+        mesh.material = Array.isArray(mesh.material) ? cloned : cloned[0];
+        cloned.forEach((material) => {
           const standard = material as THREE.MeshStandardMaterial;
-          if ('envMapIntensity' in standard) standard.envMapIntensity = 0.85;
+          if ('envMapIntensity' in standard) standard.envMapIntensity = neutralize ? 0.35 : 0.85;
           if (standard.map) standard.map.anisotropy = 8;
+          if (neutralize && 'color' in standard) {
+            standard.color.set('#ffffff');
+            standard.roughness = Math.max(standard.roughness ?? 0.9, 0.9);
+            standard.metalness = 0;
+          }
         });
       }
     });
     return clone;
-  }, [gltf]);
+  }, [gltf, neutralize]);
   return <primitive object={scene} />;
 }
 
@@ -57,11 +67,11 @@ export function preloadGlb(url: string) {
   });
 }
 
-export function GlbModel({ url, fallback }: { url: string; fallback: ReactNode }) {
+export function GlbModel({ url, fallback, neutralize = false }: { url: string; fallback: ReactNode; neutralize?: boolean }) {
   return (
     <GlbErrorBoundary fallback={fallback}>
       <Suspense fallback={fallback}>
-        <GlbScene url={url} />
+        <GlbScene key={url} url={url} neutralize={neutralize} />
       </Suspense>
     </GlbErrorBoundary>
   );

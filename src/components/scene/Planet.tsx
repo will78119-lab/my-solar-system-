@@ -32,15 +32,17 @@ import type { QualitySettings } from './quality';
 import { EarthCutaway } from './EarthCutaway';
 import { GlbModel, preloadGlb } from './SpacecraftStage';
 
-// v2.8: Mercury/Venus use ONE model everywhere — William's supplied
+// v2.8: Mercury/Venus/Mars use ONE model everywhere — William's supplied
 // GLBs — in the solar-system view and the dedicated views alike,
 // exactly like Earth uses one Earth. No second texture-sphere model.
 const PLANET_GLB: Partial<Record<string, string>> = {
   mercury: '/models/mercury-william.glb',
   venus: '/models/venus-william.glb',
+  mars: '/models/mars-william.glb',
 };
 preloadGlb(PLANET_GLB.mercury!);
 preloadGlb(PLANET_GLB.venus!);
+preloadGlb(PLANET_GLB.mars!);
 import type { EarthLayerId } from '../../data/earthExplorer';
 
 const DEG = Math.PI / 180;
@@ -472,7 +474,7 @@ export function Planet({
     entry.radius = r;
   });
 
-  // Mercury/Venus: William's GLB only — no old texture sphere at all.
+  // Mercury/Venus/Mars: William's GLB only — no old texture sphere at all.
   if (!PLANET_GLB[body.id] && (!textures || !surfaceMaterial)) return null;
 
   const labelY = getRadiusForMode(body.id, scaleMode) * 1.4 + (scaleMode === 'realistic' ? 0.04 : 0.16);
@@ -487,7 +489,7 @@ export function Planet({
           {/* Rotating surface with distance-based LOD */}
           <group ref={spinRef} visible={!detailMode && !detailHidden}>
             {PLANET_GLB[body.id] ? (
-              <GlbModel url={PLANET_GLB[body.id]!} fallback={null} />
+              <GlbModel key={body.id} url={PLANET_GLB[body.id]!} fallback={null} neutralize />
             ) : (
             <Detailed distances={[0, 36, 92]}>
               <mesh

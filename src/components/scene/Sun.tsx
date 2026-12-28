@@ -14,11 +14,12 @@ interface SunProps {
   scaleMode: ScaleMode;
   quality: QualitySettings;
   showLabel: boolean;
+  dimmed?: boolean;
   clockRef: MutableRefObject<SimClock>;
   onSelect: (id: 'sun') => void;
 }
 
-export function Sun({ scaleMode, quality, showLabel, clockRef, onSelect }: SunProps) {
+export function Sun({ scaleMode, quality, showLabel, dimmed = false, clockRef, onSelect }: SunProps) {
   const { t } = useI18n();
   const registry = useSceneRegistry();
   const [hovered, setHovered] = useState(false);
@@ -145,23 +146,23 @@ export function Sun({ scaleMode, quality, showLabel, clockRef, onSelect }: SunPr
         <sphereGeometry args={[1, 48, 32]} />
       </mesh>
 
-      <sprite scale={[5.6, 5.6, 1]} renderOrder={2}>
+      <sprite scale={dimmed ? [3.2, 3.2, 1] : [5.6, 5.6, 1]} renderOrder={2}>
         <spriteMaterial
           map={glowTexture}
           color="#ffb24a"
           transparent
-          opacity={0.72}
+          opacity={dimmed ? 0.28 : 0.72}
           blending={THREE.AdditiveBlending}
           depthWrite={false}
           toneMapped={false}
         />
       </sprite>
-      <sprite scale={[12, 12, 1]} renderOrder={1}>
+      <sprite scale={dimmed ? [6, 6, 1] : [12, 12, 1]} renderOrder={1}>
         <spriteMaterial
           map={glowTexture}
           color="#ff7b22"
           transparent
-          opacity={0.3}
+          opacity={dimmed ? 0.1 : 0.3}
           blending={THREE.AdditiveBlending}
           depthWrite={false}
           toneMapped={false}

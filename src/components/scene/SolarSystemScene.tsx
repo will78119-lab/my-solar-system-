@@ -13,9 +13,12 @@ import { EarthSatellites } from './EarthSatellites';
 import { SpacecraftStage } from './SpacecraftStage';
 import { MercuryStage, MercuryOrbitCrafts } from './MercuryStage';
 import { VenusStage, VenusOrbitCrafts } from './VenusStage';
+import { MarsStage, MarsOrbitCrafts } from './MarsStage';
+import { isMarsLanderId } from '../../data/mars';
 import { isVenusLanderId } from '../../data/venusLanders';
 import type { MercuryCraftId, MercuryLayerId, MercuryView } from '../../data/mercury';
 import type { VenusCraftId, VenusLayerId, VenusView } from '../../data/venus';
+import type { MarsCraftId, MarsLayerId, MarsView } from '../../data/mars';
 import { SPACECRAFT_DEF_BY_ID } from '../../data/spacecraft';
 import type { EarthDetailTab, EarthLayerId, SatelliteLayerState } from '../../data/earthExplorer';
 import { Planet } from './Planet';
@@ -40,6 +43,7 @@ interface SolarSystemSceneProps {
   earthSelected: boolean;
   mercurySelected: boolean;
   venusSelected: boolean;
+  marsSelected: boolean;
   detailMode: boolean;
   detailTab: EarthDetailTab;
   /** Earth Orbit view: craft the camera follows (null = whole Earth). */
@@ -67,7 +71,16 @@ interface SolarSystemSceneProps {
   venusFocusId: VenusCraftId | null;
   onSelectVenusCraft: (id: VenusCraftId) => void;
   venusPlaying: boolean;
+  marsView: MarsView | null;
+  marsNonce: number;
+  marsExplode: number;
+  marsLayerId: MarsLayerId;
+  onSelectMarsLayer: (id: MarsLayerId) => void;
+  marsFocusId: MarsCraftId | null;
+  onSelectMarsCraft: (id: MarsCraftId) => void;
+  marsPlaying: boolean;
   onOpenLander: (id: string) => void;
+  onOpenMarsLander: (id: string) => void;
   selectedLayerId: EarthLayerId;
   onSelectLayer: (id: EarthLayerId) => void;
   panelOpen: boolean;
@@ -171,7 +184,7 @@ function PlanetOrbiters({
   stageRadius,
   children,
 }: {
-  bodyId: 'mercury' | 'venus';
+  bodyId: 'mercury' | 'venus' | 'mars';
   stageRadius: number;
   children: React.ReactNode;
 }) {
@@ -202,6 +215,7 @@ export function SolarSystemScene({
   earthSelected,
   mercurySelected,
   venusSelected,
+  marsSelected,
   detailMode,
   detailTab,
   orbitFocusId,
@@ -227,7 +241,16 @@ export function SolarSystemScene({
   venusFocusId,
   onSelectVenusCraft,
   venusPlaying,
+  marsView,
+  marsNonce,
+  marsExplode,
+  marsLayerId,
+  onSelectMarsLayer,
+  marsFocusId,
+  onSelectMarsCraft,
+  marsPlaying,
   onOpenLander,
+  onOpenMarsLander,
   selectedLayerId,
   onSelectLayer,
   panelOpen,
@@ -305,17 +328,18 @@ export function SolarSystemScene({
           </Environment>
         )}
 
-        {!detailMode && !spacecraftId && !mercuryView && !venusView && (
+        {!detailMode && !spacecraftId && !mercuryView && !venusView && !marsView && (
         <Sun
           scaleMode={scaleMode}
           quality={quality}
           showLabel={showLabels && command.focusId === null}
+          dimmed={command.focusId !== null && command.focusId !== 'sun'}
           clockRef={clockRef}
           onSelect={onSelectBody}
         />
         )}
 
-        {PLANET_ORDER.filter((id) => !spacecraftId && !mercuryView && !venusView && (!detailMode || id === 'earth')).map((id) => (
+        {PLANET_ORDER.filter((id) => !spacecraftId && !mercuryView && !venusView && !marsView && (!detailMode || id === 'earth')).map((id) => (
           <Planet
             key={id}
             body={BODIES[id]}
@@ -341,7 +365,7 @@ export function SolarSystemScene({
 
         <EarthSatellites
           visible={
-            spacecraftId || mercuryView || venusView
+            spacecraftId || mercuryView || venusView || marsView
               ? false
               : detailMode
                 ? detailTab === 'stations' || detailTab === 'orbit'
@@ -363,18 +387,24 @@ export function SolarSystemScene({
           onSelectSatellite={onSelectSatellite}
         />
 
-        {mercurySelected && !detailMode && !spacecraftId && !mercuryView && !venusView && (
+        {mercurySelected && !detailMode && !spacecraftId && !mercuryView && !venusView && !marsView && (
           <PlanetOrbiters bodyId="mercury" stageRadius={1.02}>
             <MercuryOrbitCrafts playing={mercuryPlaying} onSelectCraft={onSelectMercuryCraft} />
           </PlanetOrbiters>
         )}
-        {venusSelected && !detailMode && !spacecraftId && !mercuryView && !venusView && (
+        {venusSelected && !detailMode && !spacecraftId && !mercuryView && !venusView && !marsView && (
           <PlanetOrbiters bodyId="venus" stageRadius={0.92}>
             <VenusOrbitCrafts playing={venusPlaying} onSelectCraft={onSelectVenusCraft} />
           </PlanetOrbiters>
         )}
 
-        {!detailMode && !spacecraftId && !mercuryView && !venusView && (
+        {marsSelected && !detailMode && !spacecraftId && !mercuryView && !venusView && !marsView && (
+          <PlanetOrbiters bodyId="mars" stageRadius={0.92}>
+            <MarsOrbitCrafts playing={marsPlaying} onSelectCraft={onSelectMarsCraft} />
+          </PlanetOrbiters>
+        )}
+
+        {!detailMode && !spacecraftId && !mercuryView && !venusView && !marsView && (
           <AsteroidBelt scaleMode={scaleMode} quality={quality} clockRef={clockRef} />
         )}
 
@@ -422,7 +452,37 @@ export function SolarSystemScene({
             singleLanderId={spacecraftId}
           />
         )}
-        {spacecraftId && !isVenusLanderId(spacecraftId) && SPACECRAFT_DEF_BY_ID[spacecraftId] && (
+        {marsView && (
+          <MarsStage
+            view={marsView}
+            explode={marsExplode}
+            selectedLayerId={marsLayerId}
+            onSelectLayer={onSelectMarsLayer}
+            focusCraftId={marsFocusId}
+            onSelectCraft={onSelectMarsCraft}
+            playing={marsPlaying}
+            showLabels={showLabels}
+            onOpenLander={onOpenMarsLander}
+          />
+        )}
+
+        {/* Mars rovers/landers are studied on the Mars terrain itself,
+            only the selected craft — never black-background showcase. */}
+        {isMarsLanderId(spacecraftId) && (
+          <MarsStage
+            view="surface"
+            explode={marsExplode}
+            selectedLayerId={marsLayerId}
+            onSelectLayer={onSelectMarsLayer}
+            focusCraftId={null}
+            onSelectCraft={onSelectMarsCraft}
+            playing={marsPlaying}
+            showLabels={showLabels}
+            onOpenLander={onOpenMarsLander}
+            singleLanderId={spacecraftId}
+          />
+        )}
+        {spacecraftId && !isVenusLanderId(spacecraftId) && !isMarsLanderId(spacecraftId) && SPACECRAFT_DEF_BY_ID[spacecraftId] && (
           <SpacecraftStage
             key={spacecraftId}
             def={SPACECRAFT_DEF_BY_ID[spacecraftId]}
@@ -447,6 +507,9 @@ export function SolarSystemScene({
           venusView={venusView}
           venusFocusId={venusFocusId}
           venusNonce={venusNonce}
+          marsView={marsView}
+          marsFocusId={marsFocusId}
+          marsNonce={marsNonce}
           panelOpen={panelOpen}
         />
 

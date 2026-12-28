@@ -39,6 +39,7 @@ function VenusGlb({ scale = 1.25 }: { scale?: number }) {
     <group scale={scale}>
       <GlbModel
         url={VENUS_MODEL}
+        neutralize
         fallback={
           <LabelPill
             position={[0, -1.08, 0]}
@@ -66,7 +67,7 @@ function LabelPill({
       <button
         type="button"
         onClick={onClick}
-        className="pointer-events-auto whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-semibold leading-[1.7] text-white shadow-lg"
+        className="pointer-events-auto max-w-[42vw] truncate whitespace-nowrap rounded-full border px-1.5 py-0.5 text-[9px] font-semibold leading-[1.6] text-white shadow-lg"
         style={{ borderColor: `${accent}88`, background: 'rgba(6,10,25,0.88)' }}
       >
         {text}

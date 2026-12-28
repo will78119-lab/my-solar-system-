@@ -17,6 +17,8 @@ import type { EarthDetailTab } from '../../data/earthExplorer';
 import type { MercuryView } from '../../data/mercury';
 import type { VenusView } from '../../data/venus';
 import { VENUS_LANDERS, isVenusLanderId } from '../../data/venusLanders';
+import type { MarsView } from '../../data/mars';
+import { MARS_LANDERS, isMarsLanderId } from '../../data/mars';
 
 const DEG = Math.PI / 180;
 const OVERVIEW_FOV = 44;
@@ -55,11 +57,14 @@ interface CameraRigProps {
   venusView: VenusView | null;
   venusFocusId: string | null;
   venusNonce: number;
+  marsView: MarsView | null;
+  marsFocusId: string | null;
+  marsNonce: number;
   /** Main Information Module open: frame the planet in the visible band. */
   panelOpen: boolean;
 }
 
-type FlightKind = 'body' | 'detail-earth' | 'detail-station' | 'detail-orbit' | 'spacecraft' | 'mercury' | 'mercury-surface' | 'mercury-craft' | 'venus' | 'venus-surface' | 'venus-craft';
+type FlightKind = 'body' | 'detail-earth' | 'detail-station' | 'detail-orbit' | 'spacecraft' | 'mercury' | 'mercury-surface' | 'mercury-craft' | 'venus' | 'venus-surface' | 'venus-craft' | 'mars' | 'mars-surface' | 'mars-craft';
 
 interface Destination {
   position: THREE.Vector3;
@@ -158,8 +163,8 @@ function computeDestination(
     const tanH = tanV * Math.max(0.35, aspect);
     // Mercury/Venus orbiters reach ~3.1 / ~3.9 planet radii (incl.
     // labels); fitting only the disc clipped them at the portrait edges.
-    const fitHalfWidth = radius * (focusId === 'earth' ? 3.0 : focusId === 'venus' ? 3.9 : focusId === 'mercury' ? 3.1 : focusId === 'saturn' ? 2.4 : 1.45);
-    const fitHalfHeight = radius * (focusId === 'earth' ? 2.05 : focusId === 'venus' ? 2.5 : focusId === 'mercury' ? 2.1 : 1.45);
+    const fitHalfWidth = radius * (focusId === 'earth' ? 3.0 : focusId === 'venus' || focusId === 'mars' ? 3.9 : focusId === 'mercury' ? 3.1 : focusId === 'saturn' ? 2.4 : 1.45);
+    const fitHalfHeight = radius * (focusId === 'earth' ? 2.05 : focusId === 'venus' || focusId === 'mars' ? 2.5 : focusId === 'mercury' ? 2.1 : 1.45);
     distance = Math.max(distance, fitHalfWidth / (tanH * 0.92), fitHalfHeight / (tanV * 0.34));
   }
 
@@ -279,9 +284,10 @@ function computeDetailDestination(
   // Mercury sub-view for kind 'mercury' so each view frames its subject.
   if (
     kind === 'mercury' || kind === 'mercury-surface' || kind === 'mercury-craft' ||
-    kind === 'venus' || kind === 'venus-surface' || kind === 'venus-craft'
+    kind === 'venus' || kind === 'venus-surface' || kind === 'venus-craft' ||
+    kind === 'mars' || kind === 'mars-surface' || kind === 'mars-craft'
   ) {
-    const isVenus = kind.startsWith('venus');
+    const isVenus = kind.startsWith('venus') || kind.startsWith('mars');
     const fovM = 42;
     const tanVM = Math.tan((fovM * DEG) / 2);
     const tanHM = tanVM * Math.max(0.35, aspect);
@@ -334,6 +340,11 @@ function computeDetailDestination(
             fov: 50,
           };
     }
+    if (kind === 'mars-surface') {
+      return portraitM
+        ? { position: new THREE.Vector3(0, 11, 20), target: new THREE.Vector3(0, -2.5, -18), fov: 58 }
+        : { position: new THREE.Vector3(3.5, 8, 18), target: new THREE.Vector3(0, -1, -18), fov: 50 };
+    }
     if (kind === 'mercury-surface') {
       return portraitM
         ? {
@@ -347,7 +358,7 @@ function computeDetailDestination(
             fov: 46,
           };
     }
-    if ((kind === 'mercury-craft' || kind === 'venus-craft') && stationId) {
+    if ((kind === 'mercury-craft' || kind === 'venus-craft' || kind === 'mars-craft') && stationId) {
       const craft = registry.current.stations[stationId];
       const craftPos = craft ? craft.position.clone() : new THREE.Vector3(1.4, 0.4, 0);
       // Frame the midpoint between craft and Mercury so the craft reads
@@ -381,10 +392,13 @@ function computeDetailDestination(
         portraitM ? 0.17 : undefined,
       );
     }
-    if (subView === 'info' && !isVenus) {
+    if (subView === 'info' && kind.startsWith('mercury')) {
       // Globe + sodium tail: centre shifted toward the tail so its tip
       // fits instead of cropping at the right edge.
       return frameM(new THREE.Vector3(0.85, 0.18, 0), offset, 2.5, 1.5);
+    }
+    if (subView === 'moons' && kind.startsWith('mars')) {
+      return frameM(new THREE.Vector3(0, 0, 0), offset, 3.1, 1.7);
     }
     // moons / spacecraft history: globe alone, fully inside the band.
     return frameM(new THREE.Vector3(0, 0, 0), offset, 1.52, 1.52);
@@ -453,6 +467,14 @@ function computeDetailDestination(
     const offset = new THREE.Vector3(0.34, 0.3, 1).normalize();
     return frame(centre, offset, 2.6, height / 2 + 0.85);
   }
+  if (kind === 'spacecraft' && stationId && isMarsLanderId(stationId)) {
+    const lander = MARS_LANDERS.find((l) => l.id === stationId)!;
+    const small = stationId === 'ingenuity' || stationId === 'sojourner';
+    const height = (small ? 1.35 : 2.3) * 0.72 + 0.85;
+    const centre = new THREE.Vector3(lander.position[0], lander.position[1] + height / 2, lander.position[2]);
+    const offset = new THREE.Vector3(0.34, 0.3, 1).normalize();
+    return frame(centre, offset, 2.6, height / 2 + 0.85);
+  }
   if (kind === 'spacecraft' && stationId) {
     const craft = registry.current.stations[stationId];
     const craftRadius = craft ? craft.radius : 0.48;
@@ -495,7 +517,7 @@ function computeDetailDestination(
   return frame(earthPos, offset, earthRadius * 1.7, earthRadius * 1.2);
 }
 
-export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, detailMode, detailTab, orbitFocusId, detailStationId, detailNonce, spacecraftId, spacecraftNonce, mercuryView, mercuryFocusId, mercuryNonce, venusView, venusFocusId, venusNonce, panelOpen }: CameraRigProps) {
+export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, detailMode, detailTab, orbitFocusId, detailStationId, detailNonce, spacecraftId, spacecraftNonce, mercuryView, mercuryFocusId, mercuryNonce, venusView, venusFocusId, venusNonce, marsView, marsFocusId, marsNonce, panelOpen }: CameraRigProps) {
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const registry = useSceneRegistry();
   const { camera, size } = useThree();
@@ -528,6 +550,11 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
   const venusFocusIdRef = useRef<string | null>(venusFocusId);
   venusFocusIdRef.current = venusFocusId;
   const lastVenusNonceRef = useRef(venusNonce);
+  const marsRef = useRef<MarsView | null>(marsView);
+  marsRef.current = marsView;
+  const marsFocusIdRef = useRef<string | null>(marsFocusId);
+  marsFocusIdRef.current = marsFocusId;
+  const lastMarsNonceRef = useRef(marsNonce);
   const lastSpacecraftNonceRef = useRef(spacecraftNonce);
   const lastDetailNonceRef = useRef(detailNonce);
   // Previous Mercury/Venus sub-view (null = stage not mounted). Tracked by
@@ -535,14 +562,17 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
   // still reads the view it is transitioning *from*.
   const prevMercuryViewRef = useRef<MercuryView | null>(null);
   const prevVenusViewRef = useRef<VenusView | null>(null);
+  const prevMarsViewRef = useRef<MarsView | null>(null);
   // The Venus surface descent plays only on the first entry; returning
   // (e.g. from a spacecraft page) lands settled instead of replaying it.
   const venusSurfaceVisitedRef = useRef(false);
+  const marsSurfaceVisitedRef = useRef(false);
   const detailFollowRef = useRef<{ key: string; lastPosition: THREE.Vector3 } | null>(null);
   // After a flight ends, the camera keeps travelling with the focused planet.
   const followRef = useRef<{ id: BodyId; lastPosition: THREE.Vector3 } | null>(null);
   // Visible journey: glowing path line + marker shown during body flights.
   const pathRef = useRef<THREE.Line | null>(null);
+  const pathPointsRef = useRef<THREE.Points | null>(null);
   const pathMarkerRef = useRef<THREE.Mesh>(null);
   const pathPositions = useMemo(() => new Float32Array(65 * 3), []);
   const pathLine = useMemo(() => {
@@ -555,6 +585,15 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
     line.frustumCulled = false;
     line.visible = false;
     line.renderOrder = 5;
+    // Dotted overlay: 1px lines vanish in portrait, points stay visible.
+    const points = new THREE.Points(
+      geometry,
+      new THREE.PointsMaterial({ color: '#a5f3fc', size: 0.22, sizeAttenuation: true, transparent: true, opacity: 0.95, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false }),
+    );
+    points.frustumCulled = false;
+    points.visible = false;
+    points.renderOrder = 6;
+    pathPointsRef.current = points;
     return line;
   }, [pathPositions]);
   pathRef.current = pathLine;
@@ -623,9 +662,10 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
       const isStageKind =
         kind === 'mercury' || kind === 'mercury-craft' ||
         kind === 'venus' || kind === 'venus-craft' ||
-        (kind === 'spacecraft' && isVenusLanderId(stationId));
+        kind === 'mars' || kind === 'mars-craft' ||
+        (kind === 'spacecraft' && (isVenusLanderId(stationId) || isMarsLanderId(stationId)));
       const settle = entry === 'settle' || (isStageKind && longest > 14);
-      if (settle && kind === 'venus-surface') {
+      if (settle && (kind === 'venus-surface' || kind === 'mars-surface')) {
         // Deep-link / first entry from outside the stage: begin the
         // descent high in the acid clouds instead of across the
         // whole solar system.
@@ -656,10 +696,10 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
       }
       // Detail transitions are quick cuts (~1s), never a long warp flight:
       // in Stations mode Earth is hidden and must not sweep through frame.
-      const duration = settle && kind !== 'venus-surface'
+      const duration = settle && kind !== 'venus-surface' && kind !== 'mars-surface'
         ? 0.55
-        : kind === 'venus-surface'
-          ? 3.0 // slow descent through the acid clouds to the plains
+        : kind === 'venus-surface' || kind === 'mars-surface'
+          ? 3.0 // slow descent to the surface
           : kind === 'mercury-surface'
           ? 1.15 // quick descent; a long one filled the frame with plain terrain
           : kind !== 'body'
@@ -685,16 +725,16 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
         startTarget,
         startFov,
         arcHeight:
-          kind === 'venus-surface'
+          kind === 'venus-surface' || kind === 'mars-surface'
             ? 9
             : kind === 'mercury-surface'
             ? 2.2
             : kind !== 'body'
               ? 0
-              : THREE.MathUtils.clamp(travel * 0.38, 0.6, 20),
+              : THREE.MathUtils.clamp(travel * 0.5, 0.8, 26),
         sideArc: kind !== 'body' ? 0 : THREE.MathUtils.clamp(travel * 0.16, 0.2, 9),
         sideDirection,
-        warpAmount: kind !== 'body' ? 0 : THREE.MathUtils.clamp(longest * 0.07, 1.2, 5),
+        warpAmount: kind !== 'body' ? 0 : THREE.MathUtils.clamp(longest * 0.04, 0.6, 2.5),
       };
 
       // No warp overlay for detail transitions: its blue flash + dark
@@ -732,7 +772,7 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
     // Entering detail also bumps the body command to Earth; the detail
     // flight (next effect) owns the camera, so never start a body flight
     // that would sweep past a huge Earth disc first.
-    if (detailRef.current.detailMode || spacecraftRef.current || mercuryRef.current || venusRef.current) return;
+    if (detailRef.current.detailMode || spacecraftRef.current || mercuryRef.current || venusRef.current || marsRef.current) return;
     if (detailRef.current.detailMode && scaleChanged && !nonceChanged) {
       const stationId =
         detailRef.current.detailTab === 'orbit'
@@ -834,6 +874,24 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
     else startFlight('venus', undefined, 'venus', venusView, entry);
   }, [venusNonce, venusView, venusFocusId, startFlight]);
 
+  useLayoutEffect(() => {
+    if (!mountedRef.current) return;
+    if (marsNonce === lastMarsNonceRef.current) return;
+    lastMarsNonceRef.current = marsNonce;
+    if (!marsView) return;
+    const entry = prevMarsViewRef.current === null ? 'settle' : 'fly';
+    if (marsView === 'surface') {
+      if (marsSurfaceVisitedRef.current) {
+        startFlight('mars', undefined, 'mars-surface', null, 'instant');
+      } else {
+        marsSurfaceVisitedRef.current = true;
+        startFlight('mars', undefined, 'mars-surface', null, prevMarsViewRef.current === null ? 'settle' : 'fly');
+      }
+    } else if (marsView === 'orbit' && marsFocusId)
+      startFlight('mars', undefined, 'mars-craft', `mars-${marsFocusId}`, entry);
+    else startFlight('mars', undefined, 'mars', marsView, entry);
+  }, [marsNonce, marsView, marsFocusId, startFlight]);
+
   // Declared after the flight effects so they read the previous view
   // before these update it (including exits to the hub, which change the
   // view without bumping the nonce).
@@ -843,6 +901,9 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
   useLayoutEffect(() => {
     prevVenusViewRef.current = venusView;
   }, [venusView]);
+  useLayoutEffect(() => {
+    prevMarsViewRef.current = marsView;
+  }, [marsView]);
 
   useFrame((_, delta) => {
     const controls = controlsRef.current;
@@ -879,14 +940,18 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
       }
       // Mercury/Venus stages are origin-centred; follow a focused
       // orbiter if any.
-      if (mercuryRef.current || venusRef.current) {
+      if (mercuryRef.current || venusRef.current || marsRef.current) {
         const stageKey = mercuryRef.current
           ? mercuryFocusIdRef.current
             ? `mercury-${mercuryFocusIdRef.current}`
             : null
-          : venusFocusIdRef.current
-            ? `venus-${venusFocusIdRef.current}`
-            : null;
+          : venusRef.current
+            ? venusFocusIdRef.current
+              ? `venus-${venusFocusIdRef.current}`
+              : null
+            : marsFocusIdRef.current
+              ? `mars-${marsFocusIdRef.current}`
+              : null;
         const live = stageKey ? registry.current.stations[stageKey] : undefined;
         if (live && stageKey) {
           const key = stageKey;
@@ -972,6 +1037,7 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
     if (pathRef.current && pathMarkerRef.current) {
       const showPath = flight.kind === 'body' && t < 1;
       pathRef.current.visible = showPath;
+      if (pathPointsRef.current) pathPointsRef.current.visible = showPath;
       pathMarkerRef.current.visible = showPath;
       if (showPath) {
         for (let i = 0; i < 65; i += 1) {
@@ -1024,17 +1090,18 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
       rotateSpeed: 0.6,
       zoomSpeed: 0.85,
       panSpeed: 0.8,
-      minDistance: detailMode || spacecraftId || mercuryView || venusView ? 0.03 : 0.14,
+      minDistance: detailMode || spacecraftId || mercuryView || venusView || marsView ? 0.03 : 0.14,
       maxDistance: 650,
       minPolarAngle: 0.06,
       maxPolarAngle: Math.PI - 0.06,
     }),
-    [detailMode, spacecraftId, mercuryView, venusView],
+    [detailMode, spacecraftId, mercuryView, venusView, marsView],
   );
 
   return (
     <>
       <primitive object={pathLine} />
+      {pathPointsRef.current && <primitive object={pathPointsRef.current} />}
       <mesh ref={pathMarkerRef} visible={false} frustumCulled={false} renderOrder={6}>
         <sphereGeometry args={[1, 16, 12]} />
         <meshBasicMaterial color="#a5f3fc" transparent opacity={0.95} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />

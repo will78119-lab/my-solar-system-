@@ -50,6 +50,7 @@ const SCOPE_LABEL: Record<SpacecraftPlanetScope, { my: string; en: string }> = {
   earth: { my: 'ကမ္ဘာနှင့် သက်ဆိုင်သော အာကာသယာဉ်များ', en: 'Earth spacecraft' },
   mercury: { my: 'မာကျူရီနှင့် သက်ဆိုင်သော အာကာသယာဉ်များ', en: 'Mercury spacecraft' },
   venus: { my: 'သောကြာဂြိုဟ်နှင့် သက်ဆိုင်သော အာကာသယာဉ်များ', en: 'Venus spacecraft' },
+  mars: { my: 'အင်္ဂါဂြိုဟ်နှင့် သက်ဆိုင်သော အာကာသယာဉ်များ', en: 'Mars spacecraft' },
 };
 
 export function SpacecraftGallery({

@@ -33,6 +33,7 @@ function MercuryGlb({ scale = 1.25 }: { scale?: number }) {
     <group scale={scale}>
       <GlbModel
         url={MERCURY_MODEL}
+        neutralize
         fallback={
           <LabelPill
             position={[0, -1.08, 0]}
@@ -60,7 +61,7 @@ function LabelPill({
       <button
         type="button"
         onClick={onClick}
-        className="pointer-events-auto whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-semibold leading-[1.7] text-white shadow-lg"
+        className="pointer-events-auto max-w-[42vw] truncate whitespace-nowrap rounded-full border px-1.5 py-0.5 text-[9px] font-semibold leading-[1.6] text-white shadow-lg"
         style={{ borderColor: `${accent}88`, background: 'rgba(6,10,25,0.88)' }}
       >
         {text}
@@ -84,9 +85,9 @@ function MercuryGlobe({ sodiumTail = false, scale = 1.25 }: { sodiumTail?: boole
         <mesh position={[2.05, 0.62, -0.35]} rotation={[0, 0, Math.PI / 2 + 0.42]}>
           <coneGeometry args={[0.36, 2.3, 32, 1, true]} />
           <meshBasicMaterial
-            color="#f59e0b"
+            color="#cbd5e1"
             transparent
-            opacity={0.16}
+            opacity={0.07}
             blending={THREE.AdditiveBlending}
             depthWrite={false}
             side={THREE.DoubleSide}

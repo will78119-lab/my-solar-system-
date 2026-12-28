@@ -3,6 +3,7 @@ import { ArrowLeftRight, Database, Rocket } from 'lucide-react';
 import type { BodyId } from '../../data/solarSystem';
 import type { MercuryCraftId, MercuryView } from '../../data/mercury';
 import type { VenusCraftId, VenusView } from '../../data/venus';
+import type { MarsCraftId, MarsView } from '../../data/mars';
 import { useI18n } from '../../i18n';
 import { SearchBox } from './SearchBox';
 
@@ -61,9 +62,10 @@ interface TopBarProps {
   onOpenEarthOrbit: () => void;
   onOpenMercury: (view: MercuryView, craftId?: MercuryCraftId | null) => void;
   onOpenVenus: (view: VenusView, craftId?: VenusCraftId | null) => void;
+  onOpenMars: (view: MarsView, craftId?: MarsCraftId | null) => void;
 }
 
-export function TopBar({ onOpenSources, onHome, onSelectBody, onSelectSatellite, onOpenSpacecraft, onSelectSpacecraft, onOpenEarthOrbit, onOpenMercury, onOpenVenus }: TopBarProps) {
+export function TopBar({ onOpenSources, onHome, onSelectBody, onSelectSatellite, onOpenSpacecraft, onSelectSpacecraft, onOpenEarthOrbit, onOpenMercury, onOpenVenus, onOpenMars }: TopBarProps) {
   const { lang, setLang, numeralStyle, toggleNumeralStyle, t } = useI18n();
 
   const numeralName =
@@ -119,6 +121,7 @@ export function TopBar({ onOpenSources, onHome, onSelectBody, onSelectSatellite,
             onOpenEarthOrbit={onOpenEarthOrbit}
             onOpenMercury={onOpenMercury}
             onOpenVenus={onOpenVenus}
+            onOpenMars={onOpenMars}
           />
 
           <div

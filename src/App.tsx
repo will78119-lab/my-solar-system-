@@ -10,8 +10,10 @@ import { EarthExplorer, type EarthView } from './components/ui/EarthExplorer';
 import { EarthDetailPanel } from './components/ui/EarthDetailPanel';
 import { MercuryPanel } from './components/ui/MercuryPanel';
 import { VenusPanel } from './components/ui/VenusPanel';
+import { MarsPanel } from './components/ui/MarsPanel';
 import type { MercuryCraftId, MercuryLayerId, MercuryView } from './data/mercury';
 import type { VenusCraftId, VenusLayerId, VenusView } from './data/venus';
+import { isMarsLanderId, type MarsCraftId, type MarsLayerId, type MarsView } from './data/mars';
 import { SpacecraftGallery, SpacecraftPanel } from './components/ui/SpacecraftPanel';
 import { SPACECRAFT_IDS, type SpacecraftPlanetScope } from './data/spacecraft';
 import { isVenusLanderId } from './data/venusLanders';
@@ -59,6 +61,8 @@ interface InitialView {
   mercuryCraftId: MercuryCraftId | null;
   venusView: VenusView | null;
   venusCraftId: VenusCraftId | null;
+  marsView: MarsView | null;
+  marsCraftId: MarsCraftId | null;
   /** ?planet=mercury|venus&view=hub opens the hub menu, not orbit. */
   hubPlanet: BodyId | null;
 }
@@ -66,7 +70,7 @@ interface InitialView {
 /** Read ?planet=<id>&date=YYYY-MM-DD deep-link parameters, if present. */
 function readInitialView(): InitialView {
   if (typeof window === 'undefined')
-    return { planetId: null, dateMs: null, earthView: null, earthDetail: false, detailTab: 'interior', detailStationId: null, orbitFocusId: null, spacecraftId: null, spacecraftGallery: false, mercuryView: null, mercuryCraftId: null, venusView: null, venusCraftId: null, hubPlanet: null };
+    return { planetId: null, dateMs: null, earthView: null, earthDetail: false, detailTab: 'interior', detailStationId: null, orbitFocusId: null, spacecraftId: null, spacecraftGallery: false, mercuryView: null, mercuryCraftId: null, venusView: null, venusCraftId: null, marsView: null, marsCraftId: null, hubPlanet: null };
   try {
     const params = new URLSearchParams(window.location.search);
     const planet = params.get('planet');
@@ -123,10 +127,20 @@ function readInitialView(): InitialView {
       venusView && idParam && venusCraftIds.includes(idParam as VenusCraftId)
         ? (idParam as VenusCraftId)
         : null;
-    const spacecraftGallery = viewParam === 'spacecraft' && !spacecraftId && !mercuryView && !venusView;
-    return { planetId, dateMs, earthView, earthDetail: planetId === 'mercury' || planetId === 'venus' ? false : earthDetail, detailTab, detailStationId, orbitFocusId, spacecraftId: mercuryView || venusView ? null : spacecraftId, spacecraftGallery, mercuryView, mercuryCraftId, venusView, venusCraftId, hubPlanet: (viewParam === 'hub' || !viewParam) && (planetId === 'mercury' || planetId === 'venus') ? planetId : null };
+    const marsViews: MarsView[] = ['info', 'layers', 'orbit', 'surface', 'spacecraft', 'moons'];
+    const marsView: MarsView | null =
+      planetId === 'mars' && viewParam && marsViews.includes(viewParam as MarsView)
+        ? (viewParam as MarsView)
+        : null;
+    const marsCraftIds: MarsCraftId[] = ['mro', 'mars-odyssey', 'mars-express', 'maven', 'tgo', 'hope', 'tianwen-1', 'mgs', 'mangalyaan', 'mariner-9', 'mariner-4', 'mariner-6', 'mariner-7'];
+    const marsCraftId: MarsCraftId | null =
+      marsView && idParam && marsCraftIds.includes(idParam as MarsCraftId)
+        ? (idParam as MarsCraftId)
+        : null;
+    const spacecraftGallery = viewParam === 'spacecraft' && !spacecraftId && !mercuryView && !venusView && !marsView;
+    return { planetId, dateMs, earthView, earthDetail: planetId === 'mercury' || planetId === 'venus' || planetId === 'mars' ? false : earthDetail, detailTab, detailStationId, orbitFocusId, spacecraftId: mercuryView || venusView || marsView ? null : spacecraftId, spacecraftGallery, mercuryView, mercuryCraftId, venusView, venusCraftId, marsView, marsCraftId, hubPlanet: (viewParam === 'hub' || !viewParam) && (planetId === 'mercury' || planetId === 'venus' || planetId === 'mars') ? planetId : null };
   } catch {
-    return { planetId: null, dateMs: null, earthView: null, earthDetail: false, detailTab: 'interior', detailStationId: null, orbitFocusId: null, spacecraftId: null, spacecraftGallery: false, mercuryView: null, mercuryCraftId: null, venusView: null, venusCraftId: null, hubPlanet: null };
+    return { planetId: null, dateMs: null, earthView: null, earthDetail: false, detailTab: 'interior', detailStationId: null, orbitFocusId: null, spacecraftId: null, spacecraftGallery: false, mercuryView: null, mercuryCraftId: null, venusView: null, venusCraftId: null, marsView: null, marsCraftId: null, hubPlanet: null };
   }
 }
 
@@ -203,6 +217,14 @@ export default function App() {
   const [venusLayerId, setVenusLayerId] = useState<VenusLayerId>('clouds');
   const [venusFocusId, setVenusFocusId] = useState<VenusCraftId | null>(null);
   const [venusPlaying, setVenusPlaying] = useState(true);
+  const [marsView, setMarsView] = useState<MarsView | null>(null);
+  const [marsNonce, setMarsNonce] = useState(0);
+  const [marsExplode, setMarsExplode] = useState(0);
+  const marsExplodeRef = useRef(0);
+  const marsExplodeAnimRef = useRef<number | null>(null);
+  const [marsLayerId, setMarsLayerId] = useState<MarsLayerId>('atmosphere');
+  const [marsFocusId, setMarsFocusId] = useState<MarsCraftId | null>(null);
+  const [marsPlaying, setMarsPlaying] = useState(true);
   const [spacecraftId, setSpacecraftId] = useState<string | null>(null);
   const [spacecraftGalleryOpen, setSpacecraftGalleryOpen] = useState(false);
   // v2.4: planet context — inside a planet hub only that planet's craft
@@ -211,13 +233,17 @@ export default function App() {
   const [galleryScope, setGalleryScope] = useState<SpacecraftPlanetScope | null>(null);
   const [spacecraftNonce, setSpacecraftNonce] = useState(0);
   const spacecraftReturnRef = useRef<
-    'overview' | 'earth-hub' | 'earth-stations' | 'earth-orbit' | 'mercury' | 'venus'
+    'overview' | 'earth-hub' | 'earth-stations' | 'earth-orbit' | 'mercury' | 'venus' | 'mars'
   >('overview');
   const mercuryReturnRef = useRef<{ view: MercuryView; craftId: MercuryCraftId | null }>({
     view: 'orbit',
     craftId: null,
   });
   const venusReturnRef = useRef<{ view: VenusView; craftId: VenusCraftId | null }>({
+    view: 'orbit',
+    craftId: null,
+  });
+  const marsReturnRef = useRef<{ view: MarsView; craftId: MarsCraftId | null }>({
     view: 'orbit',
     craftId: null,
   });
@@ -334,7 +360,7 @@ export default function App() {
       // spacecraft are around the real planet, and the Main
       // Information Module sits beside it. Mercury/Venus no longer
       // swap to a separate stage/model on landing.
-      const fromStage: BodyId | null = mercuryView ? 'mercury' : venusView ? 'venus' : null;
+      const fromStage: BodyId | null = mercuryView ? 'mercury' : venusView ? 'venus' : marsView ? 'mars' : null;
       const fromId: BodyId | null = fromStage ?? command.focusId;
       cancelTravel();
       setCompareOpen(false);
@@ -352,13 +378,14 @@ export default function App() {
       if (id === 'earth') setSatelliteLayers({ stations: true, telescopes: true, navigation: true, weather: true, communications: true, observation: true });
       if (id === 'mercury') setMercuryPlaying(true);
       if (id === 'venus') setVenusPlaying(true);
+      if (id === 'mars') setMarsPlaying(true);
       if (playingBeforeDetailRef.current !== null) {
         clockRef.current.playing = playingBeforeDetailRef.current;
         setPlaying(playingBeforeDetailRef.current);
         playingBeforeDetailRef.current = null;
       }
       setSelectedId(id);
-      updateUrl(id, id === 'mercury' || id === 'venus' ? 'hub' : null);
+      updateUrl(id, id === 'mercury' || id === 'venus' || id === 'mars' ? 'hub' : null);
       // Planet-to-planet (or out of a detail stage): module opens on
       // landing so the travel flight is fully visible. From the
       // overview it opens at once, like Earth always has.
@@ -385,7 +412,7 @@ export default function App() {
         flyToTarget();
       }
     },
-    [updateUrl, mercuryView, venusView, command.focusId, spacecraftId, cancelTravel, armInspectorDelay],
+    [updateUrl, mercuryView, venusView, marsView, command.focusId, spacecraftId, cancelTravel, armInspectorDelay],
   );
 
   const handleDeselect = useCallback(() => {
@@ -402,6 +429,8 @@ export default function App() {
     setMercuryFocusId(null);
     setVenusView(null);
     setVenusFocusId(null);
+    setMarsView(null);
+    setMarsFocusId(null);
     setSpacecraftGalleryOpen(false);
     if (playingBeforeDetailRef.current !== null) {
       clockRef.current.playing = playingBeforeDetailRef.current;
@@ -414,7 +443,7 @@ export default function App() {
     // is — no flight, no fly-from-the-Sun view, and NOT the
     // solar-system view. Only the explicit Back button does that.
     // (From an origin detail stage, cut straight beside the planet.)
-    if ((mercuryView || venusView || spacecraftId) && command.focusId) {
+    if ((mercuryView || venusView || marsView || spacecraftId) && command.focusId) {
       setCommand((prev) => ({ focusId: prev.focusId, nonce: prev.nonce + 1, instant: true }));
     } else if (command.focusId) {
       // Re-centre the planet alone (it was framed in the band above /
@@ -422,7 +451,7 @@ export default function App() {
       setCommand((prev) => ({ focusId: prev.focusId, nonce: prev.nonce + 1, reframe: true }));
     }
     updateUrl(command.focusId);
-  }, [updateUrl, command.focusId, cancelTravel, mercuryView, venusView, spacecraftId]);
+  }, [updateUrl, command.focusId, cancelTravel, mercuryView, venusView, marsView, spacecraftId]);
 
   const handleReset = useCallback(() => {
     // Home means home: leave every stage/detail/showcase, close every
@@ -442,6 +471,8 @@ export default function App() {
     setMercuryFocusId(null);
     setVenusView(null);
     setVenusFocusId(null);
+    setMarsView(null);
+    setMarsFocusId(null);
     setSpacecraftGalleryOpen(false);
     cancelTravel();
     setFlight(null);
@@ -452,6 +483,9 @@ export default function App() {
     venusExplodeRef.current = 0;
     setVenusExplode(0);
     setVenusLayerId('clouds');
+    marsExplodeRef.current = 0;
+    setMarsExplode(0);
+    setMarsLayerId('atmosphere');
     clockRef.current.ms = Date.now();
     clockRef.current.speedDaysPerSec = speedDaysPerSec(DEFAULT_SPEED);
     clockRef.current.playing = true;
@@ -493,6 +527,8 @@ export default function App() {
       setMercuryFocusId(null);
       setVenusView(null);
       setVenusFocusId(null);
+      setMarsView(null);
+      setMarsFocusId(null);
       setSpacecraftId(null);
       setSpacecraftGalleryOpen(false);
       setSelectedId('earth');
@@ -576,6 +612,8 @@ export default function App() {
       setSpacecraftId(null);
       setVenusView(null);
       setVenusFocusId(null);
+      setMarsView(null);
+      setMarsFocusId(null);
       setSpacecraftGalleryOpen(false);
       setSelectedId('mercury');
       if (command.focusId !== 'mercury') {
@@ -685,6 +723,8 @@ export default function App() {
     restorePlayingAfterDetail();
     setVenusView(null);
     setVenusFocusId(null);
+    setMarsView(null);
+    setMarsFocusId(null);
     setSelectedId('venus');
     setInspectorOpen(false);
     armInspectorDelay();
@@ -728,8 +768,94 @@ export default function App() {
     setVenusExplode(value);
   }, []);
 
+  const enterMarsDetail = useCallback(
+    (view: MarsView, craftId: MarsCraftId | null = null) => {
+      cancelTravel();
+      setCompareOpen(false);
+      setSourcesOpen(false);
+      setEarthExplorerOpen(false);
+      setEarthDetail(false);
+      setSpacecraftId(null);
+      setMercuryView(null);
+      setMercuryFocusId(null);
+      setVenusView(null);
+      setVenusFocusId(null);
+      setSpacecraftGalleryOpen(false);
+      setSelectedId('mars');
+      if (command.focusId !== 'mars') {
+        setCommand((prev) => ({ focusId: 'mars', nonce: prev.nonce + 1 }));
+      }
+      setInspectorOpen(false);
+      if (playingBeforeDetailRef.current === null) {
+        playingBeforeDetailRef.current = clockRef.current.playing;
+      }
+      clockRef.current.playing = false;
+      setPlaying(false);
+      setMarsPlaying(true);
+      setMarsFocusId(craftId);
+      if (view === 'layers') {
+        setMarsLayerId('atmosphere');
+        marsExplodeRef.current = 0;
+        setMarsExplode(0);
+      }
+      setMarsView(view);
+      setMarsNonce((prev) => prev + 1);
+      updateUrl('mars', view, craftId);
+    },
+    [command.focusId, updateUrl],
+  );
+
+  const exitMarsDetail = useCallback(() => {
+    restorePlayingAfterDetail();
+    setMarsView(null);
+    setMarsFocusId(null);
+    setMarsView(null);
+    setMarsFocusId(null);
+    setSelectedId('mars');
+    setInspectorOpen(false);
+    armInspectorDelay();
+    pendingInspectorArmedRef.current = true;
+    setCommand((prev) => ({ focusId: 'mars', nonce: prev.nonce + 1 }));
+    updateUrl('mars', 'hub');
+  }, [restorePlayingAfterDetail, updateUrl, armInspectorDelay]);
+
+  const selectMarsCraft = useCallback(
+    (craftId: MarsCraftId | null) => {
+      setMarsFocusId(craftId);
+      setMarsNonce((prev) => prev + 1);
+      updateUrl('mars', 'orbit', craftId);
+    },
+    [updateUrl],
+  );
+
+  const animateMarsExplode = useCallback((target: number) => {
+    if (marsExplodeAnimRef.current !== null) cancelAnimationFrame(marsExplodeAnimRef.current);
+    const from = marsExplodeRef.current;
+    const start = performance.now();
+    const duration = 3800 * Math.max(0.15, Math.abs(target - from));
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      const value = from + (target - from) * eased;
+      marsExplodeRef.current = value;
+      setMarsExplode(value);
+      if (t < 1) marsExplodeAnimRef.current = requestAnimationFrame(step);
+      else marsExplodeAnimRef.current = null;
+    };
+    marsExplodeAnimRef.current = requestAnimationFrame(step);
+  }, []);
+
+  const handleMarsExplodeChange = useCallback((value: number) => {
+    if (marsExplodeAnimRef.current !== null) {
+      cancelAnimationFrame(marsExplodeAnimRef.current);
+      marsExplodeAnimRef.current = null;
+    }
+    marsExplodeRef.current = value;
+    setMarsExplode(value);
+  }, []);
+
   const enterSpacecraft = useCallback(
-    (id: string, returnTo: 'overview' | 'earth-hub' | 'earth-stations' | 'earth-orbit' | 'mercury' | 'venus' = 'overview') => {
+    (id: string, returnTo: 'overview' | 'earth-hub' | 'earth-stations' | 'earth-orbit' | 'mercury' | 'venus' | 'mars' = 'overview') => {
       cancelTravel();
       if (id === 'venera') id = 'venera-13';
       if (!SPACECRAFT_IDS.includes(id)) return;
@@ -737,6 +863,7 @@ export default function App() {
       setSpacecraftScope(
         returnTo === 'mercury' ? 'mercury'
         : returnTo === 'venus' ? 'venus'
+        : returnTo === 'mars' ? 'mars'
         : returnTo.startsWith('earth') ? 'earth'
         : null,
       );
@@ -750,6 +877,8 @@ export default function App() {
       setMercuryFocusId(null);
       setVenusView(null);
       setVenusFocusId(null);
+      setMarsView(null);
+      setMarsFocusId(null);
       setInspectorOpen(false);
       setSpacecraftGalleryOpen(false);
       // Freeze simulation time while studying, like Earth Detailed Mode.
@@ -791,12 +920,16 @@ export default function App() {
       enterVenusDetail(venusReturnRef.current.view, venusReturnRef.current.craftId);
       return;
     }
+    if (spacecraftReturnRef.current === 'mars') {
+      enterMarsDetail(marsReturnRef.current.view, marsReturnRef.current.craftId);
+      return;
+    }
     restorePlayingAfterDetail();
     setSelectedId(null);
     setInspectorOpen(false);
     setCommand((prev) => ({ focusId: null, nonce: prev.nonce + 1 }));
     updateUrl(null);
-  }, [enterEarthDetail, enterMercuryDetail, enterVenusDetail, restorePlayingAfterDetail, updateUrl]);
+  }, [enterEarthDetail, enterMercuryDetail, enterVenusDetail, enterMarsDetail, restorePlayingAfterDetail, updateUrl]);
 
   const focusDetailStation = useCallback(
     (stationId: string | null) => {
@@ -863,6 +996,8 @@ export default function App() {
       enterMercuryDetail(initialView.mercuryView, initialView.mercuryCraftId);
     } else if (initialView.venusView) {
       enterVenusDetail(initialView.venusView, initialView.venusCraftId);
+    } else if (initialView.marsView) {
+      enterMarsDetail(initialView.marsView, initialView.marsCraftId);
     } else if (initialView.spacecraftId) {
       enterSpacecraft(initialView.spacecraftId);
     } else if (initialView.spacecraftGallery) {
@@ -879,7 +1014,7 @@ export default function App() {
         updateUrl('earth', initialView.earthView);
       }
     }
-  }, [loaded, initialView, handleSelect, updateUrl, enterEarthDetail, enterSpacecraft, enterMercuryDetail, enterVenusDetail]);
+  }, [loaded, initialView, handleSelect, updateUrl, enterEarthDetail, enterSpacecraft, enterMercuryDetail, enterVenusDetail, enterMarsDetail]);
 
   // Bottom-bar select/deselect (v2.5, standing rule for every planet):
   // tapping a planet selects it — Earth/Mercury/Venus immediately show
@@ -944,6 +1079,11 @@ export default function App() {
       url.searchParams.set('view', venusView);
       if (venusFocusId) url.searchParams.set('id', venusFocusId);
       else url.searchParams.delete('id');
+    } else if (marsView) {
+      url.searchParams.set('planet', 'mars');
+      url.searchParams.set('view', marsView);
+      if (marsFocusId) url.searchParams.set('id', marsFocusId);
+      else url.searchParams.delete('id');
     } else if (spacecraftId) {
       url.searchParams.delete('planet');
       url.searchParams.set('view', 'spacecraft');
@@ -963,7 +1103,7 @@ export default function App() {
       url.searchParams.set('view', earthView);
     } else if (
       inspectorOpen &&
-      (command.focusId === 'mercury' || command.focusId === 'venus')
+      (command.focusId === 'mercury' || command.focusId === 'venus' || command.focusId === 'mars')
     ) {
       url.searchParams.set('view', 'hub');
       url.searchParams.delete('id');
@@ -989,7 +1129,7 @@ export default function App() {
         updateUrl(command.focusId);
       }
     }
-  }, [command.focusId, mercuryView, mercuryFocusId, venusView, venusFocusId, spacecraftId, earthDetail, detailTab, detailStationId, orbitFocusId, earthExplorerOpen, earthView, inspectorOpen, updateUrl]);
+  }, [command.focusId, mercuryView, mercuryFocusId, venusView, venusFocusId, marsView, marsFocusId, spacecraftId, earthDetail, detailTab, detailStationId, orbitFocusId, earthExplorerOpen, earthView, inspectorOpen, updateUrl]);
 
   const handleScreenshot = useCallback(() => {
     const canvas = document.querySelector('canvas');
@@ -1127,6 +1267,7 @@ export default function App() {
             earthSelected={selectedId === 'earth' && !inspectorPending}
             mercurySelected={selectedId === 'mercury' && !inspectorPending}
             venusSelected={selectedId === 'venus' && !inspectorPending}
+            marsSelected={selectedId === 'mars' && !inspectorPending}
             detailMode={earthDetail}
             detailTab={detailTab}
             orbitFocusId={orbitFocusId}
@@ -1152,9 +1293,21 @@ export default function App() {
             venusFocusId={venusFocusId}
             onSelectVenusCraft={(id) => (venusView ? selectVenusCraft(id) : enterVenusDetail('orbit', id))}
             venusPlaying={venusPlaying}
+            marsView={marsView}
+            marsNonce={marsNonce}
+            marsExplode={marsExplode}
+            marsLayerId={marsLayerId}
+            onSelectMarsLayer={setMarsLayerId}
+            marsFocusId={marsFocusId}
+            onSelectMarsCraft={(id) => (marsView ? selectMarsCraft(id) : enterMarsDetail('orbit', id))}
+            marsPlaying={marsPlaying}
             onOpenLander={(id) => {
               venusReturnRef.current = { view: 'surface', craftId: null };
               enterSpacecraft(id, 'venus');
+            }}
+            onOpenMarsLander={(id) => {
+              marsReturnRef.current = { view: 'surface', craftId: null };
+              enterSpacecraft(id, 'mars');
             }}
             selectedLayerId={selectedLayerId}
             onSelectLayer={handleSelectLayer}
@@ -1170,7 +1323,7 @@ export default function App() {
 
       {/* Readability scrims (hidden on the Venus surface, where the
           dark bands would cut across the golden sky) */}
-      {venusView !== 'surface' && !isVenusLanderId(spacecraftId) && (
+      {venusView !== 'surface' && marsView !== 'surface' && !isVenusLanderId(spacecraftId) && !isMarsLanderId(spacecraftId) && (
         <>
           <div
             className="pointer-events-none fixed inset-x-0 top-0 z-10 h-36 bg-gradient-to-b from-[#02040c]/80 via-[#02040c]/30 to-transparent"
@@ -1193,6 +1346,7 @@ export default function App() {
         onOpenEarthOrbit={() => enterEarthDetail(null, 'orbit')}
         onOpenMercury={(view, craftId) => enterMercuryDetail(view, craftId ?? null)}
         onOpenVenus={(view, craftId) => enterVenusDetail(view, craftId ?? null)}
+        onOpenMars={(view, craftId) => enterMarsDetail(view, craftId ?? null)}
       />
 
       {sceneUnavailable ? (
@@ -1235,7 +1389,7 @@ export default function App() {
         </div>
       ) : (
         <>
-          {!earthDetail && !spacecraftId && !(mercuryView && !inspectorOpen) && !(venusView && !inspectorOpen) && (
+          {!earthDetail && !spacecraftId && !(mercuryView && !inspectorOpen) && !(venusView && !inspectorOpen) && !(marsView && !inspectorOpen) && (
           <ControlBar
             scaleMode={scaleMode}
             onScaleModeChange={setScaleMode}
@@ -1260,14 +1414,14 @@ export default function App() {
           />
           )}
 
-          {focusId === null && loaded && !spacecraftId && !mercuryView && !venusView ? (
+          {focusId === null && loaded && !spacecraftId && !mercuryView && !venusView && !marsView ? (
             <HeroIntro scaleMode={scaleMode} onExploreEarth={() => handleSelect('earth')} />
           ) : null}
 
-          {!earthDetail && !spacecraftId && !(mercuryView && !inspectorOpen) && !(venusView && !inspectorOpen) && <OrbitHints />}
+          {!earthDetail && !spacecraftId && !(mercuryView && !inspectorOpen) && !(venusView && !inspectorOpen) && !(marsView && !inspectorOpen) && <OrbitHints />}
 
           {/* Small persistent source credit (desktop) */}
-          {!earthDetail && !spacecraftId && !(mercuryView && !inspectorOpen) && !(venusView && !inspectorOpen) && (
+          {!earthDetail && !spacecraftId && !(mercuryView && !inspectorOpen) && !(venusView && !inspectorOpen) && !(marsView && !inspectorOpen) && (
           <button
             type="button"
             onClick={() => setSourcesOpen(true)}
@@ -1279,7 +1433,7 @@ export default function App() {
           </button>
           )}
 
-          {focusId !== null && selectedId === null && !earthDetail && !spacecraftId && !mercuryView && !venusView && (
+          {focusId !== null && selectedId === null && !earthDetail && !spacecraftId && !mercuryView && !venusView && !marsView && (
             <button
               type="button"
               onClick={handleReset}
@@ -1300,6 +1454,7 @@ export default function App() {
             onOpenSpacecraftGallery={() => { setGalleryScope('earth'); setSpacecraftGalleryOpen(true); }}
             onOpenMercuryDetail={(view) => enterMercuryDetail(view)}
             onOpenVenusDetail={(view) => enterVenusDetail(view)}
+            onOpenMarsDetail={(view) => enterMarsDetail(view)}
             distanceUnit={distanceUnit}
             tempUnit={tempUnit}
             onDistanceUnitChange={setDistanceUnit}
@@ -1380,6 +1535,27 @@ export default function App() {
               enterSpacecraft(id, 'venus');
             }}
           />
+
+          <MarsPanel
+            view={inspectorOpen ? null : marsView}
+            explode={marsExplode}
+            onExplodeChange={handleMarsExplodeChange}
+            onAnimateExplode={animateMarsExplode}
+            selectedLayerId={marsLayerId}
+            onSelectLayer={setMarsLayerId}
+            focusCraftId={marsFocusId}
+            onSelectCraft={selectMarsCraft}
+            playing={marsPlaying}
+            onTogglePlay={() => setMarsPlaying((prev) => !prev)}
+            onExit={exitMarsDetail}
+            onOpenSpacecraft={(id) => {
+              marsReturnRef.current = {
+                view: marsView ?? 'orbit',
+                craftId: marsView === 'orbit' ? marsFocusId : null,
+              };
+              enterSpacecraft(id, 'mars');
+            }}
+          />
         </>
       )}
 
@@ -1406,7 +1582,9 @@ export default function App() {
                   ? 'mercury'
                   : galleryScope === 'venus'
                     ? 'venus'
-                    : 'overview',
+                    : galleryScope === 'mars'
+                      ? 'mars'
+                      : 'overview',
           )
         }
       />

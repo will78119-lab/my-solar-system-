@@ -19,13 +19,12 @@ export interface SceneTextureAssets {
   usedRealTextures: boolean;
 }
 
-// Mercury/Venus intentionally absent: William's GLB models are the only
+// Mercury/Venus/Mars intentionally absent: William's GLB models are the only
 // rendering of those planets (v2.9), no old texture sphere anywhere.
 const TEXTURE_FILES = {
   earth: '2k_earth_daymap.jpg',
   earthClouds: '2k_earth_clouds.jpg',
   earthNight: '2k_earth_nightmap.jpg',
-  mars: '2k_mars.jpg',
   jupiter: '2k_jupiter.jpg',
   saturn: '2k_saturn.jpg',
   uranus: '2k_uranus.jpg',
@@ -668,7 +667,7 @@ async function buildSceneTextures(tier: QualityTier): Promise<SceneTextureAssets
   const planets: Partial<Record<PlanetId, PlanetTextureSet>> = {};
 
   for (const id of PLANET_ORDER) {
-    if (id === 'mercury' || id === 'venus') continue;
+    if (id === 'mercury' || id === 'venus' || id === 'mars') continue;
     const img = images[id as keyof typeof TEXTURE_FILES];
     let dayCanvas: HTMLCanvasElement;
     if (img) {

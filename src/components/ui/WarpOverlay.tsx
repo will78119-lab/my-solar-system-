@@ -28,9 +28,6 @@ export function WarpOverlay({ flight, onComplete }: WarpOverlayProps) {
         if (event.target === event.currentTarget) onComplete();
       }}
     >
-      <div className="warp-streaks" />
-      <div className="warp-flash" />
-      <div className="warp-vignette" />
       {flight.targetName ? (
         <div className="warp-caption">
           <Rocket className="h-3.5 w-3.5 text-cyan-200" aria-hidden="true" />

@@ -2,6 +2,7 @@ import { SPACECRAFT_CONTENT, type SpacecraftContent } from './spacecraftContent'
 import { MERCURY_CRAFT, type MercuryCraftId } from './mercury';
 import { VENUS_CRAFT, type VenusCraftId } from './venus';
 import { VENUS_LANDERS, VENUS_LANDER_CONTENT } from './venusLanders';
+import { MARS_CRAFT, MARS_LANDERS, MARS_LANDER_CONTENT } from './mars';
 
 export type { SpacecraftContent } from './spacecraftContent';
 
@@ -334,6 +335,40 @@ export const SPACECRAFT_DEFS: SpacecraftDef[] = [
       my: 'အချက်အလက် — NASA / Wikipedia · 3D model နေရာ — model လာမည်',
     },
   },
+  // --- Mars orbit/history craft (v3.1): real downloaded models where a
+  // licence-clean file exists, labelled slots otherwise (never drawn).
+  ...MARS_CRAFT.map((craft): SpacecraftDef => ({
+    id: craft.id,
+    model: craft.model,
+    modelSlot: !craft.model,
+    slotLabel: craft.model ? undefined : { en: `${craft.name.en} — model coming`, my: `${craft.name.en} — model လာမည်` },
+    modelScale: 0.5,
+    extent: 0.48,
+    height: 0.32,
+    yaw: 0.5,
+    accent: '#fb923c',
+    credit: craft.credit,
+  })),
+  // --- Mars surface craft (v3.1): studied on the Mars terrain itself.
+  ...MARS_LANDERS.map((lander): SpacecraftDef => ({
+    id: lander.id,
+    model: lander.model,
+    lander: true,
+    modelScale: lander.showcaseScale,
+    extent: 0.52,
+    height: 0.42,
+    yaw: lander.rotationY,
+    accent: '#f97316',
+    credit: ['phoenix', 'pathfinder', 'sojourner', 'zhurong'].includes(lander.id)
+      ? {
+          en: `${lander.creditName} 3D model by Space Radar (spaceradar.ai), MIT License`,
+          my: `${lander.creditName} 3D model by Space Radar (spaceradar.ai), MIT License`,
+        }
+      : {
+          en: `${lander.creditName} 3D model: NASA (public domain)`,
+          my: `${lander.creditName} 3D model: NASA (public domain)`,
+        },
+  })),
 ];
 
 export const SPACECRAFT_IDS = SPACECRAFT_DEFS.map((def) => def.id);
@@ -578,8 +613,32 @@ export const VENUS_SPACECRAFT_CONTENT: SpacecraftContent[] = VENUS_CRAFT.map((cr
   sources: craft.sources,
 }));
 
+export const MARS_SPACECRAFT_CONTENT: SpacecraftContent[] = MARS_CRAFT.map((craft) => ({
+  id: craft.id,
+  name: craft.name,
+  agency: craft.agency,
+  launchDate: craft.timeline[0]?.date ?? '',
+  launchVehicle: { en: 'See timeline', my: 'အချိန်ဇယားမှာ ကြည့်ပါ' },
+  launchSite: { en: 'See timeline', my: 'အချိန်ဇယားမှာ ကြည့်ပါ' },
+  missionType: craft.orbitLabel,
+  destination: { en: 'Mars', my: 'အင်္ဂါဂြိုဟ်' },
+  status: /operating|working/i.test(craft.status.en) ? 'active' : 'completed',
+  statusDetail: craft.status,
+  massKg: 0,
+  size: { en: `Orbit: ${craft.altitude.en}`, my: `ပတ်လမ်း — ${craft.altitude.my}` },
+  power: { en: `Period: ${craft.period.en}`, my: `တစ်ပတ်ကြာချိန် — ${craft.period.my}` },
+  overview: craft.overview,
+  history: craft.history,
+  timeline: craft.timeline,
+  instruments: craft.instruments,
+  discoveries: craft.discoveries,
+  technology: craft.overview,
+  funFacts: craft.facts,
+  sources: craft.sources,
+}));
+
 export const SPACECRAFT_BY_ID: Record<string, SpacecraftContent> = Object.fromEntries(
-  [...SPACECRAFT_CONTENT, ...MERCURY_SPACECRAFT_CONTENT, ...VENUS_SPACECRAFT_CONTENT, ...VENUS_LANDER_CONTENT].map((craft) => [craft.id, craft]),
+  [...SPACECRAFT_CONTENT, ...MERCURY_SPACECRAFT_CONTENT, ...VENUS_SPACECRAFT_CONTENT, ...VENUS_LANDER_CONTENT, ...MARS_SPACECRAFT_CONTENT, ...MARS_LANDER_CONTENT].map((craft) => [craft.id, craft]),
 );
 
 /** Gallery order = registry order, with content attached. */
@@ -591,7 +650,7 @@ export const SPACECRAFT_LIST: { def: SpacecraftDef; content: SpacecraftContent }
 
 /** Planet context for spacecraft browsing (v2.4): inside a planet hub only
  *  that planet's craft are listed; the top gallery/search stay global. */
-export type SpacecraftPlanetScope = 'earth' | 'mercury' | 'venus';
+export type SpacecraftPlanetScope = 'earth' | 'mercury' | 'venus' | 'mars';
 
 export const PLANET_SPACECRAFT_IDS: Record<SpacecraftPlanetScope, string[]> = {
   earth: ['iss', 'tiangong', 'hubble'],
@@ -599,6 +658,10 @@ export const PLANET_SPACECRAFT_IDS: Record<SpacecraftPlanetScope, string[]> = {
   venus: [
     ...VENUS_CRAFT.filter((craft) => craft.id !== 'venera').map((craft) => craft.id),
     ...VENUS_LANDERS.map((lander) => lander.id),
+  ],
+  mars: [
+    ...MARS_CRAFT.map((craft) => craft.id),
+    ...MARS_LANDERS.map((lander) => lander.id),
   ],
 };
 
