@@ -19,6 +19,7 @@ import type { VenusView } from '../../data/venus';
 import { VENUS_LANDERS, isVenusLanderId } from '../../data/venusLanders';
 import type { MarsView } from '../../data/mars';
 import { MARS_LANDERS, isMarsLanderId } from '../../data/mars';
+import { getGlowTexture } from './textures';
 
 const DEG = Math.PI / 180;
 const OVERVIEW_FOV = 44;
@@ -585,10 +586,11 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
     line.frustumCulled = false;
     line.visible = false;
     line.renderOrder = 5;
-    // Dotted overlay: 1px lines vanish in portrait, points stay visible.
+    // Dotted overlay: round glow texture + alphaTest — untextured points
+    // render as white squares (huge near camera, William's video).
     const points = new THREE.Points(
       geometry,
-      new THREE.PointsMaterial({ color: '#a5f3fc', size: 0.22, sizeAttenuation: true, transparent: true, opacity: 0.95, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false }),
+      new THREE.PointsMaterial({ color: '#a5f3fc', map: getGlowTexture(), alphaTest: 0.05, size: 0.14, sizeAttenuation: true, transparent: true, opacity: 0.95, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false }),
     );
     points.frustumCulled = false;
     points.visible = false;

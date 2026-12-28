@@ -524,7 +524,7 @@ function CloudPuffs() {
     <group ref={groupRef}>
       {puffs.map((puff, i) => (
         <sprite key={i} position={puff.position} scale={[puff.scale, puff.scale * 0.4, 1]}>
-          <spriteMaterial map={texture} transparent opacity={0.42} depthWrite={false} fog={false} />
+          <spriteMaterial map={texture} transparent opacity={0.42} alphaTest={0.02} depthWrite={false} fog={false} />
         </sprite>
       ))}
     </group>

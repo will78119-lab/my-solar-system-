@@ -556,6 +556,7 @@ function SunDisc() {
           map={glow}
           transparent
           opacity={0.55}
+          alphaTest={0.02}
           depthWrite={false}
           blending={THREE.AdditiveBlending}
         />
