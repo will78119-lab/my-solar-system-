@@ -374,11 +374,13 @@ function MarsMoons() {
 }
 
 // ------------------------------------------------------------- surface scene
-// Realistic Mars terrain built on the website side (William's CGTrader
-// 16K terrain is >100MB and cannot be sent): generated tileable 2K PBR
-// rusty-rock textures, displaced ground plane flattened where the
-// craft rest, instanced boulders, distant mesa ridge, butterscotch
-// sky, dust haze fog and pale Sun. Rovers/landers rest ON the ground.
+// Real Mars terrain shape: gol3ms '16K Seamless Mars Landscape
+// Terrain - Smooth Erosion' (CGTrader, royalty-free, credit in Data
+// Sources and the surface panel). William supplied heightmap-1k.obj
+// (105MB, 1024x1024 grid); it is baked to a 60KB 512px heightmap
+// (flattened only at the lander field) that displaces the ground
+// plane, tinted with the existing Mars PBR textures until
+// textures.zip arrives. Rovers/landers rest ON the ground.
 
 function DustSky() {
   const texture = useMemo(() => {
@@ -412,10 +414,10 @@ function useTerrainTextures() {
     '/textures/mars-terrain-color.webp',
     '/textures/mars-terrain-normal.webp',
     '/textures/mars-terrain-roughness.webp',
-    '/textures/mars-terrain-height.webp',
+    '/textures/mars-heightmap-gol3ms.png',
   ]);
   useMemo(() => {
-    [color, normal, rough, height].forEach((tex) => {
+    [color, normal, rough].forEach((tex) => {
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
       tex.repeat.set(14, 10);
@@ -426,21 +428,37 @@ function useTerrainTextures() {
   return { color, normal, rough, height };
 }
 
-function terrainHeight(x: number, z: number): number {
-  // Gentle undulation, flattened near the lander field (z -8..-30, |x|<30)
-  const flat = THREE.MathUtils.smoothstep(Math.abs(x), 26, 60) * 0.7
-    + THREE.MathUtils.smoothstep(-z, 34, 80) * 0.9
-    + THREE.MathUtils.smoothstep(z, -2, 26) * 0.5;
-  const h = Math.sin(x * 0.11 + z * 0.07) * 0.55
-    + Math.sin(x * 0.031 - z * 0.045) * 1.5
-    + Math.cos((x + z) * 0.21) * 0.22;
-  return h * Math.min(1, flat + 0.04) - Math.max(0, -z - 60) * 0.012;
+// Heightmap encoding: world y = pixel / 255 * 20 - 2, covering
+// x -170..170, z -170..90 (the ground plane extent).
+function makeHeightSampler(image: HTMLImageElement) {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  ctx.drawImage(image, 0, 0, size, size);
+  const data = ctx.getImageData(0, 0, size, size).data;
+  const at = (ix: number, iz: number) =>
+    data[(Math.min(size - 1, Math.max(0, iz)) * size + Math.min(size - 1, Math.max(0, ix))) * 4] / 255 * 20 - 2;
+  return (x: number, z: number): number => {
+    const fx = ((x + 170) / 340) * (size - 1);
+    const fz = ((z + 170) / 260) * (size - 1);
+    const ix = Math.floor(fx);
+    const iz = Math.floor(fz);
+    const tx = fx - ix;
+    const tz = fz - iz;
+    return (
+      at(ix, iz) * (1 - tx) * (1 - tz) + at(ix + 1, iz) * tx * (1 - tz)
+      + at(ix, iz + 1) * (1 - tx) * tz + at(ix + 1, iz + 1) * tx * tz
+    );
+  };
 }
 
 function MarsTerrain() {
-  const { color, normal, rough } = useTerrainTextures();
+  const { color, normal, rough, height } = useTerrainTextures();
+  const terrainHeight = useMemo(() => makeHeightSampler(height.image as HTMLImageElement), [height]);
   const geometry = useMemo(() => {
-    const geo = new THREE.PlaneGeometry(340, 260, 200, 150);
+    const geo = new THREE.PlaneGeometry(340, 260, 256, 196);
     geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < pos.count; i += 1) {
@@ -451,14 +469,14 @@ function MarsTerrain() {
     }
     geo.computeVertexNormals();
     return geo;
-  }, []);
+  }, [terrainHeight]);
   const rocks = useMemo(() => {
     let seed = 424242;
     const random = () => {
       seed = (seed * 1664525 + 1013904223) >>> 0;
       return seed / 4294967296;
     };
-    return Array.from({ length: 420 }, () => {
+    return Array.from({ length: 260 }, () => {
       const x = (random() - 0.5) * 150;
       const z = -random() * 95 + 14;
       const s = 0.08 + Math.pow(random(), 2.2) * 0.85;
@@ -469,7 +487,7 @@ function MarsTerrain() {
         tint: 0.75 + random() * 0.5,
       };
     });
-  }, []);
+  }, [terrainHeight]);
   const rockGeometry = useMemo(() => {
     const geo = new THREE.IcosahedronGeometry(1, 2);
     const pos = geo.attributes.position as THREE.BufferAttribute;
@@ -483,23 +501,7 @@ function MarsTerrain() {
     }
     geo.computeVertexNormals();
     return geo;
-  }, []);
-  const mesas = useMemo(() => {
-    let seed = 98765;
-    const random = () => {
-      seed = (seed * 1664525 + 1013904223) >>> 0;
-      return seed / 4294967296;
-    };
-    return Array.from({ length: 26 }, (_, i) => {
-      const angle = (i / 26) * Math.PI * 1.15 + Math.PI * 0.92;
-      const dist = 150 + random() * 90;
-      return {
-        position: [Math.cos(angle) * dist, -4 + random() * 3, Math.sin(angle) * dist - 60] as [number, number, number],
-        scale: [34 + random() * 46, 9 + random() * 15, 22 + random() * 26] as [number, number, number],
-        rotationY: random() * Math.PI,
-      };
-    });
-  }, []);
+  }, [terrainHeight]);
   return (
     <group>
       <mesh geometry={geometry} receiveShadow frustumCulled={false}>
@@ -530,12 +532,6 @@ function MarsTerrain() {
             metalness={0}
             flatShading
           />
-        </mesh>
-      ))}
-      {mesas.map((mesa, i) => (
-        <mesh key={i} position={mesa.position} rotation={[0, mesa.rotationY, 0]} scale={mesa.scale}>
-          <cylinderGeometry args={[0.72, 1, 1, 7]} />
-          <meshStandardMaterial color="#7c4526" roughness={1} metalness={0} flatShading />
         </mesh>
       ))}
     </group>

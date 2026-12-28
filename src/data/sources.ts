@@ -64,6 +64,13 @@ export const DATA_SOURCES: DataSource[] = [
     descKey: 'sources.spaceRadar.desc',
   },
   {
+    id: 'gol3msMarsTerrain',
+    url: 'https://www.cgtrader.com/designers/gol3ms',
+    host: 'cgtrader.com',
+    titleKey: 'sources.gol3msMarsTerrain.title',
+    descKey: 'sources.gol3msMarsTerrain.desc',
+  },
+  {
     id: 'wikipedia',
     url: 'https://en.wikipedia.org/wiki/List_of_Solar_System_probes',
     host: 'en.wikipedia.org',

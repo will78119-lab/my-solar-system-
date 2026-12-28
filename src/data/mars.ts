@@ -988,18 +988,18 @@ export interface MarsLanderPlacement {
 }
 
 export const MARS_LANDERS: MarsLanderPlacement[] = [
-  { id: 'viking-1', model: '/models/viking-lander.glb', modelUrl: '/models/viking-lander.glb', position: [-21, 0.02, -10], rotationY: 0.6, showcaseScale: 0.5, creditName: 'Viking 1' },
-  { id: 'viking-2', model: '/models/viking-lander.glb', modelUrl: '/models/viking-lander.glb', position: [-14, 0.03, -12], rotationY: -0.5, showcaseScale: 0.5, creditName: 'Viking 2' },
-  { id: 'pathfinder', model: '/models/pathfinder.glb', modelUrl: '/models/pathfinder.glb', position: [-7, 0.02, -10], rotationY: 0.3, showcaseScale: 0.7, creditName: 'Mars Pathfinder' },
-  { id: 'sojourner', model: '/models/pathfinder.glb', modelUrl: '/models/pathfinder.glb', position: [-3.5, 0.02, -8.5], rotationY: 1.0, showcaseScale: 1.4, creditName: 'Sojourner' },
-  { id: 'spirit', model: '/models/opportunity.glb', modelUrl: '/models/opportunity.glb', position: [0, 0.03, -11], rotationY: -0.7, showcaseScale: 0.8, creditName: 'Spirit' },
-  { id: 'opportunity', model: '/models/opportunity.glb', modelUrl: '/models/opportunity.glb', position: [7, 0.02, -10], rotationY: 0.8, showcaseScale: 0.8, creditName: 'Opportunity' },
-  { id: 'phoenix', model: '/models/phoenix.glb', modelUrl: '/models/phoenix.glb', position: [14, 0.03, -12], rotationY: -0.3, showcaseScale: 0.6, creditName: 'Phoenix' },
-  { id: 'curiosity', model: '/models/curiosity.glb', modelUrl: '/models/curiosity.glb', position: [21, 0.02, -10], rotationY: 0.5, showcaseScale: 0.55, creditName: 'Curiosity' },
-  { id: 'insight', model: '/models/insight.glb', modelUrl: '/models/insight.glb', position: [-17.5, 0.05, -22], rotationY: -1.0, showcaseScale: 0.6, creditName: 'InSight' },
-  { id: 'perseverance', model: '/models/perseverance.glb', modelUrl: '/models/perseverance.glb', position: [-7, 0.04, -24], rotationY: 0.4, showcaseScale: 0.55, creditName: 'Perseverance' },
-  { id: 'ingenuity', model: '/models/ingenuity.glb', modelUrl: '/models/ingenuity.glb', position: [-2.5, 0.06, -21.5], rotationY: 1.2, showcaseScale: 1.0, creditName: 'Ingenuity' },
-  { id: 'zhurong', model: '/models/zhurong.glb', modelUrl: '/models/zhurong.glb', position: [7, 0.05, -23], rotationY: -0.6, showcaseScale: 0.75, creditName: 'Zhurong' },
+  { id: 'viking-1', model: '/models/viking-lander.glb', modelUrl: '/models/viking-lander.glb', position: [-21, 0.92, -10], rotationY: 0.6, showcaseScale: 0.5, creditName: 'Viking 1' },
+  { id: 'viking-2', model: '/models/viking-lander.glb', modelUrl: '/models/viking-lander.glb', position: [-14, 0.92, -12], rotationY: -0.5, showcaseScale: 0.5, creditName: 'Viking 2' },
+  { id: 'pathfinder', model: '/models/pathfinder.glb', modelUrl: '/models/pathfinder.glb', position: [-7, 0.92, -10], rotationY: 0.3, showcaseScale: 0.7, creditName: 'Mars Pathfinder' },
+  { id: 'sojourner', model: '/models/pathfinder.glb', modelUrl: '/models/pathfinder.glb', position: [-3.5, 0.92, -8.5], rotationY: 1.0, showcaseScale: 1.4, creditName: 'Sojourner' },
+  { id: 'spirit', model: '/models/opportunity.glb', modelUrl: '/models/opportunity.glb', position: [0, 0.92, -11], rotationY: -0.7, showcaseScale: 0.8, creditName: 'Spirit' },
+  { id: 'opportunity', model: '/models/opportunity.glb', modelUrl: '/models/opportunity.glb', position: [7, 0.92, -10], rotationY: 0.8, showcaseScale: 0.8, creditName: 'Opportunity' },
+  { id: 'phoenix', model: '/models/phoenix.glb', modelUrl: '/models/phoenix.glb', position: [14, 0.92, -12], rotationY: -0.3, showcaseScale: 0.6, creditName: 'Phoenix' },
+  { id: 'curiosity', model: '/models/curiosity.glb', modelUrl: '/models/curiosity.glb', position: [21, 0.92, -10], rotationY: 0.5, showcaseScale: 0.55, creditName: 'Curiosity' },
+  { id: 'insight', model: '/models/insight.glb', modelUrl: '/models/insight.glb', position: [-17.5, 0.92, -22], rotationY: -1.0, showcaseScale: 0.6, creditName: 'InSight' },
+  { id: 'perseverance', model: '/models/perseverance.glb', modelUrl: '/models/perseverance.glb', position: [-7, 0.92, -24], rotationY: 0.4, showcaseScale: 0.55, creditName: 'Perseverance' },
+  { id: 'ingenuity', model: '/models/ingenuity.glb', modelUrl: '/models/ingenuity.glb', position: [-2.5, 0.92, -21.5], rotationY: 1.2, showcaseScale: 1.0, creditName: 'Ingenuity' },
+  { id: 'zhurong', model: '/models/zhurong.glb', modelUrl: '/models/zhurong.glb', position: [7, 0.92, -23], rotationY: -0.6, showcaseScale: 0.75, creditName: 'Zhurong' },
 ];
 
 export const MARS_LANDER_IDS: MarsLanderId[] = MARS_LANDERS.map((l) => l.id);

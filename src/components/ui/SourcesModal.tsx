@@ -120,7 +120,7 @@ export function SourcesModal({ open, onClose }: SourcesModalProps) {
         <div className="flex shrink-0 flex-col gap-1.5 border-t border-white/10 bg-black/25 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-7">
           <span className="text-[10.5px] leading-[1.8] text-slate-300">{t('sources.checked')}</span>
           <span className="text-[10px] leading-[1.8] text-slate-500 sm:text-right">
-            {t('sources.visualNote')} · <span className="font-semibold text-slate-400">v3.1</span>
+            {t('sources.visualNote')} · <span className="font-semibold text-slate-400">v3.2</span>
           </span>
         </div>
       </div>

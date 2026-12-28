@@ -403,6 +403,10 @@
     "wikipedia": {
       "title": "Wikipedia",
       "desc": "Spacecraft history, mission timelines and technical details, cross-checked with NASA mission pages. Each spacecraft panel links its own sources."
+    },
+    "gol3msMarsTerrain": {
+      "title": "Mars terrain by gol3ms (CGTrader)",
+      "desc": "Real Mars landscape terrain shape by gol3ms, royalty-free licence with credit."
     }
   },
   "earth": {

@@ -427,6 +427,11 @@ export function MarsPanel({
                 ? 'အင်္ဂါဂြိုဟ်ပေါ် တကယ် ဆင်းခဲ့တဲ့ rover နဲ့ lander တွေ မြေပြင်ပေါ်မှာ အကွာအဝေးခြားပြီး ရပ်ထားပါတယ်။ တစ်ခုချင်းစီကို နှိပ်ရင် မြေပြင်ပေါ် ရပ်ထားတဲ့ ပုံစံနဲ့ သမိုင်း၊ ဖြစ်ပျက်ပုံနဲ့ တွေ့ရှိချက်တွေကို လေ့လာနိုင်ပါတယ်။'
                 : 'The rovers and landers that really reached Mars rest spaced apart on the ground. Tap any craft to study it on the surface, with its history, what happened and what it discovered.'}
             </p>
+            <p className={`text-[11px] text-slate-400 ${paragraph}`}>
+              {lang === 'my' ? 'Mars မြေပြင် ပုံသဏ္ဍာန် — ' : 'Mars terrain shape by '}
+              <a href="https://www.cgtrader.com/designers/gol3ms" target="_blank" rel="noopener noreferrer" className="font-semibold text-amber-200 underline decoration-amber-300/40 underline-offset-2">gol3ms</a>
+              {lang === 'my' ? ' (CGTrader)' : ' (CGTrader)'}
+            </p>
             <div className="flex flex-wrap gap-1.5">
               {MARS_LANDER_CONTENT.map((craft) => (
                 <button
@@ -473,6 +478,11 @@ export function MarsPanel({
                 </button>
               ))}
             </div>
+            <p className={`text-[11px] text-slate-400 ${paragraph}`}>
+              {lang === 'my' ? 'Mars မြေပြင် ပုံသဏ္ဍာန် — ' : 'Mars terrain shape by '}
+              <a href="https://www.cgtrader.com/designers/gol3ms" target="_blank" rel="noopener noreferrer" className="font-semibold text-amber-200 underline decoration-amber-300/40 underline-offset-2">gol3ms</a>
+              {lang === 'my' ? ' (CGTrader)' : ' (CGTrader)'}
+            </p>
             <div className="flex flex-wrap gap-1.5">
               {MARS_LANDER_CONTENT.map((craft) => (
                 <button

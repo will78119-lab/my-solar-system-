@@ -403,6 +403,10 @@
     "wikipedia": {
       "title": "Wikipedia",
       "desc": "အာကာသယာဉ် သမိုင်း၊ တာဝန် အချိန်ဇယားနှင့် နည်းပညာ အသေးစိတ်များကို NASA mission စာမျက်နှာများနှင့် တိုက်စစ်ထားပါတယ်။ အာကာသယာဉ်တိုင်း၏ panel မှာ ၎င်း၏ အရင်းအမြစ်များ ချိတ်ဆက်ထားပါတယ်။"
+    },
+    "gol3msMarsTerrain": {
+      "title": "Mars မြေပြင် — gol3ms (CGTrader)",
+      "desc": "gol3ms ရဲ့ Mars မြေပြင် ပုံသဏ္ဍာန် အစစ်၊ credit ပေးပြီး royalty-free licence နဲ့ သုံးထားပါတယ်။"
     }
   },
   "earth": {
