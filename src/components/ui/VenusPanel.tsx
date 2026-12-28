@@ -220,7 +220,7 @@ export function VenusPanel({
       </div>
     )}
     <aside
-      className="fixed inset-x-3 bottom-3 z-[60] flex max-h-[50dvh] flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#060a19] shadow-glass sm:inset-x-auto sm:bottom-5 sm:right-5 sm:top-24 sm:max-h-none sm:w-[384px]"
+      className="fixed inset-x-3 bottom-[84px] z-[60] flex max-h-[46dvh] flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#060a19] shadow-glass sm:inset-x-auto sm:bottom-5 sm:right-5 sm:top-24 sm:max-h-none sm:w-[384px]"
       aria-label={bi(VIEW_TITLES[view])}
     >
       <div className="relative shrink-0 border-b border-white/10 px-4 pb-3 pt-4 sm:px-5">
@@ -465,7 +465,7 @@ export function VenusPanel({
                 : 'Venus is one of the most visited planets — the key missions from Mariner 2 to Akatsuki are gathered here.'}
             </p>
             <div className="flex flex-wrap gap-1.5">
-              {VENUS_CRAFT.map((craft) => (
+              {VENUS_CRAFT.filter((craft) => craft.id !== 'venera').map((craft) => (
                 <button
                   key={craft.id}
                   type="button"
@@ -492,7 +492,7 @@ export function VenusPanel({
                 </button>
               ))}
             </div>
-            {VENUS_CRAFT.map((craft) => (
+            {VENUS_CRAFT.filter((craft) => craft.id !== 'venera').map((craft) => (
               <CraftHistory key={craft.id} craft={craft} onOpenSpacecraft={onOpenSpacecraft} />
             ))}
           </section>

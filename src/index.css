@@ -1,3 +1,12 @@
+@font-face {
+  font-family: 'CC PRO 09';
+  src: url('/fonts/cc-pro-09.woff2') format('woff2');
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+1000-109F;
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -10,7 +19,7 @@
   :root {
     color-scheme: dark;
     --font-latin: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-    --font-myanmar: 'Noto Sans Myanmar', 'Padauk', 'Pyidaungsu', 'Myanmar Text', sans-serif;
+    --font-myanmar: 'CC PRO 09', 'Noto Sans Myanmar', 'Padauk', 'Pyidaungsu', 'Myanmar Text', sans-serif;
   }
 
   html {
@@ -21,7 +30,7 @@
   }
 
   html[lang='my'] body {
-    font-family: 'Inter Variable', 'Inter', 'Noto Sans Myanmar', 'Padauk', 'Pyidaungsu', 'Myanmar Text', ui-sans-serif, system-ui, sans-serif;
+    font-family: 'CC PRO 09', 'Inter Variable', 'Inter', 'Noto Sans Myanmar', 'Padauk', 'Pyidaungsu', 'Myanmar Text', ui-sans-serif, system-ui, sans-serif;
     line-height: 1.8;
     letter-spacing: 0;
     font-feature-settings: 'ss01' on;

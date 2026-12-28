@@ -748,6 +748,48 @@ export default function App() {
     }
   }, [loaded, initialView, handleSelect, updateUrl, enterEarthDetail, enterSpacecraft, enterMercuryDetail, enterVenusDetail]);
 
+  // Bottom-bar select/deselect (v2.5, standing rule for every planet):
+  // tapping a planet selects it — Earth/Mercury/Venus immediately show
+  // their orbiting spacecraft planet-centred, others select normally.
+  // Tapping the selected planet again deselects: plain solar system,
+  // planets only, no panels or craft. Hub stays reachable from the
+  // orbit panel's back button.
+  const handleDockSelect = useCallback(
+    (id: BodyId) => {
+      const active =
+        command.focusId === id &&
+        (inspectorOpen || earthDetail || mercuryView !== null || venusView !== null);
+      if (active) {
+        setCompareOpen(false);
+        setSourcesOpen(false);
+        setEarthExplorerOpen(false);
+        setEarthDetail(false);
+        setDetailStationId(null);
+        setOrbitFocusId(null);
+        setSpacecraftId(null);
+        setMercuryView(null);
+        setMercuryFocusId(null);
+        setVenusView(null);
+        setVenusFocusId(null);
+        setSpacecraftGalleryOpen(false);
+        restorePlayingAfterDetail();
+        setInspectorOpen(false);
+        setCommand((prev) => ({ focusId: null, nonce: prev.nonce + 1 }));
+        updateUrl(null);
+        return;
+      }
+      if (id === 'earth') enterEarthDetail(null, 'orbit');
+      else if (id === 'mercury') enterMercuryDetail('orbit');
+      else if (id === 'venus') enterVenusDetail('orbit');
+      else handleSelect(id);
+    },
+    [
+      command.focusId, inspectorOpen, earthDetail, mercuryView, venusView,
+      restorePlayingAfterDetail, updateUrl,
+      enterEarthDetail, enterMercuryDetail, enterVenusDetail, handleSelect,
+    ],
+  );
+
   const handleTogglePlay = useCallback(() => {
     setPlaying((prev) => {
       clockRef.current.playing = !prev;
@@ -1128,7 +1170,12 @@ export default function App() {
             onTempUnitChange={setTempUnit}
           />
 
-          {!earthDetail && !spacecraftId && !mercuryView && !venusView && <PlanetDock selectedId={focusId} onSelect={handleSelect} />}
+          {!spacecraftId && (
+            <PlanetDock
+              selectedId={earthDetail ? 'earth' : mercuryView ? 'mercury' : venusView ? 'venus' : focusId}
+              onSelect={handleDockSelect}
+            />
+          )}
 
           <EarthDetailPanel
             open={earthDetail}
