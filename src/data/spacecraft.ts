@@ -588,3 +588,22 @@ export const SPACECRAFT_LIST: { def: SpacecraftDef; content: SpacecraftContent }
     def,
     content: SPACECRAFT_BY_ID[def.id],
   }));
+
+/** Planet context for spacecraft browsing (v2.4): inside a planet hub only
+ *  that planet's craft are listed; the top gallery/search stay global. */
+export type SpacecraftPlanetScope = 'earth' | 'mercury' | 'venus';
+
+export const PLANET_SPACECRAFT_IDS: Record<SpacecraftPlanetScope, string[]> = {
+  earth: ['iss', 'tiangong', 'hubble'],
+  mercury: MERCURY_CRAFT.map((craft) => craft.id),
+  venus: [
+    ...VENUS_CRAFT.filter((craft) => craft.id !== 'venera').map((craft) => craft.id),
+    ...VENUS_LANDERS.map((lander) => lander.id),
+  ],
+};
+
+export function spacecraftListForScope(scope: SpacecraftPlanetScope | null) {
+  if (!scope) return SPACECRAFT_LIST;
+  const ids = new Set(PLANET_SPACECRAFT_IDS[scope]);
+  return SPACECRAFT_LIST.filter(({ def }) => ids.has(def.id));
+}

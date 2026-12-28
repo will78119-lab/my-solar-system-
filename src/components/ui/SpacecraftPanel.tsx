@@ -13,8 +13,8 @@ import {
 import {
   SPACECRAFT_BY_ID,
   SPACECRAFT_DEF_BY_ID,
-  SPACECRAFT_IDS,
-  SPACECRAFT_LIST,
+  spacecraftListForScope,
+  type SpacecraftPlanetScope,
 } from '../../data/spacecraft';
 import { useI18n } from '../../i18n';
 import { useIssLive } from './EarthExplorer';
@@ -46,12 +46,21 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 /** Gallery overlay listing every spacecraft. */
+const SCOPE_LABEL: Record<SpacecraftPlanetScope, { my: string; en: string }> = {
+  earth: { my: 'ကမ္ဘာနှင့် သက်ဆိုင်သော အာကာသယာဉ်များ', en: 'Earth spacecraft' },
+  mercury: { my: 'မာကျူရီနှင့် သက်ဆိုင်သော အာကာသယာဉ်များ', en: 'Mercury spacecraft' },
+  venus: { my: 'သောကြာဂြိုဟ်နှင့် သက်ဆိုင်သော အာကာသယာဉ်များ', en: 'Venus spacecraft' },
+};
+
 export function SpacecraftGallery({
   open,
+  scope = null,
   onClose,
   onSelect,
 }: {
   open: boolean;
+  /** Planet context: list only that planet's craft. Null = global gallery. */
+  scope?: SpacecraftPlanetScope | null;
   onClose: () => void;
   onSelect: (id: string) => void;
 }) {
@@ -75,7 +84,7 @@ export function SpacecraftGallery({
               className={`mt-0.5 flex items-center gap-2 font-semibold text-white ${lang === 'my' ? 'text-[19px] leading-[1.65]' : 'text-[21px] leading-[1.25]'}`}
             >
               <Rocket className="h-5 w-5 text-amber-200" aria-hidden="true" />
-              {t('spacecraft.title')}
+              {scope ? SCOPE_LABEL[scope][lang] : t('spacecraft.title')}
             </h2>
             <p className={`mt-0.5 text-[11.5px] text-slate-300 ${paragraph}`}>
               {t('spacecraft.galleryHint')}
@@ -92,7 +101,7 @@ export function SpacecraftGallery({
           </button>
         </header>
         <div className="inspector-scroll grid flex-1 grid-cols-1 gap-2 overflow-y-auto overscroll-contain p-3.5 sm:grid-cols-2 sm:p-4">
-          {SPACECRAFT_LIST.map(({ def, content }) => (
+          {spacecraftListForScope(scope).map(({ def, content }) => (
             <button
               key={def.id}
               type="button"
@@ -138,6 +147,8 @@ export function SpacecraftGallery({
 
 interface SpacecraftPanelProps {
   spacecraftId: string | null;
+  /** Planet context: chips + prev/next stay within that planet's craft. */
+  scope?: SpacecraftPlanetScope | null;
   onSelect: (id: string) => void;
   onOpenGallery: () => void;
   onExit: () => void;
@@ -150,6 +161,7 @@ interface SpacecraftPanelProps {
  */
 export function SpacecraftPanel({
   spacecraftId,
+  scope = null,
   onSelect,
   onOpenGallery,
   onExit,
@@ -180,11 +192,11 @@ export function SpacecraftPanel({
 
   const bi = (value: { my: string; en: string }) => rawDigits(value[lang]);
   const paragraph = lang === 'my' ? 'leading-[1.95]' : 'leading-[1.75]';
-  const index = SPACECRAFT_IDS.indexOf(spacecraftId);
+  const scopedList = spacecraftListForScope(scope);
+  const scopedIds = scopedList.map(({ def: itemDef }) => itemDef.id);
+  const index = Math.max(0, scopedIds.indexOf(spacecraftId));
   const step = (delta: number) =>
-    onSelect(
-      SPACECRAFT_IDS[(index + delta + SPACECRAFT_IDS.length) % SPACECRAFT_IDS.length],
-    );
+    onSelect(scopedIds[(index + delta + scopedIds.length) % scopedIds.length]);
   const paragraphs = (text: string) =>
     text.split(/\n\n+/).map((part, i) => (
       <p key={i} className={`${i > 0 ? 'mt-2.5' : ''} text-[13px] text-slate-100 ${paragraph}`}>
@@ -263,7 +275,7 @@ export function SpacecraftPanel({
           </button>
           <div className="relative min-w-0 flex-1">
           <div ref={chipsRef} className="inspector-scroll flex gap-1.5 overflow-x-auto overscroll-contain py-0.5 pr-6">
-            {SPACECRAFT_LIST.map(({ def: itemDef, content: item }) => (
+            {scopedList.map(({ def: itemDef, content: item }) => (
               <button
                 key={itemDef.id}
                 type="button"

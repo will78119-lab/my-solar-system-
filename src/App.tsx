@@ -13,7 +13,7 @@ import { VenusPanel } from './components/ui/VenusPanel';
 import type { MercuryCraftId, MercuryLayerId, MercuryView } from './data/mercury';
 import type { VenusCraftId, VenusLayerId, VenusView } from './data/venus';
 import { SpacecraftGallery, SpacecraftPanel } from './components/ui/SpacecraftPanel';
-import { SPACECRAFT_IDS } from './data/spacecraft';
+import { SPACECRAFT_IDS, type SpacecraftPlanetScope } from './data/spacecraft';
 import { isVenusLanderId } from './data/venusLanders';
 import {
   DEFAULT_SATELLITE_LAYERS,
@@ -201,9 +201,13 @@ export default function App() {
   const [venusPlaying, setVenusPlaying] = useState(true);
   const [spacecraftId, setSpacecraftId] = useState<string | null>(null);
   const [spacecraftGalleryOpen, setSpacecraftGalleryOpen] = useState(false);
+  // v2.4: planet context — inside a planet hub only that planet's craft
+  // are listed (chips/prev-next/gallery); top gallery + search stay global.
+  const [spacecraftScope, setSpacecraftScope] = useState<SpacecraftPlanetScope | null>(null);
+  const [galleryScope, setGalleryScope] = useState<SpacecraftPlanetScope | null>(null);
   const [spacecraftNonce, setSpacecraftNonce] = useState(0);
   const spacecraftReturnRef = useRef<
-    'overview' | 'earth-stations' | 'earth-orbit' | 'mercury' | 'venus'
+    'overview' | 'earth-hub' | 'earth-stations' | 'earth-orbit' | 'mercury' | 'venus'
   >('overview');
   const mercuryReturnRef = useRef<{ view: MercuryView; craftId: MercuryCraftId | null }>({
     view: 'orbit',
@@ -593,10 +597,16 @@ export default function App() {
   }, []);
 
   const enterSpacecraft = useCallback(
-    (id: string, returnTo: 'overview' | 'earth-stations' | 'earth-orbit' | 'mercury' | 'venus' = 'overview') => {
+    (id: string, returnTo: 'overview' | 'earth-hub' | 'earth-stations' | 'earth-orbit' | 'mercury' | 'venus' = 'overview') => {
       if (id === 'venera') id = 'venera-13';
       if (!SPACECRAFT_IDS.includes(id)) return;
       spacecraftReturnRef.current = returnTo;
+      setSpacecraftScope(
+        returnTo === 'mercury' ? 'mercury'
+        : returnTo === 'venus' ? 'venus'
+        : returnTo.startsWith('earth') ? 'earth'
+        : null,
+      );
       setCompareOpen(false);
       setSourcesOpen(false);
       setEarthExplorerOpen(false);
@@ -624,6 +634,14 @@ export default function App() {
 
   const exitSpacecraft = useCallback(() => {
     setSpacecraftId(null);
+    setSpacecraftScope(null);
+    if (spacecraftReturnRef.current === 'earth-hub') {
+      restorePlayingAfterDetail();
+      setCommand((prev) => ({ focusId: 'earth', nonce: prev.nonce + 1 }));
+      setInspectorOpen(true);
+      updateUrl('earth');
+      return;
+    }
     if (spacecraftReturnRef.current === 'earth-stations') {
       enterEarthDetail('iss', 'stations');
       return;
@@ -1002,7 +1020,7 @@ export default function App() {
         onHome={handleReset}
         onSelectBody={handleSelect}
         onSelectSatellite={handleSelectSatellite}
-        onOpenSpacecraft={() => setSpacecraftGalleryOpen(true)}
+        onOpenSpacecraft={() => { setGalleryScope(null); setSpacecraftGalleryOpen(true); }}
         onSelectSpacecraft={(id) => enterSpacecraft(id)}
         onOpenEarthOrbit={() => enterEarthDetail(null, 'orbit')}
         onOpenMercury={(view, craftId) => enterMercuryDetail(view, craftId ?? null)}
@@ -1101,7 +1119,7 @@ export default function App() {
             onOpenCompare={() => setCompareOpen(true)}
             onOpenEarthExplorer={handleOpenEarthExplorer}
             onOpenEarthDetail={(tab) => enterEarthDetail(null, tab)}
-            onOpenSpacecraftGallery={() => setSpacecraftGalleryOpen(true)}
+            onOpenSpacecraftGallery={() => { setGalleryScope('earth'); setSpacecraftGalleryOpen(true); }}
             onOpenMercuryDetail={(view) => enterMercuryDetail(view)}
             onOpenVenusDetail={(view) => enterVenusDetail(view)}
             distanceUnit={distanceUnit}
@@ -1184,16 +1202,29 @@ export default function App() {
 
       <SpacecraftPanel
         spacecraftId={spacecraftId}
+        scope={spacecraftScope}
         onSelect={(id) => enterSpacecraft(id, spacecraftReturnRef.current)}
-        onOpenGallery={() => setSpacecraftGalleryOpen(true)}
+        onOpenGallery={() => { setGalleryScope(spacecraftScope); setSpacecraftGalleryOpen(true); }}
         onExit={exitSpacecraft}
       />
 
       <SpacecraftGallery
         open={spacecraftGalleryOpen}
+        scope={galleryScope}
         onClose={() => setSpacecraftGalleryOpen(false)}
         onSelect={(id) =>
-          enterSpacecraft(id, spacecraftId ? spacecraftReturnRef.current : 'overview')
+          enterSpacecraft(
+            id,
+            spacecraftId
+              ? spacecraftReturnRef.current
+              : galleryScope === 'earth'
+                ? 'earth-hub'
+                : galleryScope === 'mercury'
+                  ? 'mercury'
+                  : galleryScope === 'venus'
+                    ? 'venus'
+                    : 'overview',
+          )
         }
       />
 
