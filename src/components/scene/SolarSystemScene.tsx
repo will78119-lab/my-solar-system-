@@ -68,6 +68,7 @@ interface SolarSystemSceneProps {
   onOpenLander: (id: string) => void;
   selectedLayerId: EarthLayerId;
   onSelectLayer: (id: EarthLayerId) => void;
+  panelOpen: boolean;
   onFlightStart: (duration: number, target: BodyId | null) => void;
   onFlightEnd: () => void;
   onReady: () => void;
@@ -203,6 +204,7 @@ export function SolarSystemScene({
   onOpenLander,
   selectedLayerId,
   onSelectLayer,
+  panelOpen,
   onFlightStart,
   onFlightEnd,
   onReady,
@@ -408,6 +410,7 @@ export function SolarSystemScene({
           venusView={venusView}
           venusFocusId={venusFocusId}
           venusNonce={venusNonce}
+          panelOpen={panelOpen}
         />
 
         <PerformanceMonitor

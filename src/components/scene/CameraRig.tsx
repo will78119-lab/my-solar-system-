@@ -53,6 +53,8 @@ interface CameraRigProps {
   venusView: VenusView | null;
   venusFocusId: string | null;
   venusNonce: number;
+  /** Main Information Module open: frame the planet in the visible band. */
+  panelOpen: boolean;
 }
 
 type FlightKind = 'body' | 'detail-earth' | 'detail-station' | 'detail-orbit' | 'spacecraft' | 'mercury' | 'mercury-surface' | 'mercury-craft' | 'venus' | 'venus-surface' | 'venus-craft';
@@ -108,6 +110,7 @@ function computeDestination(
   scaleMode: ScaleMode,
   registry: BodyRegistry,
   aspect: number,
+  panelOpen = false,
 ): Destination {
   if (!focusId) {
     const maxRadius =
@@ -143,7 +146,18 @@ function computeDestination(
   const radius = live ? live.radius : getRadiusForMode(focusId, scaleMode);
   const isSun = focusId === 'sun';
 
-  const distance = Math.max(radius * FOCUS_DISTANCE_FACTOR[focusId] + 0.05, 0.34);
+  let distance = Math.max(radius * FOCUS_DISTANCE_FACTOR[focusId] + 0.05, 0.34);
+  // Portrait + bottom-sheet info module: fit the planet (Earth incl.
+  // its GEO satellite ring) inside the visible band above the sheet
+  // instead of centring it behind the module.
+  const portrait = aspect < 0.8;
+  if (panelOpen && portrait) {
+    const tanV = Math.tan((FOCUS_FOV * DEG) / 2);
+    const tanH = tanV * Math.max(0.35, aspect);
+    const fitHalfWidth = radius * (focusId === 'earth' ? 3.0 : focusId === 'saturn' ? 2.4 : 1.45);
+    const fitHalfHeight = radius * (focusId === 'earth' ? 2.05 : 1.45);
+    distance = Math.max(distance, fitHalfWidth / (tanH * 0.92), fitHalfHeight / (tanV * 0.34));
+  }
 
   let offsetDirection: THREE.Vector3;
   if (isSun) {
@@ -162,9 +176,24 @@ function computeDestination(
       .normalize();
   }
 
-  const target = isSun ? new THREE.Vector3(0, 0, 0) : position.clone();
+  const centre = isSun ? new THREE.Vector3(0, 0, 0) : position.clone();
+  // Shift the look-at target so the planet renders in the visible band:
+  // above the bottom sheet on portrait, left of the side module on desktop.
+  const centreNdcY = panelOpen && portrait ? 0.38 : 0;
+  const centreNdcX = panelOpen && !portrait && aspect >= 1.2 ? -0.17 : 0;
+  const tanV = Math.tan((FOCUS_FOV * DEG) / 2);
+  const tanH = tanV * Math.max(0.35, aspect);
+  const viewDir = offsetDirection.clone().multiplyScalar(-1).normalize();
+  const right = new THREE.Vector3().crossVectors(viewDir, WORLD_UP);
+  if (right.lengthSq() < 1e-8) right.set(1, 0, 0);
+  right.normalize();
+  const camUp = new THREE.Vector3().crossVectors(right, viewDir).normalize();
+  const target = centre
+    .clone()
+    .addScaledVector(camUp, -centreNdcY * tanV * distance)
+    .addScaledVector(right, -centreNdcX * tanH * distance);
   return {
-    position: target.clone().addScaledVector(offsetDirection, distance),
+    position: centre.clone().addScaledVector(offsetDirection, distance),
     target,
     fov: FOCUS_FOV,
   };
@@ -462,7 +491,7 @@ function computeDetailDestination(
   return frame(earthPos, offset, earthRadius * 1.7, earthRadius * 1.2);
 }
 
-export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, detailMode, detailTab, orbitFocusId, detailStationId, detailNonce, spacecraftId, spacecraftNonce, mercuryView, mercuryFocusId, mercuryNonce, venusView, venusFocusId, venusNonce }: CameraRigProps) {
+export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, detailMode, detailTab, orbitFocusId, detailStationId, detailNonce, spacecraftId, spacecraftNonce, mercuryView, mercuryFocusId, mercuryNonce, venusView, venusFocusId, venusNonce, panelOpen }: CameraRigProps) {
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const registry = useSceneRegistry();
   const { camera, size } = useThree();
@@ -473,6 +502,8 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
   scaleRef.current = scaleMode;
   const aspectRef = useRef(size.width / Math.max(1, size.height));
   aspectRef.current = size.width / Math.max(1, size.height);
+  const panelOpenRef = useRef(panelOpen);
+  panelOpenRef.current = panelOpen;
 
   const lastNonceRef = useRef(command.nonce);
   const lastScaleRef = useRef(scaleMode);
@@ -540,7 +571,7 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
 
       const destination =
         kind === 'body'
-          ? computeDestination(focusId, scaleRef.current, registry, aspectRef.current)
+          ? computeDestination(focusId, scaleRef.current, registry, aspectRef.current, panelOpenRef.current)
           : computeDetailDestination(kind, stationId, registry, aspectRef.current);
       let startPosition = camera.position.clone();
       let startTarget = controls.target.clone();
@@ -614,7 +645,7 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
           ? // Station switches barely move the camera: cut quickly instead
             // of replaying a near-static 0.9s flight.
             THREE.MathUtils.clamp(longest * 0.35, 0.25, 0.9)
-          : fixedDuration ?? THREE.MathUtils.clamp(1.75 + longest * 0.027, 1.9, 3.4);
+          : fixedDuration ?? THREE.MathUtils.clamp(2.0 + longest * 0.03, 2.2, 3.6);
 
       const viewDirection = destination.position.clone().sub(startPosition);
       viewDirection.y = 0;
@@ -748,7 +779,7 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
     if (mercuryNonce === lastMercuryNonceRef.current) return;
     lastMercuryNonceRef.current = mercuryNonce;
     if (!mercuryView) return;
-    const entry = prevMercuryViewRef.current === null ? 'instant' : 'fly';
+    const entry = prevMercuryViewRef.current === null ? 'settle' : 'fly';
     if (mercuryView === 'surface') startFlight('mercury', undefined, 'mercury-surface');
     else if (mercuryView === 'orbit' && mercuryFocusId)
       startFlight('mercury', undefined, 'mercury-craft', `mercury-${mercuryFocusId}`, entry);
@@ -763,7 +794,7 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
     if (venusNonce === lastVenusNonceRef.current) return;
     lastVenusNonceRef.current = venusNonce;
     if (!venusView) return;
-    const entry = prevVenusViewRef.current === null ? 'instant' : 'fly';
+    const entry = prevVenusViewRef.current === null ? 'settle' : 'fly';
     if (venusView === 'surface') {
       if (venusSurfaceVisitedRef.current) {
         startFlight('venus', undefined, 'venus-surface', null, 'instant');
@@ -896,7 +927,7 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
 
     const destination =
       flight.kind === 'body'
-        ? computeDestination(flight.focusId, scaleRef.current, registry, aspectRef.current)
+        ? computeDestination(flight.focusId, scaleRef.current, registry, aspectRef.current, panelOpenRef.current)
         : computeDetailDestination(flight.kind, flight.stationId, registry, aspectRef.current);
 
     // Quadratic Bezier arc between the live start and live destination.

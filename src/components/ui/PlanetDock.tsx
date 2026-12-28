@@ -25,7 +25,7 @@ export function PlanetDock({ selectedId, onSelect }: PlanetDockProps) {
             <button
               key={id}
               type="button"
-              onClick={() => onSelect(id)}
+              onClick={(event) => { event.currentTarget.blur(); onSelect(id); }}
               aria-current={selected ? 'true' : undefined}
               aria-label={name}
               title={`${name} — ${t(`bodies.${id}.tagline`)}`}
