@@ -15,5 +15,38 @@ miranda:m({id:'miranda',parent:'uranus',name:t('Miranda','Miranda'),diameter:'47
 titania:m({id:'titania',parent:'uranus',name:t('Titania','Titania'),diameter:'1,578 km',gravity:'0.38 m/s²',temp:t('−197°C ခန့်','About −197°C'),terrain:t('ချိုင့်ဝှမ်းနှင့် မီးတောင်ပေါက်ရာရှိသော ရေခဲ','Icy terrain with canyons and craters'),landed:t('မဆင်းဖူးသေးပါ။ Voyager 2 က ဖြတ်ပျံခဲ့ပါတယ်။','No landing yet; Voyager 2 flew by.'),intro:t('ယူရေးနပ်စ်ရဲ့ အကြီးဆုံးလဖြစ်ပြီး မျက်နှာပြင်အောက်မှာ သမုဒ္ဒရာ ရှိနိုင်ပါတယ်။','Uranus largest moon; it may hide an ocean.'),ground:'#a89c8d',accent:'#bae6fd',sky:['#020812','#0d2233'],fog:'#081826',feature:'cliffs',craftIds:[]}),
 oberon:m({id:'oberon',parent:'uranus',name:t('Oberon','Oberon'),diameter:'1,523 km',gravity:'0.35 m/s²',temp:t('−198°C ခန့်','About −198°C'),terrain:t('မီးတောင်ပေါက်ရာနှင့် တောင်တန်းများ','Craters and mountain peaks'),landed:t('မဆင်းဖူးသေးပါ။ Voyager 2 ကသာ မြင်ဖူးပါတယ်။','No landing yet; only Voyager 2 has visited.'),intro:t('ယူရေးနပ်စ်ရဲ့ အပြင်ဘက်ဆုံး အဓိကလဖြစ်ပြီး အနီရောင်သန်းနေပါတယ်။','The outermost major Uranian moon, with a reddish tint.'),ground:'#8f7f72',accent:'#fca5a5',sky:['#020812','#0d2233'],fog:'#081826',feature:'craters',craftIds:[]}),
 triton:m({id:'triton',parent:'neptune',name:t('Triton','Triton'),diameter:'2,707 km',gravity:'0.78 m/s²',temp:t('−235°C','−235°C'),terrain:t('နိုက်ထရိုဂျင်ရေခဲနှင့် geyser အနက်ရောင်အစင်းများ','Nitrogen ice with dark geyser streaks'),landed:t('မဆင်းဖူးသေးပါ။ Voyager 2 က ၁၉၈၉ မှာ ဖြတ်ပျံခဲ့ပါတယ်။','No landing yet; Voyager 2 flew by in 1989.'),intro:t('ဖမ်းယူခံထားရတဲ့ Kuiper Belt ကိုယ်ဖြစ်ပြီး နက်ပကျွန်းကို ပြောင်းပြန် ပတ်နေပါတယ်။','A captured Kuiper Belt world orbiting Neptune backwards.'),ground:'#cbb8a6',accent:'#334155',sky:['#01040e','#0b1e3a'],fog:'#07162c',feature:'plumes',craftIds:[]}),
+mimas:m({id:'mimas',parent:'saturn',name:t('Mimas','Mimas'),diameter:'396 km',gravity:'0.064 m/s²',temp:t('−209°C ခန့်','About −209°C'),terrain:t('Herschel မီးတောင်ပေါက်ကြီးရှိသော ရေခဲမျက်နှာပြင်','Icy surface dominated by Herschel crater'),landed:t('မဆင်းဖူးသေးပါ။ Cassini က ဖြတ်ပျံလေ့လာခဲ့ပါတယ်။','No landing yet; Cassini flew by.'),intro:t('Herschel ပေါက်ကွဲရာက လအချင်းရဲ့ သုံးပုံတစ်ပုံနီးပါး ကျယ်ပါတယ်။','Herschel crater spans nearly a third of the moon.'),ground:'#cfc8bd',accent:'#f8fafc',sky:['#020610','#0f1d30'],fog:'#0a1626',feature:'craters',craftIds:[]}),
+tethys:m({id:'tethys',parent:'saturn',name:t('Tethys','Tethys'),diameter:'1,062 km',gravity:'0.15 m/s²',temp:t('−187°C ခန့်','About −187°C'),terrain:t('Odysseus ပေါက်ရာနှင့် Ithaca Chasma ချိုင့်ရှည်','Odysseus crater and the long Ithaca Chasma canyon'),landed:t('မဆင်းဖူးသေးပါ။ Cassini က ဖြတ်ပျံခဲ့ပါတယ်။','No landing yet; Cassini flew by.'),intro:t('ရေခဲသန့်သန့်နီးပါး ဖြစ်လို့ အလွန်တောက်ပတဲ့ လတစ်လုံးပါ။','Nearly pure water ice makes it very bright.'),ground:'#ddd6c8',accent:'#e0f2fe',sky:['#020610','#0f1d30'],fog:'#0a1626',feature:'cliffs',craftIds:[]}),
+dione:m({id:'dione',parent:'saturn',name:t('Dione','Dione'),diameter:'1,123 km',gravity:'0.23 m/s²',temp:t('−186°C ခန့်','About −186°C'),terrain:t('ရေခဲချောက်ကမ်းပါးများနှင့် မီးတောင်ပေါက်ရာများ','Icy cliffs and craters'),landed:t('မဆင်းဖူးသေးပါ။ Cassini က အနီးကပ် ဖြတ်ပျံခဲ့ပါတယ်။','No landing yet; Cassini made close flybys.'),intro:t('တောက်ပတဲ့ ရေခဲချောက်တွေက အဝေးက အစင်းကြောင်းလို မြင်ရပါတယ်။','Bright ice cliffs look like wispy streaks from afar.'),ground:'#d8d2c4',accent:'#bae6fd',sky:['#020610','#0f1d30'],fog:'#0a1626',feature:'cliffs',craftIds:[]}),
+iapetus:m({id:'iapetus',parent:'saturn',name:t('Iapetus','Iapetus'),diameter:'1,469 km',gravity:'0.22 m/s²',temp:t('−173°C ခန့်','About −173°C'),terrain:t('တစ်ခြမ်းအနက်၊ တစ်ခြမ်းအဖြူနှင့် အီကွေတာတောင်တန်း','One dark half, one bright half, equatorial ridge'),landed:t('မဆင်းဖူးသေးပါ။ Cassini က ဖြတ်ပျံခဲ့ပါတယ်။','No landing yet; Cassini flew by.'),intro:t('နှစ်ရောင်ကွဲလွန်းလို့ သစ်ကြားသီးပုံစံ လလို့ ခေါ်ကြပါတယ်။','Its two-tone face gives it a walnut shape.'),ground:'#8a7a63',accent:'#f5f0e6',sky:['#020610','#0f1d30'],fog:'#0a1626',feature:'craters',craftIds:[]}),
+ariel:m({id:'ariel',parent:'uranus',name:t('Ariel','Ariel'),diameter:'1,158 km',gravity:'0.27 m/s²',temp:t('−213°C ခန့်','About −213°C'),terrain:t('ချိုင့်ဝှမ်းများနှင့် ချောမွေ့သော ရေခဲလွင်ပြင်','Canyons and smooth icy plains'),landed:t('မဆင်းဖူးသေးပါ။ Voyager 2 ကသာ မြင်ဖူးပါတယ်။','No landing yet; only Voyager 2 has seen it.'),intro:t('ယူရေးနပ်စ်လတွေထဲမှာ အတောက်ပဆုံးနဲ့ အသစ်ဆုံးမျက်နှာပြင် ရှိပါတယ်။','The brightest Uranian moon, with a young surface.'),ground:'#c3ced0',accent:'#e0f2fe',sky:['#020812','#0d2233'],fog:'#081826',feature:'cliffs',craftIds:[]}),
+umbriel:m({id:'umbriel',parent:'uranus',name:t('Umbriel','Umbriel'),diameter:'1,169 km',gravity:'0.23 m/s²',temp:t('−198°C ခန့်','About −198°C'),terrain:t('အနက်ရောင်သန်းသော မီးတောင်ပေါက်ရာ ရေခဲ','Dark, heavily cratered ice'),landed:t('မဆင်းဖူးသေးပါ။ Voyager 2 ကသာ မြင်ဖူးပါတယ်။','No landing yet; only Voyager 2 has seen it.'),intro:t('ယူရေးနပ်စ်ရဲ့ အဓိကလတွေထဲမှာ အမှောင်ဆုံးဖြစ်ပါတယ်။','The darkest of Uranus major moons.'),ground:'#6e7a7e',accent:'#cbd5e1',sky:['#020812','#0d2233'],fog:'#081826',feature:'craters',craftIds:[]}),
+proteus:m({id:'proteus',parent:'neptune',name:t('Proteus','Proteus'),diameter:'420 km',gravity:'0.07 m/s²',temp:t('−222°C ခန့်','About −222°C'),terrain:t('ပုံမမှန်သော ကျောက်-ရေခဲကိုယ်နှင့် မီးတောင်ပေါက်ရာများ','Irregular rock-ice body with craters'),landed:t('မဆင်းဖူးသေးပါ။ Voyager 2 က ၁၉၈၉ မှာ မြင်ခဲ့ပါတယ်။','No landing yet; Voyager 2 saw it in 1989.'),intro:t('လုံးဝိုင်းဖို့ ဆွဲငင်အား မလုံလောက်လုနီးပါး အရွယ်အစားရှိတဲ့ ပုံမမှန်လပါ။','Nearly the largest body gravity has not pulled round.'),ground:'#8d99a8',accent:'#dbeafe',sky:['#01040e','#0b1e3a'],fog:'#07162c',feature:'craters',craftIds:[]}),
+nereid:m({id:'nereid',parent:'neptune',name:t('Nereid','Nereid'),diameter:'340 km',gravity:'0.07 m/s²',temp:t('−222°C ခန့်','About −222°C'),terrain:t('ရေခဲနှင့် ကျောက်ရောသော အနက်ရောင်သန်းမျက်နှာပြင် (အနီးကပ်မြေပုံ မရှိသေး)','Dark ice-rock surface (no close-up map yet)'),landed:t('မဆင်းဖူးသေးပါ။ Voyager 2 က အဝေးက မြင်ခဲ့ပါတယ်။','No landing yet; Voyager 2 saw it from afar.'),intro:t('ပတ်လမ်းအလွန်ရှည်လျားပြီး အနီးဆုံးနဲ့ အဝေးဆုံးက ၇ ဆ ကွာပါတယ်။ Triton ဖမ်းယူခံရစဉ် လွင့်ထွက်ခဲ့တာ ဖြစ်နိုင်ပါတယ်။','Its stretched orbit varies sevenfold in distance, perhaps flung out when Triton was captured.'),ground:'#7e8ca3',accent:'#bfdbfe',sky:['#01040e','#0b1e3a'],fog:'#07162c',feature:'craters',craftIds:[]}),
+
 };
 export const MOONS_BY_PARENT=(p:string)=>Object.values(MOON_SURFACES).filter(x=>x.parent===p);
+
+// v4.7 single source of truth for moon-surface routing. Every entry
+// point (deep link, search, descent button, moon-ball click) resolves
+// through here so panel, terrain, sky and facts always name the same
+// moon. An id naming a moon of another planet canonicalises to that
+// moon's own parent; an unknown/absent id falls back to the parent
+// planet's own default moon — never Titan or Earth Moon content.
+export const DEFAULT_MOON_BY_PARENT: Record<string, string> = {
+  earth: 'moon', moon: 'moon', jupiter: 'europa', saturn: 'titan',
+  uranus: 'miranda', neptune: 'triton',
+};
+export function resolveMoonSurface(bodyId: string, id?: string | null): MoonSurfaceDef | null {
+  if (id && MOON_SURFACES[id]) return MOON_SURFACES[id];
+  const fallback = DEFAULT_MOON_BY_PARENT[bodyId];
+  return fallback ? MOON_SURFACES[fallback] : null;
+}
+export function canonicalMoonRoute(bodyId: string, id?: string | null):
+  { body: string; id: string | null; def: MoonSurfaceDef } | null {
+  const def = resolveMoonSurface(bodyId, id);
+  if (!def) return null;
+  return def.parent === 'earth'
+    ? { body: 'moon', id: null, def }
+    : { body: def.parent, id: def.id, def };
+}

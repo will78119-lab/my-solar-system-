@@ -3,7 +3,7 @@ import { Html } from '@react-three/drei';
 import { useFrame, useLoader, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { OUTER_BODIES, MOON_SURFACE, type OuterBodyId, type OuterView } from '../../data/outer';
-import { MOON_SURFACES, type MoonSurfaceDef } from '../../data/moonSurfaces';
+import { MOON_SURFACES, resolveMoonSurface, type MoonSurfaceDef } from '../../data/moonSurfaces';
 import { MOON_TEXTURES } from '../../data/moonTextures';
 import { MOON_GEOGRAPHY } from '../../data/geography';
 import { SPACECRAFT_BY_ID, SPACECRAFT_DEF_BY_ID } from '../../data/spacecraft';
@@ -276,7 +276,7 @@ function MoonBall({ moon, phase, onDescend }: { moon: NonNullable<(typeof MAJOR_
 
 // ---------------------------------------------------------- Titan / Moon surface
 function SurfaceTerrain({ def }: { def: MoonSurfaceDef }) {
-  const tex = useLoader(THREE.TextureLoader, def.id === 'moon' ? '/textures/moon_nearside_lroc.webp' : (MOON_TEXTURES[def.id] ?? '/textures/4k_moon.webp'));
+  const tex = useLoader(THREE.TextureLoader, def.id === 'moon' ? '/textures/moon_nearside_lroc.webp' : (MOON_TEXTURES[def.id] ?? '/textures/moon-rhea.webp'));
   useMemo(() => {
     tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.MirroredRepeatWrapping; tex.wrapT = THREE.MirroredRepeatWrapping;
     tex.repeat.set(def.id === 'moon' ? 5 : 10, def.id === 'moon' ? 4 : 7); tex.anisotropy = 16;
@@ -297,7 +297,7 @@ function SurfaceTerrain({ def }: { def: MoonSurfaceDef }) {
   }, []);
   return (
     <mesh geometry={geometry} receiveShadow frustumCulled={false}>
-      <meshStandardMaterial map={tex} color={def.id === 'moon' ? def.ground : '#ffffff'} roughness={1} metalness={0} />
+      <meshStandardMaterial map={tex} color={def.id === 'moon' || MOON_TEXTURES[def.id] ? (def.id === 'moon' ? def.ground : '#ffffff') : def.ground} roughness={1} metalness={0} />
     </mesh>
   );
 }
@@ -360,6 +360,11 @@ function SurfaceCraft({ id, position, onOpen, single }: {
   );
 }
 
+function EarthSkyBall(){
+ const tex=useLoader(THREE.TextureLoader,'/textures/2k_earth_daymap.jpg');
+ useMemo(()=>{tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;},[tex]);
+ return <mesh scale={10}><sphereGeometry args={[1,48,32]}/><meshStandardMaterial map={tex} roughness={0.9}/></mesh>;
+}
 function SurfaceFeatures({def}:{def:MoonSurfaceDef}){
  const items=useMemo(()=>Array.from({length:90},(_,i)=>{const a=i*2.399;const r=18+(i%37)*2.4;return{x:Math.cos(a)*r,z:-20+Math.sin(a)*r*0.55,s:0.5+((i*37)%10)/7};}),[]);
  return <group>{items.map((it,i)=><mesh key={i} position={[it.x,-1.05,it.z]} scale={[it.s,it.s*(def.feature==='cliffs'?2.2:0.7),it.s]} castShadow receiveShadow>
@@ -369,10 +374,11 @@ function SurfaceFeatures({def}:{def:MoonSurfaceDef}){
    <planeGeometry args={[46,0.55]}/><meshBasicMaterial color={def.accent} transparent opacity={0.75}/></mesh>)}
   {def.feature==='plumes'&&[-18,16].map(x=><mesh key={x} position={[x,7,-42]}><coneGeometry args={[3,16,20,1,true]}/>
    <meshBasicMaterial color="#e0f2fe" transparent opacity={0.28} depthWrite={false}/></mesh>)}
-  <mesh position={[-58,42,-135]} scale={def.parent==='jupiter'?17:def.parent==='saturn'?14:10}>
-   <sphereGeometry args={[1,48,32]}/><meshStandardMaterial color={def.parent==='earth'?'#3b82f6':def.parent==='jupiter'?'#d6a05f':def.parent==='saturn'?'#e3c58f':def.parent==='uranus'?'#9fd8dd':'#4169c9'} roughness={0.9}/></mesh>
-  {def.parent==='saturn'&&<mesh position={[-58,42,-135]} rotation={[-Math.PI/2+0.42,0,0]} scale={14}><ringGeometry args={[1.24,2.3,96]}/>
-   <meshBasicMaterial color="#f5deb0" transparent opacity={0.9} side={THREE.DoubleSide}/></mesh>}
+  <group position={[-58,42,-135]}>
+   {def.parent==='earth'
+     ? <EarthSkyBall/>
+     : <TexturedGlobe bodyId={def.parent} scale={def.parent==='jupiter'?17:def.parent==='saturn'?14:10} tilt={TILTS[def.parent]}/>}
+  </group>
  </group>;
 }
 function DescentGroup({children}:{children:React.ReactNode}){
@@ -385,7 +391,7 @@ export function SurfaceStage({ kind, singleId, onOpenCraft }: {
   kind: string; singleId?: string | null; onOpenCraft: (id: string) => void;
 }) {
   const { scene } = useThree();
-  const def = MOON_SURFACES[kind] ?? MOON_SURFACES.titan;
+  const def = MOON_SURFACES[kind] ?? resolveMoonSurface(kind) ?? MOON_SURFACES.moon;
   const ids = def.id === 'moon' ? MOON_SURFACE.craftIds : def.craftIds;
   useEffect(() => {
     scene.fog = new THREE.FogExp2(def.fog, def.id === 'titan' ? 0.0045 : 0.0015);
@@ -434,7 +440,9 @@ export function OuterStage({ bodyId, view, explode, selectedLayerId, onSelectLay
 }) {
   const defs = useMemo(() => orbitDefs(bodyId), [bodyId]);
   if (view === 'surface') {
-    return <SurfaceStage kind={focusCraftId && MOON_SURFACES[focusCraftId] ? focusCraftId : bodyId === 'saturn' ? 'titan' : 'moon'} onOpenCraft={onOpenCraft} />;
+    const moonDef = resolveMoonSurface(bodyId, focusCraftId);
+    if (moonDef) return <SurfaceStage kind={moonDef.id} onOpenCraft={onOpenCraft} />;
+    return <group><directionalLight position={[6, 4, 7]} intensity={3.2} color="#fff4e0" /><TexturedGlobe bodyId={bodyId} scale={1.15} tilt={TILTS[bodyId]} /></group>;
   }
   return (
     <group>

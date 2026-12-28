@@ -13,6 +13,7 @@ import { VenusPanel } from './components/ui/VenusPanel';
 import { MarsPanel } from './components/ui/MarsPanel';
 import { OuterPanel } from './components/ui/OuterPanel';
 import { OUTER_BODIES, type OuterBodyId, type OuterView } from './data/outer';
+import { canonicalMoonRoute } from './data/moonSurfaces';
 import type { MercuryCraftId, MercuryLayerId, MercuryView } from './data/mercury';
 import type { VenusCraftId, VenusLayerId, VenusView } from './data/venus';
 import { isMarsLanderId, type MarsCraftId, type MarsLayerId, type MarsView } from './data/mars';
@@ -148,10 +149,20 @@ function readInitialView(): InitialView {
     const outerBody: OuterBodyId | 'moon' | null =
       isOuterBody && viewParam && outerViews.includes(viewParam as OuterView) ? (planetId as OuterBodyId)
       : planetId === 'earth' && viewParam === 'moon-surface' ? 'moon' : null;
-    const outerView: OuterView | null = outerBody ? (planetId === 'earth' ? 'surface' : (viewParam as OuterView)) : null;
-    const outerCraftId: string | null = outerView && idParam ? idParam : null;
+    let outerView: OuterView | null = outerBody ? (planetId === 'earth' ? 'surface' : (viewParam as OuterView)) : null;
+    let outerCraftId: string | null = outerView && idParam ? idParam : null;
+    // v4.7: a moon-surface deep link must show that moon, under its own
+    // parent. planet=neptune&id=nereid -> Nereid; a mismatched id
+    // (planet=neptune&id=titan) canonicalises to Titan under Saturn;
+    // sun&view=surface has no moon, so it lands on Sun info.
+    let outerBodyFinal: OuterBodyId | 'moon' | null = outerBody;
+    if (outerBody && outerView === 'surface') {
+      const route = canonicalMoonRoute(outerBody, outerCraftId);
+      if (route) { outerBodyFinal = route.body as OuterBodyId | 'moon'; outerCraftId = route.id; }
+      else outerView = 'info';
+    }
     const spacecraftGallery = viewParam === 'spacecraft' && !spacecraftId && !mercuryView && !venusView && !marsView && !outerView;
-    return { planetId, dateMs, earthView, earthDetail: planetId === 'mercury' || planetId === 'venus' || planetId === 'mars' || outerView ? false : earthDetail, detailTab, detailStationId, orbitFocusId, spacecraftId: mercuryView || venusView || marsView || outerView ? null : spacecraftId, spacecraftGallery, mercuryView, mercuryCraftId, venusView, venusCraftId, marsView, marsCraftId, outerBody, outerView, outerCraftId, hubPlanet: (viewParam === 'hub' || !viewParam) && (planetId === 'mercury' || planetId === 'venus' || planetId === 'mars' || isOuterBody) ? planetId : null };
+    return { planetId, dateMs, earthView, earthDetail: planetId === 'mercury' || planetId === 'venus' || planetId === 'mars' || outerView ? false : earthDetail, detailTab, detailStationId, orbitFocusId, spacecraftId: mercuryView || venusView || marsView || outerView ? null : spacecraftId, spacecraftGallery, mercuryView, mercuryCraftId, venusView, venusCraftId, marsView, marsCraftId, outerBody: outerBodyFinal, outerView, outerCraftId, hubPlanet: (viewParam === 'hub' || !viewParam) && (planetId === 'mercury' || planetId === 'venus' || planetId === 'mars' || isOuterBody) ? planetId : null };
   } catch {
     return { planetId: null, dateMs: null, earthView: null, earthDetail: false, detailTab: 'interior', detailStationId: null, orbitFocusId: null, spacecraftId: null, spacecraftGallery: false, mercuryView: null, mercuryCraftId: null, venusView: null, venusCraftId: null, marsView: null, marsCraftId: null, outerBody: null, outerView: null, outerCraftId: null, hubPlanet: null };
   }
@@ -901,7 +912,15 @@ export default function App() {
 
 
   const enterOuterDetail = useCallback(
-    (body: OuterBodyId | 'moon', view: OuterView, craftId: string | null = null) => {
+    (bodyIn: OuterBodyId | 'moon', viewIn: OuterView, craftIdIn: string | null = null) => {
+      // v4.7: canonicalise moon-surface entry (search/descent/hub) the
+      // same way as deep links, so no entry point can cross moons.
+      let body = bodyIn; let view = viewIn; let craftId = craftIdIn;
+      if (view === 'surface') {
+        const route = canonicalMoonRoute(body, craftId);
+        if (route) { body = route.body as OuterBodyId | 'moon'; craftId = route.id; }
+        else view = 'info';
+      }
       cancelTravel();
       setCompareOpen(false);
       setSourcesOpen(false);

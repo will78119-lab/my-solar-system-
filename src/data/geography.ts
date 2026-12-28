@@ -24,6 +24,14 @@ miranda:[f('Verona Rupes',['ချောက်ကမ်းပါး','Cliff'],['
 titania:[f('Messina Chasma',['ချိုင့်ဝှမ်း','Canyon'],['အရှည် ၁,၄၉၂ km ခန့်။','About 1,492 km long.'],[0,8,-62]),f('Gertrude Crater',['မီးတောင်ပေါက်ရာ','Crater'],['အချင်း ၃၂၆ km ခန့်။','About 326 km across.'],[36,7,-48])],
 oberon:[f('Hamlet Crater',['မီးတောင်ပေါက်ရာ','Crater'],['အချင်း ၂၀၆ km ခန့်၊ အမှောင်အလယ်ပိုင်း ရှိပါတယ်။','About 206 km wide with a dark floor.'],[-20,7,-55]),f('Mommur Chasma',['ချိုင့်ဝှမ်း','Canyon'],['အရှည် ၅၃၇ km ခန့်။','About 537 km long.'],[28,8,-68])],
 triton:[f('Sputnik Planitia-like Cantaloupe Terrain',['ရေခဲမြေ','Cantaloupe terrain'],['အပေါက်ငယ်များစွာရှိသော ထူးခြားမြေမျက်နှာပြင်။','Dimpled terrain unlike anywhere else.'],[-24,7,-60]),f('Hili',['မီးတောင်ချိုင့်','Caldera'],['ရေခဲမီးတောင်လှုပ်ရှားမှု သက်သေ။','Evidence of cryovolcanism.'],[26,8,-66]),f('Nitrogen Geysers',['ရေငွေ့ဖြာထွက်မှု','Geysers'],['အနက်ရောင်အစင်းများ လေကြောင့် ဆန့်ထွက်ပါတယ်။','Dark streaks blown downwind.'],[0,9,-44])],
+mimas:[f('Herschel Crater',['မီးတောင်ပေါက်ရာ','Crater'],['အချင်း ၁၃၉ km၊ လအချင်းရဲ့ သုံးပုံတစ်ပုံနီးပါး။','139 km wide, nearly a third of Mimas.'],[0,8,-55])],
+tethys:[f('Odysseus Crater',['မီးတောင်ပေါက်ရာ','Crater'],['အချင်း ၄၄၅ km ခန့်။','About 445 km across.'],[-20,7,-58]),f('Ithaca Chasma',['ချိုင့်ရှည်','Canyon'],['အရှည် ၂,၀၀၀ km ခန့်။','About 2,000 km long.'],[26,8,-66])],
+dione:[f('Evander Crater',['မီးတောင်ပေါက်ရာ','Crater'],['အချင်း ၃၅၀ km ခန့်။','About 350 km across.'],[-18,7,-55]),f('Padua Chasmata',['ရေခဲချောက်များ','Ice cliffs'],['တောက်ပသော ရေခဲနံရံများ။','Bright ice cliff walls.'],[28,8,-64])],
+iapetus:[f('Cassini Regio',['အနက်ရောင်ဒေသ','Dark terrain'],['ရှေ့ခြမ်းတစ်ခုလုံး အနက်ရောင်။','The dark leading hemisphere.'],[-24,7,-60]),f('Equatorial Ridge',['တောင်တန်း','Ridge'],['အမြင့် ၁၃ km အထိ၊ အီကွေတာတစ်လျှောက်။','Up to 13 km high along the equator.'],[20,9,-66])],
+ariel:[f('Kachina Chasmata',['ချိုင့်ဝှမ်း','Canyon'],['အရှည် ၆၂၂ km ခန့်။','About 622 km long.'],[0,8,-58])],
+umbriel:[f('Wunda Crater',['မီးတောင်ပေါက်ရာ','Crater'],['အချင်း ၁၃၁ km၊ တောက်ပသောကွင်း ရှိပါတယ်။','131 km wide with a bright ring.'],[0,7,-55])],
+proteus:[f('Pharos Crater',['မီးတောင်ပေါက်ရာ','Crater'],['အချင်း ၂၃၀ km ခန့်။','About 230 km across.'],[0,7,-55])],
+nereid:[f('Stretched Orbit',['ပတ်လမ်း','Orbit'],['အနီးဆုံး ၁.၄ သန်း km၊ အဝေးဆုံး ၉.၇ သန်း km။','1.4 million km at closest, 9.7 million at farthest.'],[0,8,-58])],
 };
 export const MARS_FEATURES:GeoFeature[]=[
  f('Olympus Mons',['အမြင့်ဆုံး မီးတောင်/တောင်','Tallest volcano/mountain'],['အမြင့် ၂၁.၉ km (ပျမ်းမျှမျက်နှာပြင်အထက်)၊ အကျယ် ၆၀၀ km ခန့်၊ caldera အကျယ် ၈၀ km ခန့်။ Everest ထက် ၂.၅ ဆ မြင့်ပါတယ်။','21.9 km above datum, about 600 km wide, caldera about 80 km across — 2.5x Everest.'],[-30,17,-238]),

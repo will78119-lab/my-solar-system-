@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ChevronDown, Pause, Play, Rocket, X } from 'lucide-react';
 import { OUTER_BODIES, TITAN_SURFACE, MOON_SURFACE, type OuterBodyId, type OuterView } from '../../data/outer';
-import { MOON_SURFACES, MOONS_BY_PARENT } from '../../data/moonSurfaces';
+import { MOONS_BY_PARENT, resolveMoonSurface } from '../../data/moonSurfaces';
 import { MOON_GEOGRAPHY } from '../../data/geography';
 import { SPACECRAFT_BY_ID, SPACECRAFT_DEF_BY_ID } from '../../data/spacecraft';
 import { useI18n } from '../../i18n';
@@ -101,10 +101,10 @@ export function OuterPanel(props: Props) {
   const paragraph = lang === 'my' ? 'leading-[1.95]' : 'leading-[1.75]';
   const isMoon = bodyId === 'moon';
   const body = isMoon ? null : OUTER_BODIES[bodyId];
-  const moonDef = focusCraftId ? MOON_SURFACES[focusCraftId] : undefined;
+  const moonDef = view === 'surface' ? resolveMoonSurface(bodyId, focusCraftId) ?? undefined : undefined;
   const surface = isMoon ? MOON_SURFACE : TITAN_SURFACE;
   const title = isMoon ? surface.title
-    : view === 'surface' ? (moonDef ? moonDef.name : TITAN_SURFACE.title)
+    : view === 'surface' && moonDef ? { my: `${moonDef.name.my} မျက်နှာပြင်`, en: `${moonDef.name.en} surface` }
     : body!.hub.find((c) => c.view === view)?.title ?? body!.name;
   const layer = body?.layers.find((l) => l.id === selectedLayerId) ?? body?.layers[0];
   const craftIds = isMoon ? MOON_SURFACE.craftIds : body!.craftIds;
@@ -228,7 +228,7 @@ export function OuterPanel(props: Props) {
             </section>
           )}
 
-          {view === 'surface' && moonDef && !isMoon ? (
+          {view === 'surface' && moonDef && !isMoon && moonDef.id !== 'titan' ? (
             <section className="space-y-5">
               <p className={`whitespace-pre-line text-[12.5px] text-slate-200 ${paragraph}`}>{bi(moonDef.intro)}</p>
               <div className="grid grid-cols-2 gap-2">
@@ -245,7 +245,7 @@ export function OuterPanel(props: Props) {
                   <p className={`mt-1 text-[12.5px] text-slate-200 ${paragraph}`}>{bi(g.detail)}</p></article>))}</div>
               <div className="space-y-3">{moonDef.craftIds.map(id=><CraftCard key={id} id={id} onOpenSpacecraft={onOpenSpacecraft} />)}</div>
             </section>
-          ) : view === 'surface' && (
+          ) : view === 'surface' && (isMoon || moonDef?.id === 'titan') && (
             <section className="space-y-5">
               <p className={`whitespace-pre-line text-[12.5px] text-slate-200 ${paragraph}`}>{bi(surface.intro)}</p>
               {isMoon && <p className="text-[11px] leading-[1.8] text-slate-400">{lang==='my'?'မြေပြင်: -Arthur- ရဲ့ Apollo 15 & 17 လမျက်နှာပြင် scan (Sketchfab, CC BY 4.0) · မြေပုံ: NASA LRO LROC WAC 4K (public domain)':'Ground: Apollo 15 & 17 Moon surface scan by -Arthur- (Sketchfab, CC BY 4.0), mirror-tiled · Map: NASA LRO LROC WAC 4K (public domain)'}</p>}
