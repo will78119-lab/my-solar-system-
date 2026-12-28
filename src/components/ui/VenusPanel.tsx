@@ -22,6 +22,7 @@ import {
   type VenusView,
 } from '../../data/venus';
 import { useI18n } from '../../i18n';
+import { VENUS_LANDER_CONTENT } from '../../data/venusLanders';
 
 interface VenusPanelProps {
   view: VenusView | null;
@@ -36,7 +37,7 @@ interface VenusPanelProps {
   onTogglePlay: () => void;
   onExit: () => void;
   /** Open the isolated big showcase (spacecraft gallery entry). */
-  onOpenSpacecraft: (id: VenusCraftId) => void;
+  onOpenSpacecraft: (id: string) => void;
 }
 
 const VIEW_TITLES: Record<VenusView, { my: string; en: string }> = {
@@ -57,7 +58,7 @@ const SHORT_NAMES: Record<VenusCraftId, string> = {
   'mariner-2': 'Mariner 2',
 };
 
-function CraftHistory({ craft, onOpenSpacecraft }: { craft: VenusCraft; onOpenSpacecraft: (id: VenusCraftId) => void }) {
+function CraftHistory({ craft, onOpenSpacecraft }: { craft: VenusCraft; onOpenSpacecraft: (id: string) => void }) {
   const { lang, rawDigits } = useI18n();
   const [open, setOpen] = useState(false);
   const bi = (value: { my: string; en: string }) => rawDigits(value[lang]);
@@ -428,9 +429,22 @@ export function VenusPanel({
           <section className="space-y-4">
             <p className={`rounded-2xl border border-amber-300/30 bg-amber-400/[0.10] p-3.5 text-[12.5px] font-medium text-amber-50 ${paragraph}`}>
               {lang === 'my'
-                ? 'Venera ဆင်းသက်ယာဉ်တွေ တကယ် ဆင်းခဲ့တဲ့ မြေပြင်ပါ — လိမ္မော်ရောင် ကောင်းကင်၊ ၄၆၅ °C အပူနဲ့ ကျောက်ပြားလွင်ပြင်တွေ။ စက်ရုပ် model နေရာကို အဆင်သင့် ထားထားပြီး အမှတ်အသားကို နှိပ်ရင် Venera သမိုင်းကို ဖတ်နိုင်ပါတယ်။'
-                : 'This is ground the Venera landers really touched — orange sky, 465 °C heat and cracked rock plains. The robot model slot is ready; tap the marker to read the Venera history.'}
+                ? 'သောကြာဂြိုဟ်ပေါ် တကယ် ဆင်းခဲ့တဲ့ ဆင်းသက်ယာဉ် ၁၀ စင်းလုံး (Venera 7–14 နဲ့ Vega 1–2) မြေပြင်ပေါ်မှာ အကွာအဝေးခြားပြီး ရပ်ထားပါတယ်။ ယာဉ်တစ်ခုချင်းစီကို နှိပ်ရင် မြေပြင်ပေါ် ရပ်ထားတဲ့ ပုံစံနဲ့ သမိုင်း၊ ဖြစ်ပျက်ပုံနဲ့ တွေ့ရှိချက်တွေကို လေ့လာနိုင်ပါတယ်။'
+                : 'All ten craft that really landed on Venus (Venera 7–14 and Vega 1–2) rest spaced apart on the ground. Tap any lander to study it resting on the surface, with its history, what happened and what it discovered.'}
             </p>
+            <div className="flex flex-wrap gap-1.5">
+              {VENUS_LANDER_CONTENT.map((craft) => (
+                <button
+                  key={craft.id}
+                  type="button"
+                  onClick={() => onOpenSpacecraft(craft.id)}
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-amber-300/45 bg-amber-400/15 px-3 py-1.5 text-[11.5px] font-semibold leading-[1.8] text-white transition-all hover:bg-amber-400/25 active:scale-[0.99]"
+                >
+                  <Rocket className="h-3.5 w-3.5" aria-hidden="true" />
+                  {craft.name.en} · {craft.launchDate.slice(0, 4)}
+                </button>
+              ))}
+            </div>
             {VENUS_HOTSPOTS.map((hotspot) => (
               <article key={hotspot.id}>
                 <h3 className="section-label">{bi(hotspot.title)}</h3>
@@ -460,6 +474,20 @@ export function VenusPanel({
                 >
                   <Rocket className="h-3.5 w-3.5" aria-hidden="true" />
                   {SHORT_NAMES[craft.id]}
+                  {lang === 'my' ? ' အကြီးကြည့်ရန်' : ' — view big'}
+                </button>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {VENUS_LANDER_CONTENT.map((craft) => (
+                <button
+                  key={craft.id}
+                  type="button"
+                  onClick={() => onOpenSpacecraft(craft.id)}
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-amber-300/45 bg-amber-400/15 px-3 py-1.5 text-[11.5px] font-semibold leading-[1.8] text-white transition-all hover:bg-amber-400/25 active:scale-[0.99]"
+                >
+                  <Rocket className="h-3.5 w-3.5" aria-hidden="true" />
+                  {craft.name.en}
                   {lang === 'my' ? ' အကြီးကြည့်ရန်' : ' — view big'}
                 </button>
               ))}

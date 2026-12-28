@@ -63,7 +63,7 @@ interface SolarSystemSceneProps {
   venusFocusId: VenusCraftId | null;
   onSelectVenusCraft: (id: VenusCraftId) => void;
   venusPlaying: boolean;
-  onOpenVenera: () => void;
+  onOpenLander: (id: string) => void;
   selectedLayerId: EarthLayerId;
   onSelectLayer: (id: EarthLayerId) => void;
   onFlightStart: (duration: number, target: BodyId | null) => void;
@@ -197,7 +197,7 @@ export function SolarSystemScene({
   venusFocusId,
   onSelectVenusCraft,
   venusPlaying,
-  onOpenVenera,
+  onOpenLander,
   selectedLayerId,
   onSelectLayer,
   onFlightStart,
@@ -359,7 +359,7 @@ export function SolarSystemScene({
             onSelectCraft={onSelectVenusCraft}
             playing={venusPlaying}
             showLabels={showLabels}
-            onOpenVenera={onOpenVenera}
+            onOpenLander={onOpenLander}
           />
         )}
 

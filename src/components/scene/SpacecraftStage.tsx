@@ -228,7 +228,7 @@ export function SpacecraftStage({ def }: { def: SpacecraftDef }) {
     timeRef.current += Math.min(delta, 0.1);
     if (modelRef.current) {
       modelRef.current.rotation.y =
-        def.yaw + Math.sin(timeRef.current * 0.22) * 0.22;
+        def.yaw + Math.sin(timeRef.current * 0.22) * (def.lander ? 0.07 : 0.22);
     }
   });
 
@@ -251,8 +251,22 @@ export function SpacecraftStage({ def }: { def: SpacecraftDef }) {
         shadow-camera-near={2}
         shadow-camera-far={30}
       />
-      <directionalLight position={[-7, -3, 6]} intensity={1.1} color="#7fb2ff" />
-      <hemisphereLight intensity={0.55} color="#bcd6ff" groundColor="#1a1208" />
+      <directionalLight position={[-7, -3, 6]} intensity={def.lander ? 1.2 : 1.1} color={def.lander ? '#ffb37f' : '#7fb2ff'} />
+      <hemisphereLight intensity={def.lander ? 0.8 : 0.55} color={def.lander ? '#f7cf8a' : '#bcd6ff'} groundColor="#1a1208" />
+      {def.lander && (
+        // Venus ground the lander rests on: warm rock disc with a darker
+        // contact patch, so the craft sits on the surface, never floats.
+        <group position={[0, -def.height - 0.005, 0]}>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+            <circleGeometry args={[0.95, 64]} />
+            <meshStandardMaterial color="#9a5a24" roughness={1} metalness={0} />
+          </mesh>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]} receiveShadow>
+            <ringGeometry args={[0.55, 0.95, 64]} />
+            <meshStandardMaterial color="#7c4416" roughness={1} metalness={0} />
+          </mesh>
+        </group>
+      )}
       <group rotation={[0, 0.35, 0]}>
         <group ref={modelRef} scale={def.modelScale}>
           <group rotation={def.tilt ?? [0, 0, 0]}>
@@ -266,20 +280,26 @@ export function SpacecraftStage({ def }: { def: SpacecraftDef }) {
                 <GlbModel
                   url={def.model}
                   fallback={
-                    def.id === 'messenger' || def.id === 'magellan' ? (
+                    def.id === 'messenger' || def.id === 'magellan' || def.lander ? (
                       // Counteract modelOffset/modelScale so the loading
                       // ring sits centred at showcase size.
                       <group
                         position={
-                          def.id === 'messenger' ? [-1.695, 0.068, 0] : [0, 0.55, 0]
+                          def.id === 'messenger'
+                            ? [-1.695, 0.068, 0]
+                            : def.lander
+                              ? [0, def.id === 'venera-7' || def.id === 'venera-8' ? 0.52 : 1.0, 0]
+                              : [0, 0.55, 0]
                         }
                         scale={1 / def.modelScale}
                       >
                         <ModelSlotPlaceholder
                           label={
-                            def.id === 'messenger'
-                              ? lang === 'my' ? 'MESSENGER model လာနေပါတယ်…' : 'MESSENGER model loading…'
-                              : lang === 'my' ? 'Magellan model လာနေပါတယ်…' : 'Magellan model loading…'
+                            def.lander
+                              ? lang === 'my' ? 'ဆင်းသက်ယာဉ် model လာနေပါတယ်…' : 'Lander model loading…'
+                              : def.id === 'messenger'
+                                ? lang === 'my' ? 'MESSENGER model လာနေပါတယ်…' : 'MESSENGER model loading…'
+                                : lang === 'my' ? 'Magellan model လာနေပါတယ်…' : 'Magellan model loading…'
                           }
                           accent={def.accent}
                         />

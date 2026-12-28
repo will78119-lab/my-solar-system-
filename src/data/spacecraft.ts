@@ -1,6 +1,7 @@
 import { SPACECRAFT_CONTENT, type SpacecraftContent } from './spacecraftContent';
 import { MERCURY_CRAFT, type MercuryCraftId } from './mercury';
 import { VENUS_CRAFT, type VenusCraftId } from './venus';
+import { VENUS_LANDERS, VENUS_LANDER_CONTENT } from './venusLanders';
 
 export type { SpacecraftContent } from './spacecraftContent';
 
@@ -27,6 +28,8 @@ export interface SpacecraftDef {
   /** True when no real model exists yet: show a labelled model slot,
    *  never a procedural fake spacecraft (William's instruction). */
   modelSlot?: boolean;
+  /** Venus surface lander: showcase rests on a ground plane, never floats. */
+  lander?: boolean;
   slotLabel?: { en: string; my: string };
   accent: string;
   credit: { en: string; my: string };
@@ -231,23 +234,29 @@ export const SPACECRAFT_DEFS: SpacecraftDef[] = [
       my: 'အချက်အလက် — JAXA / ESA / Wikipedia · 3D model နေရာ — model လာမည်',
     },
   },
-  // --- Venus craft (v2.0): Magellan is the real NASA GLB; the rest are
-  // labelled model slots (no licence-clean model in NASA 3D Resources). ---
-  {
-    id: 'venera',
-    model: null,
-    modelSlot: true,
-    slotLabel: { en: 'Venera lander — model coming', my: 'Venera ဆင်းသက်ယာဉ် — model လာမည်' },
-    modelScale: 1,
-    extent: 0.48,
-    height: 0.34,
-    yaw: 0.4,
-    accent: '#fb923c',
-    credit: {
-      en: 'Information: Wikipedia / NASA — 3D model slot, model coming',
-      my: 'အချက်အလက် — Wikipedia / NASA · 3D model နေရာ — model လာမည်',
-    },
-  },
+  // --- Venus landers (v2.2): the ten Soviet craft that landed on Venus.
+  // Real Space Radar GLBs (MIT licence), shared by design family:
+  // Venera 7 capsule (7/8), Venera 9 design (9/10), Venera 13 design
+  // (11-14; 13/14 identical twins), Vega design (Vega 1/2). Models are
+  // metre-scale with the base at y=0, recentred via modelOffset.
+  ...VENUS_LANDERS.map((lander): SpacecraftDef => {
+    const capsule = lander.id === 'venera-7' || lander.id === 'venera-8';
+    return {
+      id: lander.id,
+      model: lander.model,
+      lander: true,
+      modelOffset: [0, capsule ? -0.52 : -1.0, 0],
+      modelScale: lander.showcaseScale,
+      extent: capsule ? 0.44 : 0.54,
+      height: capsule ? 0.38 : 0.46,
+      yaw: lander.rotationY,
+      accent: '#fb923c',
+      credit: {
+        en: `${lander.creditName} 3D model by Space Radar (spaceradar.ai), MIT License`,
+        my: `${lander.creditName} 3D model by Space Radar (spaceradar.ai), MIT License`,
+      },
+    };
+  }),
   {
     id: 'magellan',
     // Real NASA GLB (bounds x ±4.45, y -1.71..2.82, z ±1.85), recentred
@@ -570,7 +579,7 @@ export const VENUS_SPACECRAFT_CONTENT: SpacecraftContent[] = VENUS_CRAFT.map((cr
 }));
 
 export const SPACECRAFT_BY_ID: Record<string, SpacecraftContent> = Object.fromEntries(
-  [...SPACECRAFT_CONTENT, ...MERCURY_SPACECRAFT_CONTENT, ...VENUS_SPACECRAFT_CONTENT].map((craft) => [craft.id, craft]),
+  [...SPACECRAFT_CONTENT, ...MERCURY_SPACECRAFT_CONTENT, ...VENUS_SPACECRAFT_CONTENT, ...VENUS_LANDER_CONTENT].map((craft) => [craft.id, craft]),
 );
 
 /** Gallery order = registry order, with content attached. */

@@ -92,7 +92,9 @@ function readInitialView(): InitialView {
       viewParam === 'orbit' && params.get('id') && ORBIT_CRAFT_BY_ID[params.get('id')!]
         ? params.get('id')
         : null;
-    const idParam = params.get('id');
+    const rawIdParam = params.get('id');
+    // v2.2: the old generic 'venera' id now opens Venera 13.
+    const idParam = rawIdParam === 'venera' ? 'venera-13' : rawIdParam;
     const spacecraftId =
       viewParam === 'spacecraft' && idParam && SPACECRAFT_IDS.includes(idParam)
         ? idParam
@@ -603,6 +605,7 @@ export default function App() {
 
   const enterSpacecraft = useCallback(
     (id: string, returnTo: 'overview' | 'earth-stations' | 'earth-orbit' | 'mercury' | 'venus' = 'overview') => {
+      if (id === 'venera') id = 'venera-13';
       if (!SPACECRAFT_IDS.includes(id)) return;
       spacecraftReturnRef.current = returnTo;
       setCompareOpen(false);
@@ -975,9 +978,9 @@ export default function App() {
             venusFocusId={venusFocusId}
             onSelectVenusCraft={(id) => selectVenusCraft(id)}
             venusPlaying={venusPlaying}
-            onOpenVenera={() => {
+            onOpenLander={(id) => {
               venusReturnRef.current = { view: 'surface', craftId: null };
-              enterSpacecraft('venera', 'venus');
+              enterSpacecraft(id, 'venus');
             }}
             selectedLayerId={selectedLayerId}
             onSelectLayer={handleSelectLayer}

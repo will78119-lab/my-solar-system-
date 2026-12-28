@@ -125,7 +125,8 @@ export function SearchBox({ onSelect, onSelectSatellite, onSelectSpacecraft, onO
         def.id === 'mpo' ? 'bepicolombo mpo mercury planetary orbiter မာကျူရီ' : '',
         def.id === 'mio' ? 'bepicolombo mio mercury magnetospheric orbiter မာကျူရီ' : '',
         // Venus craft: findable by planet + mission names.
-        def.id === 'venera' ? 'venera venus lander သောကြာ ဗီနီရာ' : '',
+        def.id.startsWith('venera-') ? 'venera venus lander သောကြာ ဗီနီရာ ဆင်းသက်ယာဉ်' : '',
+        def.id.startsWith('vega-') ? 'vega venus lander သောကြာ ဗီဂါ ဆင်းသက်ယာဉ်' : '',
         def.id === 'magellan' ? 'magellan venus radar သောကြာ မက်ဂျယ်လန်' : '',
         def.id === 'venus-express' ? 'venus express esa သောကြာ' : '',
         def.id === 'akatsuki' ? 'akatsuki venus climate orbiter jaxa သောကြာ အကာဆူကီ' : '',

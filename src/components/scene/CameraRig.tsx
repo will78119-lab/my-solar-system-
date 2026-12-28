@@ -284,16 +284,18 @@ function computeDetailDestination(
       // NDC (-0.48, +0.08) and its label at +0.25 — both in the
       // visible band above the 50dvh bottom panel — horizon at +0.51
       // and Maat Mons summit at +0.67, below the top chrome.
+      // v2.2: wider framing so both rows of spaced landers (x -23..23,
+      // z -11..-26) and their labels sit in the visible band.
       return portraitM
         ? {
-            position: new THREE.Vector3(1.2, 3.6, 9.0),
-            target: new THREE.Vector3(-0.2, -0.8, -9),
-            fov: 52,
+            position: new THREE.Vector3(0, 8.5, 15),
+            target: new THREE.Vector3(0, -1.5, -17),
+            fov: 58,
           }
         : {
-            position: new THREE.Vector3(2.6, 4.2, 12.5),
-            target: new THREE.Vector3(-0.3, -0.6, -14),
-            fov: 46,
+            position: new THREE.Vector3(3.5, 8, 18),
+            target: new THREE.Vector3(0, -1, -18),
+            fov: 50,
           };
     }
     if (kind === 'mercury-surface') {

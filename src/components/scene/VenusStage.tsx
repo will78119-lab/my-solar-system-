@@ -14,6 +14,7 @@ import {
 import { useI18n } from '../../i18n';
 import { useSceneRegistry } from './registry';
 import { GlbModel } from './SpacecraftStage';
+import { VENUS_LANDERS, VENUS_LANDER_CONTENT } from '../../data/venusLanders';
 
 /**
  * Venus Detailed Mode stage at the origin (like Mercury): William's own
@@ -293,10 +294,10 @@ interface OrbitDef {
 // and huge; the others are near-polar. Apoapsis max ~3.25, fitted by
 // CameraRig's Venus orbit frame.
 const ORBITS: OrbitDef[] = [
-  { id: 'magellan', radius: 1.52, eccentricity: 0.07, inclination: 1.42, phase: 0.9, speed: 0.13, color: '#fbbf24', labelOffset: [0, 0.3, 0] },
-  { id: 'venus-express', radius: 1.92, eccentricity: 0.18, inclination: 1.3, phase: 3.4, speed: 0.09, color: '#38bdf8', labelOffset: [0, -0.3, 0] },
-  { id: 'pioneer-venus', radius: 2.28, eccentricity: 0.22, inclination: 1.12, phase: 5.3, speed: 0.07, color: '#f472b6', labelOffset: [0, 0.3, 0] },
-  { id: 'akatsuki', radius: 2.62, eccentricity: 0.24, inclination: 0.32, phase: 2.1, speed: 0.045, color: '#a78bfa', labelOffset: [0, -0.3, 0] },
+  { id: 'magellan', radius: 1.52, eccentricity: 0.07, inclination: 1.42, phase: 0.9, speed: 0.13, color: '#fbbf24', labelOffset: [0.22, 0.42, 0] },
+  { id: 'venus-express', radius: 1.92, eccentricity: 0.18, inclination: 1.3, phase: 2.7, speed: 0.09, color: '#38bdf8', labelOffset: [-0.18, -0.38, 0] },
+  { id: 'pioneer-venus', radius: 2.28, eccentricity: 0.22, inclination: 1.12, phase: 5.6, speed: 0.07, color: '#f472b6', labelOffset: [0.18, 0.38, 0] },
+  { id: 'akatsuki', radius: 2.62, eccentricity: 0.24, inclination: 0.32, phase: 4.3, speed: 0.045, color: '#a78bfa', labelOffset: [-0.22, -0.42, 0] },
 ];
 
 function orbitPoint(def: OrbitDef, angle: number): THREE.Vector3 {
@@ -350,7 +351,7 @@ function OrbitCraft({
     const pos = orbitPoint(def, angleRef.current);
     // Hide the HTML label while the craft passes behind Venus's disc
     // (v1.9.2 occlusion fix, same as Mercury).
-    const behind = pos.z < 0.1 && Math.hypot(pos.x, pos.y) < 1.18;
+    const behind = pos.z < -0.18 && Math.hypot(pos.x, pos.y) < 1.04;
     if (behind !== behindRef.current) { behindRef.current = behind; setBehindPlanet(behind); }
     if (groupRef.current) groupRef.current.position.copy(pos);
     registry.current.stations[`venus-${def.id}`] = {
@@ -599,7 +600,15 @@ function CloudPuffs() {
 }
 
 /** William's surface model; lazy-loaded only in this view. */
-function VenusSurfaceModel() {
+function VenusSurfaceModel({
+  position = [0, 0, 0],
+  mirror = false,
+  shadows = true,
+}: {
+  position?: [number, number, number];
+  mirror?: boolean;
+  shadows?: boolean;
+}) {
   const gltf = useLoader(GLTFLoader, VENUS_SURFACE_MODEL, (loader) => {
     loader.setMeshoptDecoder(MeshoptDecoder);
   });
@@ -608,7 +617,7 @@ function VenusSurfaceModel() {
     clone.traverse((object) => {
       const mesh = object as THREE.Mesh;
       if (mesh.isMesh) {
-        mesh.castShadow = true;
+        mesh.castShadow = shadows;
         mesh.receiveShadow = true;
         // The merged terrain spans kilometres; never frustum-cull it.
         mesh.frustumCulled = false;
@@ -626,13 +635,75 @@ function VenusSurfaceModel() {
       }
     });
     return clone;
-  }, [gltf]);
-  return <primitive object={scene} />;
+  }, [gltf, shadows]);
+  return (
+    <group position={position} scale={mirror ? [-1, 1, 1] : [1, 1, 1]}>
+      <primitive object={scene} />
+    </group>
+  );
 }
 
-function VenusSurface({ onOpenVenera }: { onOpenVenera: () => void }) {
+const LANDER_LABELS: Record<string, string> = Object.fromEntries(
+  VENUS_LANDER_CONTENT.map((craft) => [
+    craft.id,
+    `${craft.name.en} · ${craft.launchDate.slice(0, 4)}`,
+  ]),
+);
+
+/** One landed craft resting on the terrain (base at terrain height). */
+function SurfaceLander({
+  lander,
+  onOpenLander,
+}: {
+  lander: (typeof VENUS_LANDERS)[number];
+  onOpenLander: (id: string) => void;
+}) {
   const { lang } = useI18n();
-  const ringRef = useRef<THREE.Mesh>(null);
+  const capsule = lander.id === 'venera-7' || lander.id === 'venera-8';
+  const scale = capsule ? 1.9 : 1.55;
+  const labelY = lander.position[1] + (capsule ? 1.03 : 2.01) * scale + 0.75;
+  return (
+    <group>
+      <group
+        position={lander.position}
+        rotation={[0, lander.rotationY, 0]}
+        scale={scale}
+        onClick={(event) => {
+          event.stopPropagation();
+          onOpenLander(lander.id);
+        }}
+      >
+        <GlbModel
+          url={lander.model}
+          fallback={
+            <mesh position={[0, 0.5, 0]}>
+              <sphereGeometry args={[0.28, 16, 12]} />
+              <meshStandardMaterial color="#fbbf24" emissive="#f59e0b" emissiveIntensity={0.8} />
+            </mesh>
+          }
+        />
+      </group>
+      {/* Soft contact patch so the craft reads as resting on the slabs. */}
+      <mesh
+        position={[lander.position[0], lander.position[1] + 0.015, lander.position[2]]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+      >
+        <circleGeometry args={[capsule ? 1.15 : 1.85, 40]} />
+        <meshBasicMaterial color="#3a1c05" transparent opacity={0.28} depthWrite={false} />
+      </mesh>
+      <LabelPill
+        position={[lander.position[0], labelY, lander.position[2]]}
+        text={`${LANDER_LABELS[lander.id]}${lang === 'my' ? ' (နှိပ်ပါ)' : ' (tap)'}`}
+        accent="#fb923c"
+        onClick={() => onOpenLander(lander.id)}
+      />
+    </group>
+  );
+}
+
+function VenusSurface({ onOpenLander }: { onOpenLander: (id: string) => void }) {
+  const { lang } = useI18n();
   const scene = useThree((state) => state.scene);
   // Thick golden haze: near slabs stay crisp, Maat Mons fades to a
   // hazy silhouette instead of disappearing or staying razor sharp.
@@ -646,12 +717,6 @@ function VenusSurface({ onOpenVenera }: { onOpenVenera: () => void }) {
       scene.background = previousBackground;
     };
   }, [scene]);
-  useFrame(({ clock }) => {
-    if (ringRef.current) {
-      const material = ringRef.current.material as THREE.MeshBasicMaterial;
-      material.opacity = 0.55 + Math.sin(clock.elapsedTime * 1.6) * 0.25;
-    }
-  });
   return (
     <group>
       <HazeSky />
@@ -669,50 +734,17 @@ function VenusSurface({ onOpenVenera }: { onOpenVenera: () => void }) {
           </group>
         }
       >
+        {/* William's terrain duplicated/mirrored sideways (slightly lower,
+            no shadow casting on the copies) so the plain runs wide and
+            the ten landers can sit well apart on the ground. */}
+        <VenusSurfaceModel position={[-58, -0.05, 0]} mirror shadows={false} />
         <VenusSurfaceModel />
+        <VenusSurfaceModel position={[58, -0.05, 0]} mirror shadows={false} />
       </Suspense>
       <CloudPuffs />
-      {/* Venera lander model slot on the slabs, left of the sulfur
-          fissure: clickable, opens the Venera history/showcase.
-          Projection-checked in portrait: ring and label sit in the
-          visible band above the bottom panel. */}
-      <mesh
-        ref={ringRef}
-        position={[-2, 0.07, -8]}
-        rotation={[-Math.PI / 2, 0, 0]}
-        onClick={(event) => {
-          event.stopPropagation();
-          onOpenVenera();
-        }}
-      >
-        <ringGeometry args={[1.0, 1.2, 64]} />
-        <meshBasicMaterial color="#fbbf24" transparent opacity={0.85} side={THREE.DoubleSide} depthWrite={false} />
-      </mesh>
-      <mesh
-        position={[-2, 0.06, -8]}
-        rotation={[-Math.PI / 2, 0, 0]}
-        onClick={(event) => {
-          event.stopPropagation();
-          onOpenVenera();
-        }}
-      >
-        <circleGeometry args={[1.0, 64]} />
-        <meshBasicMaterial color="#fbbf24" transparent opacity={0.1} side={THREE.DoubleSide} depthWrite={false} />
-      </mesh>
-      <mesh position={[-2, 0.55, -8]}>
-        <cylinderGeometry args={[0.03, 0.07, 1.1, 12, 1, true]} />
-        <meshBasicMaterial color="#fcd34d" transparent opacity={0.4} side={THREE.DoubleSide} depthWrite={false} />
-      </mesh>
-      <LabelPill
-        position={[-2, 1.6, -8]}
-        text={
-          lang === 'my'
-            ? 'Venera ဆင်းသက်ယာဉ် နေရာ — model လာမည် (နှိပ်ပါ)'
-            : 'Venera lander slot — model coming (tap)'
-        }
-        accent="#fbbf24"
-        onClick={onOpenVenera}
-      />
+      {VENUS_LANDERS.map((lander) => (
+        <SurfaceLander key={lander.id} lander={lander} onOpenLander={onOpenLander} />
+      ))}
       {/* Dim amber sun through the acid clouds, from the model's own
           authored sun direction (-300, 330, -500). */}
       <directionalLight
@@ -724,12 +756,12 @@ function VenusSurface({ onOpenVenera }: { onOpenVenera: () => void }) {
         shadow-mapSize-height={2048}
         shadow-bias={-0.0004}
         shadow-normalBias={0.03}
-        shadow-camera-left={-20}
-        shadow-camera-right={20}
-        shadow-camera-top={20}
-        shadow-camera-bottom={-20}
+        shadow-camera-left={-30}
+        shadow-camera-right={30}
+        shadow-camera-top={30}
+        shadow-camera-bottom={-30}
         shadow-camera-near={10}
-        shadow-camera-far={180}
+        shadow-camera-far={220}
       />
       <hemisphereLight intensity={0.95} color="#f7cf8a" groundColor="#6a3814" />
       <ambientLight intensity={0.28} color="#e8a558" />
@@ -746,7 +778,7 @@ export interface VenusStageProps {
   onSelectCraft: (id: VenusCraftId) => void;
   playing: boolean;
   showLabels: boolean;
-  onOpenVenera: () => void;
+  onOpenLander: (id: string) => void;
 }
 
 export function VenusStage({
@@ -758,7 +790,7 @@ export function VenusStage({
   onSelectCraft,
   playing,
   showLabels,
-  onOpenVenera,
+  onOpenLander,
 }: VenusStageProps) {
   return (
     <group>
@@ -796,7 +828,7 @@ export function VenusStage({
       {view === 'orbit' && (
         <VenusOrbit focusCraftId={focusCraftId} playing={playing} onSelectCraft={onSelectCraft} />
       )}
-      {view === 'surface' && <VenusSurface onOpenVenera={onOpenVenera} />}
+      {view === 'surface' && <VenusSurface onOpenLander={onOpenLander} />}
     </group>
   );
 }
