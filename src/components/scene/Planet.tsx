@@ -30,6 +30,17 @@ import {
 import { getRingTexture, type PlanetTextureSet, type SceneTextureAssets } from './textures';
 import type { QualitySettings } from './quality';
 import { EarthCutaway } from './EarthCutaway';
+import { GlbModel, preloadGlb } from './SpacecraftStage';
+
+// v2.8: Mercury/Venus use ONE model everywhere — William's supplied
+// GLBs — in the solar-system view and the dedicated views alike,
+// exactly like Earth uses one Earth. No second texture-sphere model.
+const PLANET_GLB: Partial<Record<string, string>> = {
+  mercury: '/models/mercury-william.glb',
+  venus: '/models/venus-william.glb',
+};
+preloadGlb(PLANET_GLB.mercury!);
+preloadGlb(PLANET_GLB.venus!);
 import type { EarthLayerId } from '../../data/earthExplorer';
 
 const DEG = Math.PI / 180;
@@ -474,6 +485,14 @@ export function Planet({
         <group ref={tiltRef} rotation={[0, 0, body.renderTiltDeg * DEG]}>
           {/* Rotating surface with distance-based LOD */}
           <group ref={spinRef} visible={!detailMode && !detailHidden}>
+            {PLANET_GLB[body.id] ? (
+              <GlbModel
+                url={PLANET_GLB[body.id]!}
+                fallback={
+                  <mesh geometry={geometries.high} material={surfaceMaterial} castShadow receiveShadow />
+                }
+              />
+            ) : (
             <Detailed distances={[0, 36, 92]}>
               <mesh
                 geometry={geometries.high}
@@ -494,9 +513,10 @@ export function Planet({
                 receiveShadow
               />
             </Detailed>
+            )}
           </group>
 
-          {cloudMaterial && !detailMode && !detailHidden && (
+          {cloudMaterial && !PLANET_GLB[body.id] && !detailMode && !detailHidden && (
             <mesh
               ref={cloudRef}
               material={cloudMaterial}

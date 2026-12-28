@@ -51,6 +51,12 @@ class GlbErrorBoundary extends Component<
  * Lazy GLB with a procedural/placeholder fallback while loading and on
  * error, so the scene never breaks waiting on a model download.
  */
+export function preloadGlb(url: string) {
+  useLoader.preload(GLTFLoader, url, (loader) => {
+    loader.setMeshoptDecoder(MeshoptDecoder);
+  });
+}
+
 export function GlbModel({ url, fallback }: { url: string; fallback: ReactNode }) {
   return (
     <GlbErrorBoundary fallback={fallback}>

@@ -480,10 +480,12 @@ function VenusOrbit({
   focusCraftId,
   playing,
   onSelectCraft,
+  includeGlobe = true,
 }: {
   focusCraftId: VenusCraftId | null;
   playing: boolean;
   onSelectCraft: (id: VenusCraftId) => void;
+  includeGlobe?: boolean;
 }) {
   const labels: Record<string, string> = {
     magellan: 'Magellan · 1990–94',
@@ -494,7 +496,7 @@ function VenusOrbit({
   };
   return (
     <group>
-      <VenusGlobe scale={0.92} />
+      {includeGlobe && <VenusGlobe scale={0.92} />}
       {ORBITS.map((def) => (
         <OrbitRing key={def.id} def={def} />
       ))}
@@ -515,6 +517,14 @@ function VenusOrbit({
       />
     </group>
   );
+}
+
+/** Orbiting craft only (no globe): main-scene selected state, like Earth satellites. */
+export function VenusOrbitCrafts(props: {
+  playing: boolean;
+  onSelectCraft: (id: VenusCraftId) => void;
+}) {
+  return <VenusOrbit focusCraftId={null} includeGlobe={false} {...props} />;
 }
 
 // ------------------------------------------------------------- surface scene

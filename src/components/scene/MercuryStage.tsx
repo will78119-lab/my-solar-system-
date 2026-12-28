@@ -421,10 +421,12 @@ function MercuryOrbit({
   focusCraftId,
   playing,
   onSelectCraft,
+  includeGlobe = true,
 }: {
   focusCraftId: MercuryCraftId | null;
   playing: boolean;
   onSelectCraft: (id: MercuryCraftId) => void;
+  includeGlobe?: boolean;
 }) {
   const { lang } = useI18n();
   const labels: Record<MercuryCraftId, string> = {
@@ -435,7 +437,7 @@ function MercuryOrbit({
   };
   return (
     <group>
-      <MercuryGlobe scale={1.02} />
+      {includeGlobe && <MercuryGlobe scale={1.02} />}
       {ORBITS.map((def) => (
         <OrbitRing key={def.id} def={def} />
       ))}
@@ -459,6 +461,14 @@ function MercuryOrbit({
 }
 
 /** Deterministic cratered terrain for the surface-descent scene. */
+/** Orbiting craft only (no globe): main-scene selected state, like Earth satellites. */
+export function MercuryOrbitCrafts(props: {
+  playing: boolean;
+  onSelectCraft: (id: MercuryCraftId) => void;
+}) {
+  return <MercuryOrbit focusCraftId={null} includeGlobe={false} {...props} />;
+}
+
 function useTerrainGeometry() {
   return useMemo(() => {
     const size = 46;

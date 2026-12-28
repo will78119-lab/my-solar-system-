@@ -11,15 +11,15 @@ import { Background } from './Background';
 import { CameraRig, type CameraCommand } from './CameraRig';
 import { EarthSatellites } from './EarthSatellites';
 import { SpacecraftStage } from './SpacecraftStage';
-import { MercuryStage } from './MercuryStage';
-import { VenusStage } from './VenusStage';
+import { MercuryStage, MercuryOrbitCrafts } from './MercuryStage';
+import { VenusStage, VenusOrbitCrafts } from './VenusStage';
 import { isVenusLanderId } from '../../data/venusLanders';
 import type { MercuryCraftId, MercuryLayerId, MercuryView } from '../../data/mercury';
 import type { VenusCraftId, VenusLayerId, VenusView } from '../../data/venus';
 import { SPACECRAFT_DEF_BY_ID } from '../../data/spacecraft';
 import type { EarthDetailTab, EarthLayerId, SatelliteLayerState } from '../../data/earthExplorer';
 import { Planet } from './Planet';
-import { SceneRegistryContext, type BodyRegistry } from './registry';
+import { SceneRegistryContext, useSceneRegistry, type BodyRegistry } from './registry';
 import { Sun } from './Sun';
 import type { QualitySettings } from './quality';
 import type { SceneTextureAssets } from './textures';
@@ -38,6 +38,8 @@ interface SolarSystemSceneProps {
   satelliteLayers: SatelliteLayerState;
   onSelectSatellite: (id: string) => void;
   earthSelected: boolean;
+  mercurySelected: boolean;
+  venusSelected: boolean;
   detailMode: boolean;
   detailTab: EarthDetailTab;
   /** Earth Orbit view: craft the camera follows (null = whole Earth). */
@@ -162,6 +164,28 @@ function DetailLights({ registry }: { registry: BodyRegistry }) {
   );
 }
 
+/** Follows a planet in the main scene, scaled to its radius — the same
+ *  way EarthSatellites follows Earth (v2.8: Mercury/Venus like Earth). */
+function PlanetOrbiters({
+  bodyId,
+  stageRadius,
+  children,
+}: {
+  bodyId: 'mercury' | 'venus';
+  stageRadius: number;
+  children: React.ReactNode;
+}) {
+  const registry = useSceneRegistry();
+  const rootRef = useRef<THREE.Group>(null);
+  useFrame(() => {
+    const body = registry.current[bodyId];
+    if (!rootRef.current || !body) return;
+    rootRef.current.position.copy(body.position);
+    rootRef.current.scale.setScalar(Math.max(body.radius, 0.001) / stageRadius);
+  });
+  return <group ref={rootRef}>{children}</group>;
+}
+
 export function SolarSystemScene({
   assets,
   quality,
@@ -176,6 +200,8 @@ export function SolarSystemScene({
   satelliteLayers,
   onSelectSatellite,
   earthSelected,
+  mercurySelected,
+  venusSelected,
   detailMode,
   detailTab,
   orbitFocusId,
@@ -336,6 +362,17 @@ export function SolarSystemScene({
           }
           onSelectSatellite={onSelectSatellite}
         />
+
+        {mercurySelected && !detailMode && !spacecraftId && !mercuryView && !venusView && (
+          <PlanetOrbiters bodyId="mercury" stageRadius={1.02}>
+            <MercuryOrbitCrafts playing={mercuryPlaying} onSelectCraft={onSelectMercuryCraft} />
+          </PlanetOrbiters>
+        )}
+        {venusSelected && !detailMode && !spacecraftId && !mercuryView && !venusView && (
+          <PlanetOrbiters bodyId="venus" stageRadius={0.92}>
+            <VenusOrbitCrafts playing={venusPlaying} onSelectCraft={onSelectVenusCraft} />
+          </PlanetOrbiters>
+        )}
 
         {!detailMode && !spacecraftId && !mercuryView && !venusView && (
           <AsteroidBelt scaleMode={scaleMode} quality={quality} clockRef={clockRef} />

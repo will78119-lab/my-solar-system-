@@ -222,20 +222,40 @@ export default function App() {
     craftId: null,
   });
   const detailEnteredRef = useRef(false);
-  // v2.7 travel: selecting Mercury/Venus first flies through the main
-  // solar-system scene to that planet; only when the flight lands does
-  // its orbiting-craft stage swap in. Armed only once the fly command
-  // is issued so the instant reposition step cannot trigger it early.
-  const pendingStageRef = useRef<'mercury' | 'venus' | null>(null);
-  const pendingStageArmedRef = useRef(false);
+  // v2.8: Mercury/Venus behave exactly like Earth — one model in the
+  // main scene, orbiting craft around the real planet, fly-camera
+  // travel planet to planet. During a planet-to-planet flight the
+  // Main Information Module waits and opens on landing, so the flight
+  // itself stays visible (no early module swap, no dark scene).
+  const [inspectorPending, setInspectorPending] = useState(false);
+  const pendingInspectorRef = useRef(false);
+  const pendingInspectorArmedRef = useRef(false);
+  const pendingInspectorTokenRef = useRef(0);
   const travelTimerRef = useRef<number | null>(null);
   const cancelTravel = useCallback(() => {
     if (travelTimerRef.current !== null) {
       window.clearTimeout(travelTimerRef.current);
       travelTimerRef.current = null;
     }
-    pendingStageRef.current = null;
-    pendingStageArmedRef.current = false;
+    pendingInspectorRef.current = false;
+    pendingInspectorArmedRef.current = false;
+    pendingInspectorTokenRef.current += 1;
+    setInspectorPending(false);
+  }, []);
+  const armInspectorDelay = useCallback(() => {
+    pendingInspectorRef.current = true;
+    pendingInspectorArmedRef.current = false;
+    setInspectorPending(true);
+    const token = ++pendingInspectorTokenRef.current;
+    // Safety: open the module even if a flight-end is ever missed.
+    window.setTimeout(() => {
+      if (pendingInspectorTokenRef.current === token && pendingInspectorRef.current) {
+        pendingInspectorRef.current = false;
+        pendingInspectorArmedRef.current = false;
+        setInspectorPending(false);
+        setInspectorOpen(true);
+      }
+    }, 4500);
   }, []);
   const playingBeforeDetailRef = useRef<boolean | null>(null);
 
@@ -309,14 +329,11 @@ export default function App() {
 
   const handleSelect = useCallback(
     (id: BodyId) => {
-      // Selected state (William's exact spec): planet centred with its
-      // orbiting spacecraft visible around it AND the side Main
-      // Information Module beside it — never the orbit module page.
-      // v2.7: jumping planet to planet plays a real travel flight
-      // through the solar system (bottom bar, scene click, search and
-      // prev/next all come through here). Mercury/Venus stages live at
-      // the origin, so travel happens in the main scene first and the
-      // orbiting-craft stage swaps in only when the flight lands.
+      // Selected state, exactly like Earth for every planet: fly
+      // camera travels to the planet in the main scene, its orbiting
+      // spacecraft are around the real planet, and the Main
+      // Information Module sits beside it. Mercury/Venus no longer
+      // swap to a separate stage/model on landing.
       const fromStage: BodyId | null = mercuryView ? 'mercury' : venusView ? 'venus' : null;
       const fromId: BodyId | null = fromStage ?? command.focusId;
       cancelTravel();
@@ -328,44 +345,37 @@ export default function App() {
       setOrbitFocusId(null);
       setSpacecraftId(null);
       setSpacecraftGalleryOpen(false);
+      setMercuryView(null);
+      setVenusView(null);
       setMercuryFocusId(null);
       setVenusFocusId(null);
       if (id === 'earth') setSatelliteLayers({ stations: true, telescopes: true, navigation: true, weather: true, communications: true, observation: true });
+      if (id === 'mercury') setMercuryPlaying(true);
+      if (id === 'venus') setVenusPlaying(true);
       if (playingBeforeDetailRef.current !== null) {
         clockRef.current.playing = playingBeforeDetailRef.current;
         setPlaying(playingBeforeDetailRef.current);
         playingBeforeDetailRef.current = null;
       }
       setSelectedId(id);
-      setInspectorOpen(true);
       updateUrl(id, id === 'mercury' || id === 'venus' ? 'hub' : null);
-
-      if (fromStage === id) {
-        // Already on this planet's stage: settle back to the selected
-        // state (orbiting craft + info module), no travel needed.
-        if (id === 'mercury') { setMercuryView('orbit'); setMercuryPlaying(true); setMercuryNonce((prev) => prev + 1); }
-        if (id === 'venus') { setVenusView('orbit'); setVenusPlaying(true); setVenusNonce((prev) => prev + 1); }
-        setCommand((prev) => ({ focusId: id, nonce: prev.nonce + 1 }));
-        return;
-      }
-
-      // Leave any origin stage so the main solar system is what the
-      // camera travels through.
-      setMercuryView(null);
-      setVenusView(null);
-      if (id === 'mercury' || id === 'venus') {
-        pendingStageRef.current = id;
-        if (id === 'mercury') setMercuryPlaying(true);
-        else setVenusPlaying(true);
+      // Planet-to-planet (or out of a detail stage): module opens on
+      // landing so the travel flight is fully visible. From the
+      // overview it opens at once, like Earth always has.
+      const travelling = fromStage !== null || (fromId !== null && fromId !== id);
+      if (travelling) {
+        setInspectorOpen(false);
+        armInspectorDelay();
+      } else {
+        setInspectorOpen(true);
       }
       const flyToTarget = () => {
-        pendingStageArmedRef.current = pendingStageRef.current !== null;
+        pendingInspectorArmedRef.current = pendingInspectorRef.current;
         setCommand((prev) => ({ focusId: id, nonce: prev.nonce + 1 }));
       };
       if ((fromStage || spacecraftId) && fromId && fromId !== id) {
-        // Camera is inside an origin stage/showcase: first reposition
-        // beside the planet we are leaving (in the main scene), then
-        // fly from there to the next planet.
+        // Camera is inside an origin stage/showcase: reposition beside
+        // the planet we are leaving, then fly from there.
         setCommand((prev) => ({ focusId: fromId, nonce: prev.nonce + 1, instant: true }));
         travelTimerRef.current = window.setTimeout(() => {
           travelTimerRef.current = null;
@@ -375,7 +385,7 @@ export default function App() {
         flyToTarget();
       }
     },
-    [updateUrl, mercuryView, venusView, command.focusId, spacecraftId, cancelTravel],
+    [updateUrl, mercuryView, venusView, command.focusId, spacecraftId, cancelTravel, armInspectorDelay],
   );
 
   const handleDeselect = useCallback(() => {
@@ -400,11 +410,15 @@ export default function App() {
     }
     setSelectedId(null);
     setInspectorOpen(false);
-    // Stay showing only that planet alone — do NOT return to the
+    // Stay showing only that planet alone, camera exactly where it
+    // is — no flight, no fly-from-the-Sun view, and NOT the
     // solar-system view. Only the explicit Back button does that.
-    setCommand((prev) => ({ focusId: prev.focusId, nonce: prev.nonce + 1 }));
+    // (From an origin detail stage, cut straight beside the planet.)
+    if ((mercuryView || venusView || spacecraftId) && command.focusId) {
+      setCommand((prev) => ({ focusId: prev.focusId, nonce: prev.nonce + 1, instant: true }));
+    }
     updateUrl(command.focusId);
-  }, [updateUrl, command.focusId, cancelTravel]);
+  }, [updateUrl, command.focusId, cancelTravel, mercuryView, venusView, spacecraftId]);
 
   const handleReset = useCallback(() => {
     // Home means home: leave every stage/detail/showcase, close every
@@ -580,15 +594,17 @@ export default function App() {
 
   const exitMercuryDetail = useCallback(() => {
     restorePlayingAfterDetail();
-    // Back to selected state: orbiting craft + Main Information Module.
-    setMercuryView('orbit');
+    // Back to the Earth-style selected state in the main scene:
+    // Mercury + orbiting craft + Main Information Module on landing.
+    setMercuryView(null);
     setMercuryFocusId(null);
-    setMercuryNonce((prev) => prev + 1);
     setSelectedId('mercury');
-    setInspectorOpen(true);
+    setInspectorOpen(false);
+    armInspectorDelay();
+    pendingInspectorArmedRef.current = true;
     setCommand((prev) => ({ focusId: 'mercury', nonce: prev.nonce + 1 }));
     updateUrl('mercury', 'hub');
-  }, [restorePlayingAfterDetail, updateUrl]);
+  }, [restorePlayingAfterDetail, updateUrl, armInspectorDelay]);
 
   const selectMercuryCraft = useCallback(
     (craftId: MercuryCraftId | null) => {
@@ -663,14 +679,15 @@ export default function App() {
 
   const exitVenusDetail = useCallback(() => {
     restorePlayingAfterDetail();
-    setVenusView('orbit');
+    setVenusView(null);
     setVenusFocusId(null);
-    setVenusNonce((prev) => prev + 1);
     setSelectedId('venus');
-    setInspectorOpen(true);
+    setInspectorOpen(false);
+    armInspectorDelay();
+    pendingInspectorArmedRef.current = true;
     setCommand((prev) => ({ focusId: 'venus', nonce: prev.nonce + 1 }));
     updateUrl('venus', 'hub');
-  }, [restorePlayingAfterDetail, updateUrl]);
+  }, [restorePlayingAfterDetail, updateUrl, armInspectorDelay]);
 
   const selectVenusCraft = useCallback(
     (craftId: VenusCraftId | null) => {
@@ -1058,19 +1075,13 @@ export default function App() {
 
   const handleFlightEnd = useCallback(() => {
     setFlight(null);
-    // Travel flight landed on Mercury/Venus: swap in its
-    // orbiting-craft stage (info module is already open beside it).
-    if (pendingStageArmedRef.current && pendingStageRef.current) {
-      const stage = pendingStageRef.current;
-      pendingStageRef.current = null;
-      pendingStageArmedRef.current = false;
-      if (stage === 'mercury') {
-        setMercuryView('orbit');
-        setMercuryNonce((prev) => prev + 1);
-      } else {
-        setVenusView('orbit');
-        setVenusNonce((prev) => prev + 1);
-      }
+    // Travel flight landed: now open the Main Information Module.
+    if (pendingInspectorArmedRef.current && pendingInspectorRef.current) {
+      pendingInspectorRef.current = false;
+      pendingInspectorArmedRef.current = false;
+      pendingInspectorTokenRef.current += 1;
+      setInspectorPending(false);
+      setInspectorOpen(true);
     }
   }, []);
   const handleWarpComplete = useCallback(() => setFlight(null), []);
@@ -1110,6 +1121,8 @@ export default function App() {
             satelliteLayers={satelliteLayers}
             onSelectSatellite={handleSelectSatellite}
             earthSelected={selectedId === 'earth'}
+            mercurySelected={selectedId === 'mercury'}
+            venusSelected={selectedId === 'venus'}
             detailMode={earthDetail}
             detailTab={detailTab}
             orbitFocusId={orbitFocusId}
@@ -1125,7 +1138,7 @@ export default function App() {
             mercuryLayerId={mercuryLayerId}
             onSelectMercuryLayer={setMercuryLayerId}
             mercuryFocusId={mercuryFocusId}
-            onSelectMercuryCraft={(id) => selectMercuryCraft(id)}
+            onSelectMercuryCraft={(id) => (mercuryView ? selectMercuryCraft(id) : enterMercuryDetail('orbit', id))}
             mercuryPlaying={mercuryPlaying}
             venusView={venusView}
             venusNonce={venusNonce}
@@ -1133,7 +1146,7 @@ export default function App() {
             venusLayerId={venusLayerId}
             onSelectVenusLayer={setVenusLayerId}
             venusFocusId={venusFocusId}
-            onSelectVenusCraft={(id) => selectVenusCraft(id)}
+            onSelectVenusCraft={(id) => (venusView ? selectVenusCraft(id) : enterVenusDetail('orbit', id))}
             venusPlaying={venusPlaying}
             onOpenLander={(id) => {
               venusReturnRef.current = { view: 'surface', craftId: null };
@@ -1141,7 +1154,7 @@ export default function App() {
             }}
             selectedLayerId={selectedLayerId}
             onSelectLayer={handleSelectLayer}
-            panelOpen={inspectorOpen && !earthDetail && !spacecraftId}
+            panelOpen={(inspectorOpen || inspectorPending) && !earthDetail && !spacecraftId}
             onFlightStart={handleFlightStart}
             onFlightEnd={handleFlightEnd}
             onReady={handleSceneReady}
