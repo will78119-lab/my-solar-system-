@@ -18,7 +18,15 @@ const DICTIONARIES: Record<Language, unknown> = { my, en };
 const MYANMAR_DIGITS = ['၀', '၁', '၂', '၃', '၄', '၅', '၆', '၇', '၈', '၉'];
 
 export function localizeDigits(input: string): string {
-  return input.replace(/[0-9]/g, (digit) => MYANMAR_DIGITS[Number(digit)]);
+  // Convert standalone numbers only. Digits glued to Latin letters are
+  // part of English terms ("3D", "2k", model names) and must stay
+  // Latin, otherwise the UI mixes scripts mid-word.
+  return input.replace(/[0-9]+/g, (run, offset: number, whole: string) => {
+    const before = offset > 0 ? whole[offset - 1] : '';
+    const after = whole[offset + run.length] ?? '';
+    if (/[A-Za-z]/.test(before) || /[A-Za-z]/.test(after)) return run;
+    return run.replace(/[0-9]/g, (digit) => MYANMAR_DIGITS[Number(digit)]);
+  });
 }
 
 function getPath(source: unknown, path: string): unknown {
@@ -111,9 +119,11 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     }
   }, [numeralStyle]);
 
+  const effectiveNumerals: NumeralStyle = lang === 'en' ? 'latin' : numeralStyle;
+
   const rawDigits = useCallback(
-    (value: string) => (numeralStyle === 'myanmar' ? localizeDigits(value) : value),
-    [numeralStyle],
+    (value: string) => (effectiveNumerals === 'myanmar' ? localizeDigits(value) : value),
+    [effectiveNumerals],
   );
 
   const num = useCallback(
@@ -124,9 +134,9 @@ export function I18nProvider({ children }: { children: ReactNode }) {
         minimumIntegerDigits: options.minimumIntegerDigits ?? 1,
         useGrouping: options.useGrouping ?? true,
       }).format(value);
-      return numeralStyle === 'myanmar' ? localizeDigits(formatted) : formatted;
+      return effectiveNumerals === 'myanmar' ? localizeDigits(formatted) : formatted;
     },
-    [numeralStyle],
+    [effectiveNumerals],
   );
 
   const t = useCallback(
@@ -140,11 +150,11 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       if (typeof value !== 'string') value = getPath(DICTIONARIES.en, key);
       if (typeof value !== 'string') return key;
       const withVars = interpolate(value, vars);
-      return convertDigits && numeralStyle === 'myanmar'
+      return convertDigits && effectiveNumerals === 'myanmar'
         ? localizeDigits(withVars)
         : withVars;
     },
-    [lang, numeralStyle],
+    [lang, effectiveNumerals],
   );
 
   const tList = useCallback(
@@ -156,10 +166,10 @@ export function I18nProvider({ children }: { children: ReactNode }) {
         .filter((item): item is string => typeof item === 'string')
         .map((item) => {
           const withVars = interpolate(item, vars);
-          return numeralStyle === 'myanmar' ? localizeDigits(withVars) : withVars;
+          return effectiveNumerals === 'myanmar' ? localizeDigits(withVars) : withVars;
         });
     },
-    [lang, numeralStyle],
+    [lang, effectiveNumerals],
   );
 
   const setLang = useCallback((next: Language) => {

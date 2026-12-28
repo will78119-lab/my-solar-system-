@@ -197,7 +197,7 @@ export default function App() {
   const [venusExplode, setVenusExplode] = useState(0);
   const venusExplodeRef = useRef(0);
   const venusExplodeAnimRef = useRef<number | null>(null);
-  const [venusLayerId, setVenusLayerId] = useState<VenusLayerId>('mantle');
+  const [venusLayerId, setVenusLayerId] = useState<VenusLayerId>('clouds');
   const [venusFocusId, setVenusFocusId] = useState<VenusCraftId | null>(null);
   const [venusPlaying, setVenusPlaying] = useState(true);
   const [spacecraftId, setSpacecraftId] = useState<string | null>(null);
@@ -323,6 +323,14 @@ export default function App() {
   );
 
   const handleReset = useCallback(() => {
+    // Home means home: leave every stage/detail/showcase, close every
+    // panel and modal, put the simulation date back to today at the
+    // default speed, and cut straight to the overview framing. The
+    // old reset flew the camera from inside a stage (e.g. the Venus
+    // surface, metres from the origin) across the Sun, which filled
+    // the frame with a huge dark disc while the Venus scene lingered.
+    setCompareOpen(false);
+    setSourcesOpen(false);
     setEarthExplorerOpen(false);
     setEarthDetail(false);
     setDetailStationId(null);
@@ -333,12 +341,21 @@ export default function App() {
     setVenusView(null);
     setVenusFocusId(null);
     setSpacecraftGalleryOpen(false);
-    if (playingBeforeDetailRef.current !== null) {
-      clockRef.current.playing = playingBeforeDetailRef.current;
-      setPlaying(playingBeforeDetailRef.current);
-      playingBeforeDetailRef.current = null;
-    }
-    setCommand((prev) => ({ focusId: null, nonce: prev.nonce + 1 }));
+    setFlight(null);
+    explodeRef.current = 0;
+    setExplode(0);
+    mercuryExplodeRef.current = 0;
+    setMercuryExplode(0);
+    venusExplodeRef.current = 0;
+    setVenusExplode(0);
+    setVenusLayerId('clouds');
+    clockRef.current.ms = Date.now();
+    clockRef.current.speedDaysPerSec = speedDaysPerSec(DEFAULT_SPEED);
+    clockRef.current.playing = true;
+    setSpeedId(DEFAULT_SPEED);
+    setPlaying(true);
+    playingBeforeDetailRef.current = null;
+    setCommand((prev) => ({ focusId: null, nonce: prev.nonce + 1, instant: true }));
     setInspectorOpen(false);
     updateUrl(null);
   }, [updateUrl]);
@@ -528,6 +545,11 @@ export default function App() {
       setPlaying(false);
       setVenusPlaying(true);
       setVenusFocusId(craftId);
+      if (view === 'layers') {
+        setVenusLayerId('clouds');
+        venusExplodeRef.current = 0;
+        setVenusExplode(0);
+      }
       setVenusView(view);
       setVenusNonce((prev) => prev + 1);
       updateUrl('venus', view, craftId);
@@ -968,15 +990,20 @@ export default function App() {
         ) : null}
       </div>
 
-      {/* Readability scrims */}
-      <div
-        className="pointer-events-none fixed inset-x-0 top-0 z-10 h-36 bg-gradient-to-b from-[#02040c]/80 via-[#02040c]/30 to-transparent"
-        aria-hidden="true"
-      />
-      <div
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-10 h-36 bg-gradient-to-t from-[#02040c]/85 via-[#02040c]/35 to-transparent"
-        aria-hidden="true"
-      />
+      {/* Readability scrims (hidden on the Venus surface, where the
+          dark bands would cut across the golden sky) */}
+      {venusView !== 'surface' && (
+        <>
+          <div
+            className="pointer-events-none fixed inset-x-0 top-0 z-10 h-36 bg-gradient-to-b from-[#02040c]/80 via-[#02040c]/30 to-transparent"
+            aria-hidden="true"
+          />
+          <div
+            className="pointer-events-none fixed inset-x-0 bottom-0 z-10 h-36 bg-gradient-to-t from-[#02040c]/85 via-[#02040c]/35 to-transparent"
+            aria-hidden="true"
+          />
+        </>
+      )}
 
       <TopBar
         onOpenSources={() => setSourcesOpen(true)}

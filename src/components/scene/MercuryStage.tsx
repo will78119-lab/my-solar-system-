@@ -348,7 +348,7 @@ function OrbitCraft({
           <meshBasicMaterial color={def.color} transparent opacity={0.9} toneMapped={false} />
         </mesh>
       )}
-      {!behindPlanet && <LabelPill
+      {(!behindPlanet || focused) && <LabelPill
         position={def.labelOffset}
         text={label}
         accent={def.color}

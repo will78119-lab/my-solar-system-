@@ -192,7 +192,7 @@ export function VenusPanel({
     <>
     {view === 'layers' && (
       <div
-        className="fixed left-2.5 top-[150px] z-[55] flex flex-col gap-1.5 sm:left-5 sm:top-32"
+        className="fixed left-2.5 top-[150px] z-[55] flex w-[52vw] max-w-[260px] flex-col gap-1.5 sm:left-5 sm:top-32 sm:w-[300px] sm:max-w-none"
         aria-label={lang === 'my' ? 'မြေလွှာများ' : 'Layers'}
       >
         {VENUS_LAYERS.map((item) => (
@@ -201,7 +201,7 @@ export function VenusPanel({
             type="button"
             onClick={() => onSelectLayer(item.id)}
             aria-pressed={item.id === selectedLayerId}
-            className={`flex min-h-[36px] items-center gap-1.5 rounded-full border py-1 pl-2.5 pr-2 text-left text-[10.5px] font-semibold leading-[1.7] shadow-lg transition-all ${
+            className={`flex min-h-[36px] w-full items-center gap-1.5 rounded-full border py-1 pl-2.5 pr-2 text-left text-[10.5px] font-semibold leading-[1.7] shadow-lg transition-all ${
               item.id === selectedLayerId
                 ? 'border-amber-300/70 bg-[#1a1408] text-white'
                 : 'border-white/15 bg-[#060a19] text-slate-200 hover:border-amber-300/40 hover:text-white'
@@ -210,8 +210,8 @@ export function VenusPanel({
             <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: item.color }} aria-hidden="true" />
             <span className="whitespace-nowrap">{bi(item.name)}</span>
             <span
-              className="ml-0.5 h-px w-5 shrink-0"
-              style={{ background: `linear-gradient(to right, ${item.color}, transparent)` }}
+              className="ml-0.5 h-px min-w-6 flex-1"
+              style={{ background: `linear-gradient(to right, ${item.color}cc, ${item.color})` }}
               aria-hidden="true"
             />
           </button>

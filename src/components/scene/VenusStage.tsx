@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Html } from '@react-three/drei';
 import { useFrame, useLoader, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { Suspense } from 'react';
 import {
   VENUS_LAYERS,
   type VenusCraftId,
@@ -16,14 +19,15 @@ import { GlbModel } from './SpacecraftStage';
  * Venus Detailed Mode stage at the origin (like Mercury): William's own
  * Venus GLB for info/orbit, a wedge cutaway for the layers, orbit rings
  * with the real NASA Magellan model + labelled markers for the other
- * orbiters, and a surface-descent scene (procedural PBR pancake-rock
- * terrain, yellow haze, mountains, Venera lander model slot).
+ * orbiters, and a surface-descent scene using William's own Venus
+ * surface GLB under a golden haze sky, with a Venera lander slot.
  * No procedural spacecraft: craft without a real model are labelled
  * markers/slots until William's model link arrives.
  */
 
 const VENUS_MODEL = '/models/venus-william.glb';
 const MAGELLAN_MODEL = '/models/magellan.glb';
+const VENUS_SURFACE_MODEL = '/models/venus-surface.glb';
 
 function VenusGlb({ scale = 1.25 }: { scale?: number }) {
   const { lang } = useI18n();
@@ -122,8 +126,8 @@ function VenusGlobe({ scale = 1.25 }: { scale?: number }) {
     };
     for (let i = 0; i < 130; i += 1) {
       const y = random() * 256;
-      ctx.strokeStyle = `rgba(255,232,190,${0.10 + random() * 0.22})`;
-      ctx.lineWidth = 2 + random() * 9;
+      ctx.strokeStyle = `rgba(255,240,205,${0.16 + random() * 0.20})`;
+      ctx.lineWidth = 10 + random() * 26;
       ctx.beginPath();
       ctx.moveTo(-20, y);
       ctx.bezierCurveTo(150, y + (random() - 0.5) * 60, 350, y + (random() - 0.5) * 60, 532, y + (random() - 0.5) * 36);
@@ -147,8 +151,9 @@ function VenusGlobe({ scale = 1.25 }: { scale?: number }) {
         <sphereGeometry args={[1, 48, 32]} />
         <meshStandardMaterial
           map={cloudTexture}
+          color="#f6e3bb"
           transparent
-          opacity={0.55}
+          opacity={0.86}
           roughness={1}
           metalness={0}
           depthWrite={false}
@@ -167,6 +172,20 @@ function VenusGlobe({ scale = 1.25 }: { scale?: number }) {
         />
       </mesh>
     </group>
+  );
+}
+
+/** Thin leader line from a layer marker toward the DOM label column. */
+function LeaderLine({ from, to, color }: { from: [number, number, number]; to: [number, number, number]; color: string }) {
+  const geometry = useMemo(
+    () => new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...from), new THREE.Vector3(...to)]),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [from.join(','), to.join(',')],
+  );
+  return (
+    <lineSegments geometry={geometry} frustumCulled={false}>
+      <lineBasicMaterial color={color} transparent opacity={0.75} toneMapped={false} />
+    </lineSegments>
   );
 }
 
@@ -239,10 +258,17 @@ function VenusLayers({
               </mesh>
             ))}
             {showLabels && (
-              <mesh position={[-radius * 0.82, radius * 0.42, radius * 0.38]}>
-                <sphereGeometry args={[selected ? 0.045 : 0.032, 16, 12]} />
-                <meshBasicMaterial color={layer.color} toneMapped={false} />
-              </mesh>
+              <>
+                <mesh position={[-radius * 0.82, radius * 0.42, radius * 0.38]}>
+                  <sphereGeometry args={[selected ? 0.045 : 0.032, 16, 12]} />
+                  <meshBasicMaterial color={layer.color} toneMapped={false} />
+                </mesh>
+                <LeaderLine
+                  from={[-radius * 0.82, radius * 0.42, radius * 0.38]}
+                  to={[-radius * 0.82 - 1.05, radius * 0.42 + 0.1, radius * 0.38]}
+                  color={layer.color}
+                />
+              </>
             )}
           </group>
         );
@@ -378,7 +404,7 @@ function OrbitCraft({
           <meshBasicMaterial color={def.color} transparent opacity={0.9} toneMapped={false} />
         </mesh>
       )}
-      {!behindPlanet && (
+      {(!behindPlanet || focused) && (
         <LabelPill
           position={def.labelOffset}
           text={label}
@@ -489,193 +515,37 @@ function VenusOrbit({
 }
 
 // ------------------------------------------------------------- surface scene
+// William's own Venus surface GLB (fractured basalt slabs, gravel, sulfur
+// fissure, hills and Maat Mons; vertex-coloured, optimized to ~184k
+// triangles / 5 merged meshes with meshopt compression). The GLB has no
+// sky, haze or bloom, so the site adds a golden sky dome, linear fog,
+// warm sunlight with shadows and acid-cloud puffs for the descent.
+// Model units are metres; the authored camera sat at (0, 1.06, 0)
+// looking toward -Z, and the terrain runs to z=-2400 (Maat Mons).
 
-/** Deterministic displaced terrain; flat pad where the lander slot sits. */
-function useTerrainGeometry() {
-  return useMemo(() => {
-    const size = 64;
-    const segments = 230;
-    const geometry = new THREE.PlaneGeometry(size, size, segments, segments);
-    geometry.rotateX(-Math.PI / 2);
-    const position = geometry.attributes.position;
-    let seed = 24681357;
-    const random = () => {
-      seed = (seed * 1664525 + 1013904223) >>> 0;
-      return seed / 4294967296;
-    };
-    const bumps: { x: number; z: number; r: number; h: number }[] = [];
-    for (let i = 0; i < 130; i += 1) {
-      bumps.push({
-        x: (random() - 0.5) * size * 0.95,
-        z: (random() - 0.5) * size * 0.95,
-        r: 0.7 + random() * 3.2,
-        h: (random() - 0.42) * 0.5,
-      });
-    }
-    for (let i = 0; i < position.count; i += 1) {
-      const x = position.getX(i);
-      const z = position.getZ(i);
-      let y = Math.sin(x * 0.42) * Math.cos(z * 0.38) * 0.22
-        + Math.sin(x * 1.7 + z * 1.3) * 0.06
-        + Math.sin(x * 4.3 - z * 3.1) * 0.02;
-      const slotDist = Math.hypot(x + 0.3, z + 3.6);
-      const flat = THREE.MathUtils.smoothstep(slotDist, 1.0, 3.0);
-      for (const bump of bumps) {
-        const d = Math.hypot(x - bump.x, z - bump.z);
-        if (d < bump.r) y += bump.h * Math.cos((d / bump.r) * Math.PI * 0.5) ** 2 * flat;
-      }
-      y *= flat;
-      // Rise toward the hazy mountain horizon.
-      y += Math.max(0, Math.hypot(x, z) - 15) * 0.06;
-      position.setY(i, y);
-    }
-    geometry.computeVertexNormals();
-    return geometry;
-  }, []);
-}
-
-/** Irregular displaced-icosahedron boulders + tilted slabs, varied
- *  scale/rotation/tint — no flat discs. */
-function jitteredRock(seedStart: number, detail: number, flatness: number) {
-  const geometry = new THREE.IcosahedronGeometry(1, detail);
-  const pos = geometry.attributes.position;
-  let seed = seedStart;
-  const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-  const v = new THREE.Vector3();
-  const seen = new Map<string, number>();
-  for (let i = 0; i < pos.count; i += 1) {
-    v.fromBufferAttribute(pos, i);
-    const key = `${v.x.toFixed(3)},${v.y.toFixed(3)},${v.z.toFixed(3)}`;
-    if (!seen.has(key)) seen.set(key, 0.72 + random() * 0.55);
-    v.multiplyScalar(seen.get(key)!);
-    pos.setXYZ(i, v.x, v.y * flatness, v.z);
-  }
-  geometry.computeVertexNormals();
-  return geometry;
-}
-
-function PancakeRocks() {
-  const variants = useMemo(() => [
-    { geometry: jitteredRock(112233, 2, 0.55), count: 150, seed: 9911 },
-    { geometry: jitteredRock(445577, 2, 0.38), count: 130, seed: 7733 },
-    { geometry: jitteredRock(889900, 1, 0.8), count: 90, seed: 5511 },
-  ], []);
-  return (
-    <group>
-      {variants.map((variant, vi) => {
-        let seed = variant.seed;
-        const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-        const dummy = new THREE.Object3D();
-        const color = new THREE.Color();
-        const matrices: THREE.Matrix4[] = [];
-        const colors: THREE.Color[] = [];
-        for (let i = 0; i < variant.count; i += 1) {
-          const x = (random() - 0.5) * 42;
-          const z = (random() - 0.5) * 42 - 3;
-          if (Math.hypot(x + 0.3, z + 3.6) < 2.0) continue;
-          const sc = 0.1 + random() * random() * 0.75;
-          dummy.position.set(x, sc * 0.16, z);
-          dummy.rotation.set(random() * 0.9, random() * Math.PI * 2, random() * 0.9);
-          dummy.scale.set(sc * (0.8 + random() * 0.7), sc * (0.55 + random() * 0.6), sc * (0.8 + random() * 0.7));
-          dummy.updateMatrix();
-          matrices.push(dummy.matrix.clone());
-          color.setHSL(0.065 + random() * 0.02, 0.52 + random() * 0.2, 0.24 + random() * 0.16);
-          colors.push(color.clone());
-        }
-        return (
-          <instancedMesh
-            key={vi}
-            ref={(mesh) => {
-              if (mesh) {
-                matrices.forEach((m, i) => { mesh.setMatrixAt(i, m); mesh.setColorAt(i, colors[i]); });
-                mesh.instanceMatrix.needsUpdate = true;
-                if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-              }
-            }}
-            args={[variant.geometry, undefined, matrices.length]}
-            castShadow
-            receiveShadow
-          >
-            <meshStandardMaterial roughness={0.98} metalness={0} flatShading />
-          </instancedMesh>
-        );
-      })}
-    </group>
-  );
-}
-
-/** Natural mountain ridges: two noise-displaced ring meshes with
- *  irregular silhouettes (no cones/pyramids), hazed by fog. */
-function RidgeRing({ radius, baseHeight, seedStart, color }: { radius: number; baseHeight: number; seedStart: number; color: string }) {
-  const geometry = useMemo(() => {
-    const seg = 360;
-    const rows = 7;
-    let seed = seedStart;
-    const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-    const peaks = Array.from({ length: 48 }, () => random());
-    const peakAt = (t: number) => {
-      const x = t * 48; const i = Math.floor(x) % 48; const f = x - Math.floor(x);
-      const a = peaks[i]; const b = peaks[(i + 1) % 48];
-      return a + (b - a) * (f * f * (3 - 2 * f));
-    };
-    const positions: number[] = []; const indices: number[] = [];
-    for (let r = 0; r <= rows; r += 1) {
-      const fr = r / rows; // 0 base front -> 1 crest -> back slope via height curve
-      for (let i = 0; i <= seg; i += 1) {
-        const t = i / seg; const angle = t * Math.PI * 2;
-        const h = baseHeight * (0.35 + peakAt(t) * 1.15 + peakAt((t * 3.7) % 1) * 0.35);
-        const profile = Math.sin(Math.min(1, fr * 1.15) * Math.PI * 0.62);
-        const rad = radius + (fr - 0.35) * 9 + Math.sin(angle * 23 + seedStart) * 0.8;
-        positions.push(Math.cos(angle) * rad, -0.6 + h * profile, Math.sin(angle) * rad - 4);
-      }
-    }
-    for (let r = 0; r < rows; r += 1) for (let i = 0; i < seg; i += 1) {
-      const a = r * (seg + 1) + i; const b = a + 1; const c = a + seg + 1; const d = c + 1;
-      indices.push(a, c, b, b, c, d);
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    geo.setIndex(indices); geo.computeVertexNormals();
-    return geo;
-  }, [radius, baseHeight, seedStart]);
-  return (
-    <mesh geometry={geometry}>
-      <meshStandardMaterial color={color} roughness={1} metalness={0} flatShading side={THREE.DoubleSide} />
-    </mesh>
-  );
-}
-
-function Mountains() {
-  return (
-    <group>
-      <RidgeRing radius={30} baseHeight={4.6} seedStart={445566} color="#8a4d22" />
-      <RidgeRing radius={42} baseHeight={7.5} seedStart={998877} color="#9c5c2a" />
-    </group>
-  );
-}
-
-/** Yellow hazy sky dome (gradient) — no Sun disc: Venus's sky is a
- *  uniform orange glow under the acid clouds. */
+/** Golden/amber sky dome — fills the whole frame, no black band. */
 function HazeSky() {
   const texture = useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 64;
-    canvas.height = 256;
+    canvas.height = 512;
     const ctx = canvas.getContext('2d')!;
-    const gradient = ctx.createLinearGradient(0, 0, 0, 256);
-    gradient.addColorStop(0, '#c98d3e');
-    gradient.addColorStop(0.38, '#e0a44e');
-    gradient.addColorStop(0.62, '#f0bc6c');
-    gradient.addColorStop(1, '#e2a355');
+    const gradient = ctx.createLinearGradient(0, 0, 0, 512);
+    gradient.addColorStop(0, '#a86f2e');
+    gradient.addColorStop(0.3, '#cf943f');
+    gradient.addColorStop(0.52, '#e8b25e');
+    gradient.addColorStop(0.62, '#f4c87e');
+    gradient.addColorStop(0.72, '#e0a355');
+    gradient.addColorStop(1, '#b97c36');
     ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, 64, 256);
+    ctx.fillRect(0, 0, 64, 512);
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
   }, []);
   return (
-    <mesh scale={[1, 1, 1]}>
-      <sphereGeometry args={[120, 32, 20]} />
+    <mesh frustumCulled={false} renderOrder={-10}>
+      <sphereGeometry args={[4200, 32, 20]} />
       <meshBasicMaterial map={texture} side={THREE.BackSide} fog={false} depthWrite={false} />
     </mesh>
   );
@@ -705,61 +575,75 @@ function CloudPuffs() {
       seed = (seed * 1664525 + 1013904223) >>> 0;
       return seed / 4294967296;
     };
-    return Array.from({ length: 26 }, () => ({
+    return Array.from({ length: 30 }, () => ({
       position: [
-        (random() - 0.5) * 34,
-        4.5 + random() * 6.5,
-        (random() - 0.5) * 34 - 4,
+        (random() - 0.5) * 70,
+        6 + random() * 15,
+        (random() - 0.5) * 80 - 18,
       ] as [number, number, number],
-      scale: 7 + random() * 10,
+      scale: 16 + random() * 22,
     }));
   }, []);
   useFrame((_, delta) => {
-    if (groupRef.current) groupRef.current.rotation.y += Math.min(delta, 0.05) * 0.008;
+    if (groupRef.current) groupRef.current.rotation.y += Math.min(delta, 0.05) * 0.004;
   });
   return (
     <group ref={groupRef}>
       {puffs.map((puff, i) => (
-        <sprite key={i} position={puff.position} scale={[puff.scale, puff.scale * 0.42, 1]}>
-          <spriteMaterial map={texture} transparent opacity={0.5} depthWrite={false} />
+        <sprite key={i} position={puff.position} scale={[puff.scale, puff.scale * 0.4, 1]}>
+          <spriteMaterial map={texture} transparent opacity={0.42} depthWrite={false} fog={false} />
         </sprite>
       ))}
     </group>
   );
 }
 
+/** William's surface model; lazy-loaded only in this view. */
+function VenusSurfaceModel() {
+  const gltf = useLoader(GLTFLoader, VENUS_SURFACE_MODEL, (loader) => {
+    loader.setMeshoptDecoder(MeshoptDecoder);
+  });
+  const scene = useMemo(() => {
+    const clone = gltf.scene.clone(true);
+    clone.traverse((object) => {
+      const mesh = object as THREE.Mesh;
+      if (mesh.isMesh) {
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        // The merged terrain spans kilometres; never frustum-cull it.
+        mesh.frustumCulled = false;
+        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        materials.forEach((material) => {
+          const standard = material as THREE.MeshStandardMaterial;
+          if ('envMapIntensity' in standard) standard.envMapIntensity = 0.3;
+          // A faint warm emissive on the sulfur keeps the fissure
+          // glowing through the haze (the GLB has no bloom of its own).
+          if (standard.name === 'M_Sulfur' && 'emissive' in standard) {
+            standard.emissive = new THREE.Color('#8a5200');
+            standard.emissiveIntensity = 0.22;
+          }
+        });
+      }
+    });
+    return clone;
+  }, [gltf]);
+  return <primitive object={scene} />;
+}
+
 function VenusSurface({ onOpenVenera }: { onOpenVenera: () => void }) {
   const { lang } = useI18n();
-  const terrain = useTerrainGeometry();
   const ringRef = useRef<THREE.Mesh>(null);
   const scene = useThree((state) => state.scene);
-  const [colorMap, normalMap, roughnessMap, heightMap] = useLoader(THREE.TextureLoader, [
-    '/textures/venus-terrain-color.webp',
-    '/textures/venus-terrain-normal.webp',
-    '/textures/venus-terrain-roughness.webp',
-    '/textures/venus-terrain-height.webp',
-  ]);
-  useMemo(() => {
-    for (const [map, srgb] of [
-      [colorMap, true],
-      [normalMap, false],
-      [roughnessMap, false],
-      [heightMap, false],
-    ] as const) {
-      map.wrapS = THREE.RepeatWrapping;
-      map.wrapT = THREE.RepeatWrapping;
-      map.repeat.set(9, 9);
-      map.anisotropy = 16;
-      if (srgb) map.colorSpace = THREE.SRGBColorSpace;
-      map.needsUpdate = true;
-    }
-  }, [colorMap, normalMap, roughnessMap, heightMap]);
-  // Thick yellow haze: fog swallows the horizon like the reference style.
+  // Thick golden haze: near slabs stay crisp, Maat Mons fades to a
+  // hazy silhouette instead of disappearing or staying razor sharp.
   useEffect(() => {
     const previous = scene.fog;
-    scene.fog = new THREE.FogExp2(new THREE.Color('#dda050'), 0.021);
+    const previousBackground = scene.background;
+    scene.fog = new THREE.Fog(new THREE.Color('#dda050'), 25, 3200);
+    scene.background = new THREE.Color('#e8b25e');
     return () => {
       scene.fog = previous;
+      scene.background = previousBackground;
     };
   }, [scene]);
   useFrame(({ clock }) => {
@@ -769,55 +653,58 @@ function VenusSurface({ onOpenVenera }: { onOpenVenera: () => void }) {
     }
   });
   return (
-    <group position={[0, -0.08, 0]}>
+    <group>
       <HazeSky />
-      <mesh geometry={terrain} receiveShadow>
-        <meshStandardMaterial
-          map={colorMap}
-          normalMap={normalMap}
-          normalScale={new THREE.Vector2(1.25, 1.25)}
-          bumpMap={heightMap}
-          bumpScale={0.6}
-          roughnessMap={roughnessMap}
-          roughness={1}
-          metalness={0}
-        />
-      </mesh>
-      <PancakeRocks />
-      <Mountains />
+      <Suspense
+        fallback={
+          <group>
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.05, -30]}>
+              <circleGeometry args={[90, 48]} />
+              <meshStandardMaterial color="#a8642c" roughness={1} metalness={0} />
+            </mesh>
+            <LabelPill
+              position={[0, 1.4, -9]}
+              text={lang === 'my' ? 'Venus မျက်နှာပြင် model လာနေပါတယ်…' : 'Venus surface model loading…'}
+            />
+          </group>
+        }
+      >
+        <VenusSurfaceModel />
+      </Suspense>
       <CloudPuffs />
-      {/* Venera lander model slot: clickable, opens the Venera history.
-          Placed near the horizon so ring + label sit in the visible band
-          above the bottom panel on portrait phones. */}
+      {/* Venera lander model slot on the slabs, left of the sulfur
+          fissure: clickable, opens the Venera history/showcase.
+          Projection-checked in portrait: ring and label sit in the
+          visible band above the bottom panel. */}
       <mesh
         ref={ringRef}
-        position={[-0.3, 0.04, -3.6]}
+        position={[-2, 0.07, -8]}
         rotation={[-Math.PI / 2, 0, 0]}
         onClick={(event) => {
           event.stopPropagation();
           onOpenVenera();
         }}
       >
-        <ringGeometry args={[0.82, 1.0, 64]} />
+        <ringGeometry args={[1.0, 1.2, 64]} />
         <meshBasicMaterial color="#fbbf24" transparent opacity={0.85} side={THREE.DoubleSide} depthWrite={false} />
       </mesh>
       <mesh
-        position={[-0.3, 0.03, -3.6]}
+        position={[-2, 0.06, -8]}
         rotation={[-Math.PI / 2, 0, 0]}
         onClick={(event) => {
           event.stopPropagation();
           onOpenVenera();
         }}
       >
-        <circleGeometry args={[0.82, 64]} />
+        <circleGeometry args={[1.0, 64]} />
         <meshBasicMaterial color="#fbbf24" transparent opacity={0.1} side={THREE.DoubleSide} depthWrite={false} />
       </mesh>
-      <mesh position={[-0.3, 0.45, -3.6]}>
-        <cylinderGeometry args={[0.02, 0.05, 0.9, 12, 1, true]} />
+      <mesh position={[-2, 0.55, -8]}>
+        <cylinderGeometry args={[0.03, 0.07, 1.1, 12, 1, true]} />
         <meshBasicMaterial color="#fcd34d" transparent opacity={0.4} side={THREE.DoubleSide} depthWrite={false} />
       </mesh>
       <LabelPill
-        position={[-0.3, 1.0, -3.6]}
+        position={[-2, 1.6, -8]}
         text={
           lang === 'my'
             ? 'Venera ဆင်းသက်ယာဉ် နေရာ — model လာမည် (နှိပ်ပါ)'
@@ -826,24 +713,26 @@ function VenusSurface({ onOpenVenera }: { onOpenVenera: () => void }) {
         accent="#fbbf24"
         onClick={onOpenVenera}
       />
-      {/* Harsh diffuse yellow light through the acid clouds. */}
+      {/* Dim amber sun through the acid clouds, from the model's own
+          authored sun direction (-300, 330, -500). */}
       <directionalLight
-        position={[-7, 14, -10]}
-        intensity={2.7}
-        color="#ffdfae"
+        position={[-36, 40, -60]}
+        intensity={3.1}
+        color="#ffd9a0"
         castShadow
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}
         shadow-bias={-0.0004}
-        shadow-camera-left={-10}
-        shadow-camera-right={10}
-        shadow-camera-top={10}
-        shadow-camera-bottom={-10}
-        shadow-camera-near={4}
-        shadow-camera-far={60}
+        shadow-normalBias={0.03}
+        shadow-camera-left={-20}
+        shadow-camera-right={20}
+        shadow-camera-top={20}
+        shadow-camera-bottom={-20}
+        shadow-camera-near={10}
+        shadow-camera-far={180}
       />
-      <hemisphereLight intensity={1.15} color="#f7cf8a" groundColor="#6a3814" />
-      <ambientLight intensity={0.32} color="#e8a558" />
+      <hemisphereLight intensity={0.95} color="#f7cf8a" groundColor="#6a3814" />
+      <ambientLight intensity={0.28} color="#e8a558" />
     </group>
   );
 }
