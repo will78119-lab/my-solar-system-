@@ -289,15 +289,17 @@ interface OrbitDef {
   labelOffset: [number, number, number];
 }
 
-// Orbit view uses a smaller Venus (r=1.02) and wide orbits so every
-// periapsis clears the disc. Akatsuki's real orbit is near-equatorial
-// and huge; the others are near-polar. Apoapsis max ~3.25, fitted by
-// CameraRig's Venus orbit frame.
+// Orbit view uses a smaller Venus (r=0.92) and wide orbits (v2.3,
+// like the Mercury v1.9.2 fix) so every periapsis clears the disc by
+// ~0.7+ units and no craft reads as entering the planet: Magellan
+// periapsis 1.67, Venus Express 1.84, Pioneer 2.03, Akatsuki 2.26.
+// Akatsuki's real orbit is near-equatorial and huge; the others are
+// near-polar. Apoapsis max ~3.38, fitted by CameraRig's Venus frame.
 const ORBITS: OrbitDef[] = [
-  { id: 'magellan', radius: 1.52, eccentricity: 0.07, inclination: 1.42, phase: 0.9, speed: 0.13, color: '#fbbf24', labelOffset: [0.22, 0.42, 0] },
-  { id: 'venus-express', radius: 1.92, eccentricity: 0.18, inclination: 1.3, phase: 2.7, speed: 0.09, color: '#38bdf8', labelOffset: [-0.18, -0.38, 0] },
-  { id: 'pioneer-venus', radius: 2.28, eccentricity: 0.22, inclination: 1.12, phase: 5.6, speed: 0.07, color: '#f472b6', labelOffset: [0.18, 0.38, 0] },
-  { id: 'akatsuki', radius: 2.62, eccentricity: 0.24, inclination: 0.32, phase: 4.3, speed: 0.045, color: '#a78bfa', labelOffset: [-0.22, -0.42, 0] },
+  { id: 'magellan', radius: 1.78, eccentricity: 0.06, inclination: 1.42, phase: 0.9, speed: 0.13, color: '#fbbf24', labelOffset: [0.24, 0.46, 0] },
+  { id: 'venus-express', radius: 2.14, eccentricity: 0.14, inclination: 1.3, phase: 2.7, speed: 0.09, color: '#38bdf8', labelOffset: [-0.2, -0.42, 0] },
+  { id: 'pioneer-venus', radius: 2.48, eccentricity: 0.18, inclination: 1.12, phase: 5.6, speed: 0.07, color: '#f472b6', labelOffset: [0.2, 0.42, 0] },
+  { id: 'akatsuki', radius: 2.82, eccentricity: 0.2, inclination: 0.32, phase: 4.3, speed: 0.045, color: '#a78bfa', labelOffset: [-0.24, -0.46, 0] },
 ];
 
 function orbitPoint(def: OrbitDef, angle: number): THREE.Vector3 {
@@ -351,7 +353,7 @@ function OrbitCraft({
     const pos = orbitPoint(def, angleRef.current);
     // Hide the HTML label while the craft passes behind Venus's disc
     // (v1.9.2 occlusion fix, same as Mercury).
-    const behind = pos.z < -0.18 && Math.hypot(pos.x, pos.y) < 1.04;
+    const behind = pos.z < -0.18 && Math.hypot(pos.x, pos.y) < 0.94;
     if (behind !== behindRef.current) { behindRef.current = behind; setBehindPlanet(behind); }
     if (groupRef.current) groupRef.current.position.copy(pos);
     registry.current.stations[`venus-${def.id}`] = {
@@ -419,7 +421,7 @@ function OrbitCraft({
 
 function MarinerFlyby({ label, focused, onSelect }: { label: string; focused: boolean; onSelect: () => void }) {
   const registry = useSceneRegistry();
-  const marker = useMemo(() => new THREE.Vector3(2.05, 1.55, 0.55), []);
+  const marker = useMemo(() => new THREE.Vector3(2.4, 1.8, 0.55), []);
   useEffect(() => {
     registry.current.stations['venus-mariner-2'] = {
       position: marker.clone(),
@@ -492,7 +494,7 @@ function VenusOrbit({
   };
   return (
     <group>
-      <VenusGlobe scale={1.02} />
+      <VenusGlobe scale={0.92} />
       {ORBITS.map((def) => (
         <OrbitRing key={def.id} def={def} />
       ))}
@@ -654,9 +656,11 @@ const LANDER_LABELS: Record<string, string> = Object.fromEntries(
 function SurfaceLander({
   lander,
   onOpenLander,
+  single = false,
 }: {
   lander: (typeof VENUS_LANDERS)[number];
   onOpenLander: (id: string) => void;
+  single?: boolean;
 }) {
   const { lang } = useI18n();
   const capsule = lander.id === 'venera-7' || lander.id === 'venera-8';
@@ -694,7 +698,7 @@ function SurfaceLander({
       </mesh>
       <LabelPill
         position={[lander.position[0], labelY, lander.position[2]]}
-        text={`${LANDER_LABELS[lander.id]}${lang === 'my' ? ' (နှိပ်ပါ)' : ' (tap)'}`}
+        text={`${LANDER_LABELS[lander.id]}${single ? '' : lang === 'my' ? ' (နှိပ်ပါ)' : ' (tap)'}`}
         accent="#fb923c"
         onClick={() => onOpenLander(lander.id)}
       />
@@ -702,7 +706,14 @@ function SurfaceLander({
   );
 }
 
-function VenusSurface({ onOpenLander }: { onOpenLander: (id: string) => void }) {
+function VenusSurface({
+  onOpenLander,
+  singleLanderId = null,
+}: {
+  onOpenLander: (id: string) => void;
+  /** Studying one lander: same terrain/sky/fog, only that craft shown. */
+  singleLanderId?: string | null;
+}) {
   const { lang } = useI18n();
   const scene = useThree((state) => state.scene);
   // Thick golden haze: near slabs stay crisp, Maat Mons fades to a
@@ -742,8 +753,8 @@ function VenusSurface({ onOpenLander }: { onOpenLander: (id: string) => void }) 
         <VenusSurfaceModel position={[58, -0.05, 0]} mirror shadows={false} />
       </Suspense>
       <CloudPuffs />
-      {VENUS_LANDERS.map((lander) => (
-        <SurfaceLander key={lander.id} lander={lander} onOpenLander={onOpenLander} />
+      {VENUS_LANDERS.filter((lander) => !singleLanderId || lander.id === singleLanderId).map((lander) => (
+        <SurfaceLander key={lander.id} lander={lander} onOpenLander={onOpenLander} single={!!singleLanderId} />
       ))}
       {/* Dim amber sun through the acid clouds, from the model's own
           authored sun direction (-300, 330, -500). */}
@@ -779,6 +790,7 @@ export interface VenusStageProps {
   playing: boolean;
   showLabels: boolean;
   onOpenLander: (id: string) => void;
+  singleLanderId?: string | null;
 }
 
 export function VenusStage({
@@ -791,6 +803,7 @@ export function VenusStage({
   playing,
   showLabels,
   onOpenLander,
+  singleLanderId = null,
 }: VenusStageProps) {
   return (
     <group>
@@ -828,7 +841,7 @@ export function VenusStage({
       {view === 'orbit' && (
         <VenusOrbit focusCraftId={focusCraftId} playing={playing} onSelectCraft={onSelectCraft} />
       )}
-      {view === 'surface' && <VenusSurface onOpenLander={onOpenLander} />}
+      {view === 'surface' && <VenusSurface onOpenLander={onOpenLander} singleLanderId={singleLanderId} />}
     </group>
   );
 }

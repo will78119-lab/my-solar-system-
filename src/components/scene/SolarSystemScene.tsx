@@ -13,6 +13,7 @@ import { EarthSatellites } from './EarthSatellites';
 import { SpacecraftStage } from './SpacecraftStage';
 import { MercuryStage } from './MercuryStage';
 import { VenusStage } from './VenusStage';
+import { isVenusLanderId } from '../../data/venusLanders';
 import type { MercuryCraftId, MercuryLayerId, MercuryView } from '../../data/mercury';
 import type { VenusCraftId, VenusLayerId, VenusView } from '../../data/venus';
 import { SPACECRAFT_DEF_BY_ID } from '../../data/spacecraft';
@@ -363,7 +364,24 @@ export function SolarSystemScene({
           />
         )}
 
-        {spacecraftId && SPACECRAFT_DEF_BY_ID[spacecraftId] && (
+        {/* Venus landers are studied on the Venus terrain itself
+            (same sky/fog/ground as the surface view), showing only the
+            selected craft — never the black-background showcase. */}
+        {isVenusLanderId(spacecraftId) && (
+          <VenusStage
+            view="surface"
+            explode={venusExplode}
+            selectedLayerId={venusLayerId}
+            onSelectLayer={onSelectVenusLayer}
+            focusCraftId={null}
+            onSelectCraft={onSelectVenusCraft}
+            playing={venusPlaying}
+            showLabels={showLabels}
+            onOpenLander={onOpenLander}
+            singleLanderId={spacecraftId}
+          />
+        )}
+        {spacecraftId && !isVenusLanderId(spacecraftId) && SPACECRAFT_DEF_BY_ID[spacecraftId] && (
           <SpacecraftStage
             key={spacecraftId}
             def={SPACECRAFT_DEF_BY_ID[spacecraftId]}

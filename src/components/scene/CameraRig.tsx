@@ -16,6 +16,7 @@ import { useSceneRegistry, type BodyRegistry } from './registry';
 import type { EarthDetailTab } from '../../data/earthExplorer';
 import type { MercuryView } from '../../data/mercury';
 import type { VenusView } from '../../data/venus';
+import { VENUS_LANDERS, isVenusLanderId } from '../../data/venusLanders';
 
 const DEG = Math.PI / 180;
 const OVERVIEW_FOV = 44;
@@ -288,8 +289,10 @@ function computeDetailDestination(
       // z -11..-26) and their labels sit in the visible band.
       return portraitM
         ? {
-            position: new THREE.Vector3(0, 8.5, 15),
-            target: new THREE.Vector3(0, -1.5, -17),
+            // v2.3: pulled back/up so more of the ten spaced landers
+            // and their labels clear the panel and frame edges.
+            position: new THREE.Vector3(0, 11, 20),
+            target: new THREE.Vector3(0, -2.5, -18),
             fov: 58,
           }
         : {
@@ -322,7 +325,7 @@ function computeDetailDestination(
       const offset = craftPos.clone().setY(craftPos.y * 0.4 + 0.55);
       if (offset.lengthSq() < 1e-6) offset.set(1, 0.4, 0.6);
       offset.normalize();
-      return frameM(centre, offset, isVenus ? 2.3 : 2.0, isVenus ? 1.8 : 1.6);
+      return frameM(centre, offset, isVenus ? 2.7 : 2.0, isVenus ? 2.1 : 1.6);
     }
     const offset = new THREE.Vector3(0.34, 0.42, 1).normalize();
     const subView = stationId ?? 'info';
@@ -330,7 +333,7 @@ function computeDetailDestination(
       // Whole orbit system: Mercury apoapsis ~2.53, Venus ~3.25, plus
       // label margin so rings and pills stay inside the frame.
       return isVenus
-        ? frameM(new THREE.Vector3(0, 0, 0), offset, 3.1, 2.2)
+        ? frameM(new THREE.Vector3(0, 0, 0), offset, 3.6, 2.5)
         : frameM(new THREE.Vector3(0, 0, 0), offset, 2.6, 1.9);
     }
     if (subView === 'layers') {
@@ -402,6 +405,21 @@ function computeDetailDestination(
     };
   };
 
+  if (kind === 'spacecraft' && stationId && isVenusLanderId(stationId)) {
+    // Single-lander study on the Venus terrain: frame that one craft
+    // (plus its label) fully inside the portrait visible band above
+    // the history panel, with terrain/sky/fog all around it.
+    const lander = VENUS_LANDERS.find((l) => l.id === stationId)!;
+    const capsule = stationId === 'venera-7' || stationId === 'venera-8';
+    const height = (capsule ? 1.03 * 1.9 : 2.01 * 1.55) + 0.75; // incl. label
+    const centre = new THREE.Vector3(
+      lander.position[0],
+      lander.position[1] + height / 2,
+      lander.position[2],
+    );
+    const offset = new THREE.Vector3(0.34, 0.3, 1).normalize();
+    return frame(centre, offset, 2.6, height / 2 + 0.85);
+  }
   if (kind === 'spacecraft' && stationId) {
     const craft = registry.current.stations[stationId];
     const craftRadius = craft ? craft.radius : 0.48;
@@ -552,7 +570,8 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
       // at it on the first frame, then it eases the last stretch in.
       const isStageKind =
         kind === 'mercury' || kind === 'mercury-craft' ||
-        kind === 'venus' || kind === 'venus-craft';
+        kind === 'venus' || kind === 'venus-craft' ||
+        (kind === 'spacecraft' && isVenusLanderId(stationId));
       const settle = entry === 'settle' || (isStageKind && longest > 14);
       if (settle && kind === 'venus-surface') {
         // Deep-link / first entry from outside the stage: begin the

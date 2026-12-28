@@ -14,6 +14,7 @@ import type { MercuryCraftId, MercuryLayerId, MercuryView } from './data/mercury
 import type { VenusCraftId, VenusLayerId, VenusView } from './data/venus';
 import { SpacecraftGallery, SpacecraftPanel } from './components/ui/SpacecraftPanel';
 import { SPACECRAFT_IDS } from './data/spacecraft';
+import { isVenusLanderId } from './data/venusLanders';
 import {
   DEFAULT_SATELLITE_LAYERS,
   ORBIT_CRAFT_BY_ID,
@@ -100,15 +101,13 @@ function readInitialView(): InitialView {
         ? idParam
         : null;
     const mercuryViews: MercuryView[] = ['info', 'layers', 'orbit', 'surface', 'spacecraft', 'moons'];
-    // Selecting Mercury/Venus opens its orbit view immediately (craft
-    // orbiting, like Earth); ?view=hub still opens the hub menu, and
-    // the panel back button returns there.
+    // Selecting Mercury/Venus opens its hub modules first, like Earth
+    // (v2.3); orbit/surface/etc. are chosen from the hub cards. A bare
+    // ?planet=mercury|venus link therefore lands on the hub too.
     const mercuryView: MercuryView | null =
       planetId === 'mercury' && viewParam && mercuryViews.includes(viewParam as MercuryView)
         ? (viewParam as MercuryView)
-        : planetId === 'mercury' && !viewParam
-          ? 'orbit'
-          : null;
+        : null;
     const mercuryCraftIds: MercuryCraftId[] = ['mariner-10', 'messenger', 'mpo', 'mio'];
     const mercuryCraftId: MercuryCraftId | null =
       mercuryView && idParam && mercuryCraftIds.includes(idParam as MercuryCraftId)
@@ -118,16 +117,14 @@ function readInitialView(): InitialView {
     const venusView: VenusView | null =
       planetId === 'venus' && viewParam && venusViews.includes(viewParam as VenusView)
         ? (viewParam as VenusView)
-        : planetId === 'venus' && !viewParam
-          ? 'orbit'
-          : null;
+        : null;
     const venusCraftIds: VenusCraftId[] = ['venera', 'magellan', 'venus-express', 'akatsuki', 'pioneer-venus', 'mariner-2'];
     const venusCraftId: VenusCraftId | null =
       venusView && idParam && venusCraftIds.includes(idParam as VenusCraftId)
         ? (idParam as VenusCraftId)
         : null;
     const spacecraftGallery = viewParam === 'spacecraft' && !spacecraftId && !mercuryView && !venusView;
-    return { planetId, dateMs, earthView, earthDetail: planetId === 'mercury' || planetId === 'venus' ? false : earthDetail, detailTab, detailStationId, orbitFocusId, spacecraftId: mercuryView || venusView ? null : spacecraftId, spacecraftGallery, mercuryView, mercuryCraftId, venusView, venusCraftId, hubPlanet: viewParam === 'hub' && (planetId === 'mercury' || planetId === 'venus') ? planetId : null };
+    return { planetId, dateMs, earthView, earthDetail: planetId === 'mercury' || planetId === 'venus' ? false : earthDetail, detailTab, detailStationId, orbitFocusId, spacecraftId: mercuryView || venusView ? null : spacecraftId, spacecraftGallery, mercuryView, mercuryCraftId, venusView, venusCraftId, hubPlanet: (viewParam === 'hub' || !viewParam) && (planetId === 'mercury' || planetId === 'venus') ? planetId : null };
   } catch {
     return { planetId: null, dateMs: null, earthView: null, earthDetail: false, detailTab: 'interior', detailStationId: null, orbitFocusId: null, spacecraftId: null, spacecraftGallery: false, mercuryView: null, mercuryCraftId: null, venusView: null, venusCraftId: null, hubPlanet: null };
   }
@@ -289,17 +286,9 @@ export default function App() {
 
   const handleSelect = useCallback(
     (id: BodyId) => {
-      // Mercury/Venus selection (dock, search, scene click) opens the
-      // orbit view immediately with craft orbiting, like Earth; the
-      // hub menu stays one back-tap away in the panel.
-      if (id === 'mercury') {
-        enterMercuryDetail('orbit');
-        return;
-      }
-      if (id === 'venus') {
-        enterVenusDetail('orbit');
-        return;
-      }
+      // Mercury/Venus selection (dock, search, scene click, prev/next)
+      // opens the hub modules first, like Earth (v2.3) — never straight
+      // into the orbit view. Orbit is one hub-card tap away.
       setCompareOpen(false);
       setSourcesOpen(false);
       setEarthExplorerOpen(false);
@@ -319,7 +308,7 @@ export default function App() {
       }
       setCommand((prev) => ({ focusId: id, nonce: prev.nonce + 1 }));
       setInspectorOpen(true);
-      updateUrl(id);
+      updateUrl(id, id === 'mercury' || id === 'venus' ? 'hub' : null);
     },
     [updateUrl],
   );
@@ -995,7 +984,7 @@ export default function App() {
 
       {/* Readability scrims (hidden on the Venus surface, where the
           dark bands would cut across the golden sky) */}
-      {venusView !== 'surface' && (
+      {venusView !== 'surface' && !isVenusLanderId(spacecraftId) && (
         <>
           <div
             className="pointer-events-none fixed inset-x-0 top-0 z-10 h-36 bg-gradient-to-b from-[#02040c]/80 via-[#02040c]/30 to-transparent"

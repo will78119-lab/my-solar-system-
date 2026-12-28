@@ -33,6 +33,10 @@ export const VENUS_LANDERS: VenusLanderPlacement[] = [
   { id: 'vega-2', model: '/models/vega.glb', position: [23, 0.08, -24], rotationY: -0.6, showcaseScale: 0.45, creditName: 'Vega' },
 ];
 
+export const VENUS_LANDER_IDS: string[] = VENUS_LANDERS.map((l) => l.id);
+export const isVenusLanderId = (id: string | null | undefined): boolean =>
+  !!id && VENUS_LANDER_IDS.includes(id);
+
 const AGENCY = t('ဆိုဗီယက်ယူနီယံ (USSR)', 'Soviet Union (USSR)');
 const SITE = t('ဆိုဗီယက် Baikonur Cosmodrome', 'Baikonur Cosmodrome, USSR');
 
