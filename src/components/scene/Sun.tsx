@@ -146,28 +146,40 @@ export function Sun({ scaleMode, quality, showLabel, dimmed = false, clockRef, o
         <sphereGeometry args={[1, 48, 32]} />
       </mesh>
 
-      <sprite scale={dimmed ? [3.2, 3.2, 1] : [5.6, 5.6, 1]} renderOrder={2}>
-        <spriteMaterial
-          map={glowTexture}
-          color="#ffb24a"
-          transparent
-          opacity={dimmed ? 0.28 : 0.72}
-          blending={THREE.AdditiveBlending}
-          depthWrite={false}
-          toneMapped={false}
-        />
-      </sprite>
-      <sprite scale={dimmed ? [6, 6, 1] : [12, 12, 1]} renderOrder={1}>
-        <spriteMaterial
-          map={glowTexture}
-          color="#ff7b22"
-          transparent
-          opacity={dimmed ? 0.1 : 0.3}
-          blending={THREE.AdditiveBlending}
-          depthWrite={false}
-          toneMapped={false}
-        />
-      </sprite>
+      {/* v3.4: glow sprites hidden while a planet is focused — from a
+          planet the camera looks back toward the Sun and the huge
+          additive sprite bloomed into a white rectangle covering the
+          planet (William's desktop photos, Mars + Earth). Corona
+          spheres above still give the Sun its rim glow. alphaTest
+          cuts the sprite's square edge in overview too. */}
+      {!dimmed && (
+        <>
+          <sprite scale={[5.6, 5.6, 1]} renderOrder={2}>
+            <spriteMaterial
+              map={glowTexture}
+              color="#ffb24a"
+              transparent
+              opacity={0.72}
+              alphaTest={0.02}
+              blending={THREE.AdditiveBlending}
+              depthWrite={false}
+              toneMapped={false}
+            />
+          </sprite>
+          <sprite scale={[12, 12, 1]} renderOrder={1}>
+            <spriteMaterial
+              map={glowTexture}
+              color="#ff7b22"
+              transparent
+              opacity={0.3}
+              alphaTest={0.02}
+              blending={THREE.AdditiveBlending}
+              depthWrite={false}
+              toneMapped={false}
+            />
+          </sprite>
+        </>
+      )}
 
       {(showLabel || hovered) && (
         <Html position={[0, 1.65, 0]} center zIndexRange={[30, 0]} style={{ pointerEvents: 'none' }}>
