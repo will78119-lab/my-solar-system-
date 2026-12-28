@@ -64,7 +64,7 @@ interface TopBarProps {
   onOpenMercury: (view: MercuryView, craftId?: MercuryCraftId | null) => void;
   onOpenVenus: (view: VenusView, craftId?: VenusCraftId | null) => void;
   onOpenMars: (view: MarsView, craftId?: MarsCraftId | null) => void;
-  onOpenOuter: (body: OuterBodyId | 'moon', view: OuterView) => void;
+  onOpenOuter: (body: OuterBodyId | 'moon', view: OuterView, craftId?: string | null) => void;
 }
 
 export function TopBar({ onOpenSources, onHome, onSelectBody, onSelectSatellite, onOpenSpacecraft, onSelectSpacecraft, onOpenEarthOrbit, onOpenMercury, onOpenVenus, onOpenMars, onOpenOuter }: TopBarProps) {

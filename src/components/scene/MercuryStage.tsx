@@ -24,6 +24,7 @@ import { GlbModel, preloadGlb } from './SpacecraftStage';
 const MERCURY_MODEL = '/models/mercury-william.glb';
 preloadGlb(MERCURY_MODEL);
 const MESSENGER_MODEL = '/models/messenger.glb';
+const MIO_MODEL = '/models/mio-william.glb';
 
 function MercuryGlb({ scale = 1.25 }: { scale?: number }) {
   const { lang } = useI18n();
@@ -264,7 +265,28 @@ function OrbitCraft({
   });
   return (
     <group ref={groupRef}>
-      {def.id === 'messenger' ? (
+      {def.id === 'mio' ? (
+        <group
+          scale={focused ? 0.055 : 0.047}
+          rotation={[0.45, 0.6, 0]}
+          onClick={(event) => {
+            event.stopPropagation();
+            onSelect(def.id);
+          }}
+        >
+          <group position={[0, -0.615, 0]}>
+            <GlbModel
+              url={MIO_MODEL}
+              fallback={
+                <mesh>
+                  <sphereGeometry args={[3, 16, 12]} />
+                  <meshStandardMaterial color="#f472b6" emissive="#db2777" emissiveIntensity={0.7} />
+                </mesh>
+              }
+            />
+          </group>
+        </group>
+      ) : def.id === 'messenger' ? (
         <group
           scale={focused ? 0.15 : 0.13}
           rotation={[0.3, 0.8, 0]}

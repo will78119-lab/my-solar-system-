@@ -570,6 +570,8 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
   marsFocusIdRef.current = marsFocusId;
   const lastMarsNonceRef = useRef(marsNonce);
   const lastOuterNonceRef = useRef(outerNonce);
+  const outerRef = useRef<string | null>(outerView);
+  outerRef.current = outerView;
   const prevOuterViewRef = useRef<string | null>(null);
   const lastSpacecraftNonceRef = useRef(spacecraftNonce);
   const lastDetailNonceRef = useRef(detailNonce);
@@ -789,7 +791,7 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
     // Entering detail also bumps the body command to Earth; the detail
     // flight (next effect) owns the camera, so never start a body flight
     // that would sweep past a huge Earth disc first.
-    if (detailRef.current.detailMode || spacecraftRef.current || mercuryRef.current || venusRef.current || marsRef.current) return;
+    if (detailRef.current.detailMode || spacecraftRef.current || mercuryRef.current || venusRef.current || marsRef.current || outerRef.current) return; // outer stage owns camera (deep-link black fix)
     if (detailRef.current.detailMode && scaleChanged && !nonceChanged) {
       const stationId =
         detailRef.current.detailTab === 'orbit'
@@ -1041,7 +1043,7 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
       return;
     }
 
-    const dt = Math.min(delta, 0.05);
+    const dt = Math.min(delta, 0.1); // low-fps tabs: flight keeps real-time pace
     flight.elapsed += dt;
     const t = Math.min(1, flight.elapsed / flight.duration);
     const eased = easeInOutCubic(t);

@@ -304,7 +304,7 @@ export default function App() {
         setInspectorPending(false);
         setInspectorOpen(true);
       }
-    }, 4500);
+    }, 9000); // after nominal 2.6s flight even on slow tabs; panel opens on landing
   }, []);
   const playingBeforeDetailRef = useRef<boolean | null>(null);
 
@@ -1516,7 +1516,7 @@ export default function App() {
         onOpenMercury={(view, craftId) => enterMercuryDetail(view, craftId ?? null)}
         onOpenVenus={(view, craftId) => enterVenusDetail(view, craftId ?? null)}
         onOpenMars={(view, craftId) => enterMarsDetail(view, craftId ?? null)}
-        onOpenOuter={(body, view) => enterOuterDetail(body, view)}
+        onOpenOuter={(body, view, craftId) => enterOuterDetail(body, view, craftId ?? null)}
       />
 
       {sceneUnavailable ? (

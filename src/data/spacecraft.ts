@@ -245,17 +245,19 @@ export const SPACECRAFT_DEFS: SpacecraftDef[] = [
   },
   {
     id: 'mio',
-    model: null,
-    modelSlot: true,
-    slotLabel: { en: 'BepiColombo Mio — model coming', my: 'BepiColombo Mio — model လာမည်' },
-    modelScale: 1,
-    extent: 0.48,
-    height: 0.34,
-    yaw: 0.4,
+    // William-supplied GLB (11.8 x 2.6 x 9.7, centre y=0.615),
+    // recentred via modelOffset and scaled to showcase size.
+    model: '/models/mio-william.glb',
+    modelOffset: [0, -0.615, 0],
+    modelScale: 0.085,
+    extent: 0.52,
+    height: 0.2,
+    yaw: 0.5,
+    tilt: [0.45, 0, 0.08],
     accent: '#f472b6',
     credit: {
-      en: 'Information: JAXA / ESA / Wikipedia — 3D model slot, model coming',
-      my: 'အချက်အလက် — JAXA / ESA / Wikipedia · 3D model နေရာ — model လာမည်',
+      en: '3D model supplied by William · Information: JAXA / ESA / Wikipedia',
+      my: '3D model — William ပေးပို့သော model · အချက်အလက် — JAXA / ESA / Wikipedia',
     },
   },
   // --- Venus landers (v2.2): the ten Soviet craft that landed on Venus.
@@ -382,7 +384,9 @@ export const SPACECRAFT_DEFS: SpacecraftDef[] = [
     height: 0.42,
     yaw: lander.rotationY,
     accent: '#f97316',
-    credit: ['phoenix', 'pathfinder', 'sojourner', 'zhurong'].includes(lander.id)
+    credit: lander.id === 'spirit'
+      ? { en: 'Spirit 3D model supplied by William', my: 'Spirit 3D model — William ပေးပို့သော model' }
+      : ['phoenix', 'pathfinder', 'sojourner', 'zhurong'].includes(lander.id)
       ? {
           en: `${lander.creditName} 3D model by Space Radar (spaceradar.ai), MIT License`,
           my: `${lander.creditName} 3D model by Space Radar (spaceradar.ai), MIT License`,

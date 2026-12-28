@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { MARS_FEATURES } from '../../data/geography';
 import { Html } from '@react-three/drei';
 import { useFrame, useLoader, useThree } from '@react-three/fiber';
@@ -424,7 +424,7 @@ function useTerrainTextures() {
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
       tex.repeat.set(6, 5);
-      tex.anisotropy = 16;
+      tex.anisotropy = 8;
     });
     color.colorSpace = THREE.SRGBColorSpace;
   }, [color, normal, rough, height]);
@@ -461,7 +461,7 @@ function MarsTerrain() {
   const { color, normal, rough, height } = useTerrainTextures();
   const terrainHeight = useMemo(() => makeHeightSampler(height.image as HTMLImageElement), [height]);
   const geometry = useMemo(() => {
-    const geo = new THREE.PlaneGeometry(340, 260, 256, 196);
+    const geo = new THREE.PlaneGeometry(340, 260, 160, 122);
     geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < pos.count; i += 1) {
@@ -515,29 +515,41 @@ function MarsTerrain() {
           roughnessMap={rough}
           roughness={1}
           metalness={0}
-          bumpMap={normal}
-          bumpScale={0.35}
         />
       </mesh>
-      {rocks.map((rock, i) => (
-        <mesh
-          key={i}
-          geometry={rockGeometry}
-          position={rock.position}
-          rotation={rock.rotation}
-          scale={rock.scale}
-          castShadow
-          receiveShadow
-        >
-          <meshStandardMaterial
-            color={new THREE.Color('#8a4a2c').multiplyScalar(rock.tint)}
-            roughness={1}
-            metalness={0}
-            flatShading
-          />
-        </mesh>
-      ))}
+      <MarsRocks rocks={rocks} geometry={rockGeometry} />
     </group>
+  );
+}
+
+// v4.5: 260 individual rock meshes (each own material + shadow pass)
+// could freeze low-power tabs on Mars surface entry; one InstancedMesh.
+function MarsRocks({ rocks, geometry }: { rocks: { position: [number, number, number]; scale: number; rotation: [number, number, number]; tint: number }[]; geometry: THREE.BufferGeometry }) {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    const matrix = new THREE.Matrix4();
+    const quaternion = new THREE.Quaternion();
+    const euler = new THREE.Euler();
+    rocks.forEach((rock, i) => {
+      euler.set(rock.rotation[0], rock.rotation[1], rock.rotation[2]);
+      quaternion.setFromEuler(euler);
+      matrix.compose(
+        new THREE.Vector3(...rock.position),
+        quaternion,
+        new THREE.Vector3(rock.scale, rock.scale, rock.scale),
+      );
+      mesh.setMatrixAt(i, matrix);
+      mesh.setColorAt(i, new THREE.Color('#8a4a2c').multiplyScalar(rock.tint));
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }, [rocks]);
+  return (
+    <instancedMesh ref={ref} args={[geometry, undefined, rocks.length]} castShadow receiveShadow frustumCulled={false}>
+      <meshStandardMaterial roughness={1} metalness={0} flatShading />
+    </instancedMesh>
   );
 }
 
@@ -582,7 +594,7 @@ function SurfaceCraft({
 }) {
   const { lang } = useI18n();
   const small = lander.id === 'ingenuity' || lander.id === 'sojourner';
-  const scale = small ? 1.35 : 2.3;
+  const scale = small ? 1.35 : lander.id === 'spirit' ? 1.45 : 2.3; // Spirit GLB is 2.28m wide vs Opportunity 1.37m
   const groundY = 0.82; // sampled gol3ms heightmap at every lander pad
   const labelY = groundY + scale * 0.72 + 0.85;
   return (
@@ -681,8 +693,8 @@ function MarsSurface({
         intensity={3.0}
         color="#ffe3c2"
         castShadow
-        shadow-mapSize-width={2048}
-        shadow-mapSize-height={2048}
+        shadow-mapSize-width={1024}
+        shadow-mapSize-height={1024}
         shadow-bias={-0.0004}
         shadow-normalBias={0.03}
         shadow-camera-left={-34}

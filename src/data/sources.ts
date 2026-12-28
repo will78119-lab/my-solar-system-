@@ -85,6 +85,13 @@ export const DATA_SOURCES: DataSource[] = [
     descKey: 'sources.moonSurfaceModel.desc',
   },
   {
+    id: 'williamModels',
+    url: 'https://my-solar-system-psxl.vercel.app',
+    host: 'my-solar-system-psxl.vercel.app',
+    titleKey: 'sources.williamModels.title',
+    descKey: 'sources.williamModels.desc',
+  },
+  {
     id: 'wikipedia',
     url: 'https://en.wikipedia.org/wiki/List_of_Solar_System_probes',
     host: 'en.wikipedia.org',

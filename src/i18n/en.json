@@ -416,6 +416,10 @@
     "moonSurfaceModel": {
       "title": "Moon surface scan — -Arthur- (Sketchfab)",
       "desc": "“Apollo 15 & 17 Moon 15–26°N - Textured Scan” by -Arthur-, CC BY 4.0, supplied by William and optimized for the web."
+    },
+    "williamModels": {
+      "title": "Spirit & Mio models supplied by William",
+      "desc": "Spirit Rover and BepiColombo Mio 3D models supplied by William and optimized for the web."
     }
   },
   "earth": {

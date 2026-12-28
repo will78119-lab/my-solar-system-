@@ -7,6 +7,7 @@ import { MERCURY_HUB, type MercuryCraftId, type MercuryView } from '../../data/m
 import { VENUS_HUB, type VenusCraftId, type VenusView } from '../../data/venus';
 import { MARS_HUB, type MarsCraftId, type MarsView } from '../../data/mars';
 import { OUTER_BODY_LIST, type OuterBodyId, type OuterView } from '../../data/outer';
+import { MOON_SURFACES } from '../../data/moonSurfaces';
 import en from '../../i18n/en.json';
 import my from '../../i18n/my.json';
 import { useI18n } from '../../i18n';
@@ -33,14 +34,14 @@ interface SearchBoxProps {
   onOpenMercury: (view: MercuryView, craftId?: MercuryCraftId | null) => void;
   onOpenVenus: (view: VenusView, craftId?: VenusCraftId | null) => void;
   onOpenMars: (view: MarsView, craftId?: MarsCraftId | null) => void;
-  onOpenOuter: (body: OuterBodyId | 'moon', view: OuterView) => void;
+  onOpenOuter: (body: OuterBodyId | 'moon', view: OuterView, craftId?: string | null) => void;
 }
 
 type SearchResult =
   | { kind: 'mercury'; id: string; view: MercuryView; craftId: MercuryCraftId | null; title: { my: string; en: string }; subtitle: { my: string; en: string } }
   | { kind: 'venus'; id: string; view: VenusView; craftId: VenusCraftId | null; title: { my: string; en: string }; subtitle: { my: string; en: string } }
   | { kind: 'mars'; id: string; view: MarsView; craftId: MarsCraftId | null; title: { my: string; en: string }; subtitle: { my: string; en: string } }
-  | { kind: 'outer'; id: string; body: OuterBodyId | 'moon'; view: OuterView; title: { my: string; en: string }; subtitle: { my: string; en: string } }
+  | { kind: 'outer'; id: string; body: OuterBodyId | 'moon'; view: OuterView; craftId?: string | null; title: { my: string; en: string }; subtitle: { my: string; en: string } }
   | { kind: 'orbit'; id: 'earth-orbit' }
   | { kind: 'body'; id: BodyId }
   | { kind: 'satellite'; id: string }
@@ -102,7 +103,7 @@ export function SearchBox({ onSelect, onSelectSatellite, onSelectSpacecraft, onO
       return candidates.some((candidate) => normalize(candidate).includes(needle));
     }).map((id) => ({ kind: 'body', id }));
     if (!needle) return bodies;
-    const satellites: SearchResult[] = SATELLITES.filter((satellite) => {
+    const satellites: SearchResult[] = SATELLITES.filter((satellite) => satellite.id !== 'iss').filter((satellite) => {
       const candidates = [
         satellite.id,
         satellite.name.my,
@@ -209,6 +210,16 @@ export function SearchBox({ onSelect, onSelectSatellite, onSelectSpacecraft, onO
             body.id === 'sun' ? 'solar probe corona နေရောင်ခြည်' : ''],
         })),
       ),
+      ...Object.values(MOON_SURFACES).map((moon) => ({
+        kind: 'outer' as const,
+        id: `moon-${moon.id}`,
+        body: (moon.parent === 'earth' ? 'moon' : moon.parent) as OuterBodyId | 'moon',
+        view: 'surface' as OuterView,
+        craftId: moon.parent === 'earth' ? null : moon.id,
+        title: { my: `${moon.name.my} မျက်နှာပြင်`, en: `${moon.name.en} surface` },
+        subtitle: { my: 'လမျက်နှာပြင် ဆင်းသက်လေ့လာရန်', en: 'Moon surface descent' },
+        terms: [moon.name.my, moon.name.en, `${moon.id} surface`, moon.id === 'moon' ? 'moon လမျက်နှာပြင် apollo lander' : `${moon.id} moon`],
+      })),
       {
         kind: 'outer' as const, id: 'moon-surface', body: 'moon' as const, view: 'surface' as OuterView,
         title: { my: 'လမျက်နှာပြင်', en: 'Moon surface' },
@@ -231,7 +242,7 @@ export function SearchBox({ onSelect, onSelectSatellite, onSelectSpacecraft, onO
     if (result.kind === 'mercury') onOpenMercury(result.view, result.craftId);
     else if (result.kind === 'venus') onOpenVenus(result.view, result.craftId);
     else if (result.kind === 'mars') onOpenMars(result.view, result.craftId);
-    else if (result.kind === 'outer') onOpenOuter(result.body, result.view);
+    else if (result.kind === 'outer') onOpenOuter(result.body, result.view, result.craftId ?? null);
     else if (result.kind === 'orbit') onOpenEarthOrbit();
     else if (result.kind === 'body') onSelect(result.id);
     else if (result.kind === 'spacecraft') onSelectSpacecraft(result.id);
@@ -298,7 +309,7 @@ export function SearchBox({ onSelect, onSelectSatellite, onSelectSpacecraft, onO
                   : undefined;
               const body = result.kind === 'body' ? BODIES[result.id] : undefined;
               const primary =
-                result.kind === 'mercury' || result.kind === 'venus' || result.kind === 'mars'
+                result.kind === 'mercury' || result.kind === 'venus' || result.kind === 'mars' || result.kind === 'outer'
                   ? result.title[lang]
                   : result.kind === 'orbit'
                   ? t('earth.orbitTitle')
@@ -310,7 +321,7 @@ export function SearchBox({ onSelect, onSelectSatellite, onSelectSpacecraft, onO
                     ? craft.content.name[lang]
                     : satellite?.name[lang];
               const secondary =
-                result.kind === 'mercury' || result.kind === 'venus' || result.kind === 'mars'
+                result.kind === 'mercury' || result.kind === 'venus' || result.kind === 'mars' || result.kind === 'outer'
                   ? result.subtitle[lang]
                   : result.kind === 'orbit'
                   ? t('earth.orbitSearch')
