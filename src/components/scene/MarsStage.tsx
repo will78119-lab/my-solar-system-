@@ -380,8 +380,10 @@ function MarsMoons() {
 // Sources and the surface panel). William supplied heightmap-1k.obj
 // (105MB, 1024x1024 grid); it is baked to a 60KB 512px heightmap
 // (flattened only at the lander field) that displaces the ground
-// plane, tinted with the existing Mars PBR textures until
-// textures.zip arrives. Rovers/landers rest ON the ground.
+// plane. Surface maps are gol3ms's own textures.zip maps supplied
+// by William (colormap/normalmap/roughnessmap 8K, downscaled to
+// 4K/2K/2K WebP, seamless-tiled for near-ground detail).
+// Rovers/landers rest ON the ground.
 
 function DustSky() {
   const texture = useMemo(() => {
@@ -412,16 +414,16 @@ function DustSky() {
 
 function useTerrainTextures() {
   const [color, normal, rough, height] = useLoader(THREE.TextureLoader, [
-    '/textures/mars-terrain-color.webp',
-    '/textures/mars-terrain-normal.webp',
-    '/textures/mars-terrain-roughness.webp',
+    '/textures/mars-terrain-gol3ms-color.webp',
+    '/textures/mars-terrain-gol3ms-normal.webp',
+    '/textures/mars-terrain-gol3ms-roughness.webp',
     '/textures/mars-heightmap-gol3ms.png',
   ]);
   useMemo(() => {
     [color, normal, rough].forEach((tex) => {
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(14, 10);
+      tex.repeat.set(6, 5);
       tex.anisotropy = 16;
     });
     color.colorSpace = THREE.SRGBColorSpace;
@@ -509,12 +511,12 @@ function MarsTerrain() {
         <meshStandardMaterial
           map={color}
           normalMap={normal}
-          normalScale={new THREE.Vector2(1.15, 1.15)}
+          normalScale={new THREE.Vector2(1.0, 1.0)}
           roughnessMap={rough}
           roughness={1}
           metalness={0}
           bumpMap={normal}
-          bumpScale={0.6}
+          bumpScale={0.35}
         />
       </mesh>
       {rocks.map((rock, i) => (
