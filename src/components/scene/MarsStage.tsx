@@ -583,11 +583,12 @@ function SurfaceCraft({
   const { lang } = useI18n();
   const small = lander.id === 'ingenuity' || lander.id === 'sojourner';
   const scale = small ? 1.35 : 2.3;
-  const labelY = lander.position[1] + scale * 0.72 + 0.85;
+  const groundY = 0.82; // sampled gol3ms heightmap at every lander pad
+  const labelY = groundY + scale * 0.72 + 0.85;
   return (
     <group>
       <group
-        position={lander.position}
+        position={[lander.position[0], groundY, lander.position[2]]}
         rotation={[0, lander.rotationY, 0]}
         onClick={(event) => {
           event.stopPropagation();
@@ -595,8 +596,9 @@ function SurfaceCraft({
         }}
       >
         {lander.model ? (
-          <group scale={scale} position={[0, scale * 0.36, 0]}>
+          <group scale={scale}>
             <GlbModel
+              ground
               url={lander.model}
               fallback={<SlotRing label={lang === 'my' ? 'model လာမည်' : 'model coming'} />}
             />
@@ -606,7 +608,7 @@ function SurfaceCraft({
         )}
       </group>
       <mesh
-        position={[lander.position[0], lander.position[1] + 0.02, lander.position[2]]}
+        position={[lander.position[0], groundY + 0.02, lander.position[2]]}
         rotation={[-Math.PI / 2, 0, 0]}
         receiveShadow
       >
@@ -661,8 +663,11 @@ function MarsSurface({
       {/* Olympus Mons — William's supplied real model (Sketchfab
           CC-BY-4.0, SebastianSosnowski), lazy-loaded, on the horizon.
           Model disc is ~1.9 wide / 0.31 tall, base at y=-0.19. */}
-      <group position={[-52, 5.8, -96]} scale={36}>
+      <group position={[-30, -4.5, -238]} scale={82}>
         <GlbModel
+          ground
+          hideDark
+          tint="#a34d28"
           url="/models/olympus-mons-william.glb"
           fallback={<LabelPill position={[0, 0.4, 0]} text={lang === 'my' ? 'Olympus Mons model လာနေပါတယ်…' : 'Olympus Mons model loading…'} />}
         />

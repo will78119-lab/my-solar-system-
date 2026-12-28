@@ -248,7 +248,7 @@ export function OuterPanel(props: Props) {
           ) : view === 'surface' && (
             <section className="space-y-5">
               <p className={`whitespace-pre-line text-[12.5px] text-slate-200 ${paragraph}`}>{bi(surface.intro)}</p>
-              {isMoon && <p className="text-[11px] leading-[1.8] text-slate-400">{lang==='my'?'မြေပုံ: NASA LRO LROC WAC 4K (NASA SVS CGI Moon Kit, public domain)':'Map: NASA LRO LROC WAC 4K (NASA SVS CGI Moon Kit, public domain)'}</p>}
+              {isMoon && <p className="text-[11px] leading-[1.8] text-slate-400">{lang==='my'?'မြေပြင်: -Arthur- ရဲ့ Apollo 15 & 17 လမျက်နှာပြင် scan (Sketchfab, CC BY 4.0) · မြေပုံ: NASA LRO LROC WAC 4K (public domain)':'Ground: Apollo 15 & 17 Moon surface scan by -Arthur- (Sketchfab, CC BY 4.0), mirror-tiled · Map: NASA LRO LROC WAC 4K (public domain)'}</p>}
               {isMoon && <div className="space-y-3">{MOON_GEOGRAPHY.moon.map(g=>(
                 <article key={g.name} className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5">
                   <h3 className="text-[14px] font-bold leading-[1.7] text-white">📍 {g.name}</h3>

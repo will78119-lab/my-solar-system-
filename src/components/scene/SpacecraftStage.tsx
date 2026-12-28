@@ -10,7 +10,7 @@ import { useSceneRegistry } from './registry';
 import { HubbleModel, IssModel, TiangongModel } from './stationModels';
 
 /** Generic meshopt GLB loader with shadows + tuned env intensity. */
-function GlbScene({ url, neutralize = false }: { url: string; neutralize?: boolean }) {
+function GlbScene({ url, neutralize = false, ground = false, tint, hideDark = false }: { url: string; neutralize?: boolean; ground?: boolean; tint?: string; hideDark?: boolean }) {
   const gltf = useLoader(GLTFLoader, url, (loader) => {
     loader.setMeshoptDecoder(MeshoptDecoder);
   });
@@ -29,6 +29,10 @@ function GlbScene({ url, neutralize = false }: { url: string; neutralize?: boole
         mesh.material = Array.isArray(mesh.material) ? cloned : cloned[0];
         cloned.forEach((material) => {
           const standard = material as THREE.MeshStandardMaterial;
+          // Olympus Mons: its black base slab/underside is a separate
+          // untextured near-black material — hide it so no slab edge shows.
+          if (hideDark && !standard.map && standard.color && standard.color.r < 0.03 && standard.color.g < 0.03 && standard.color.b < 0.03) mesh.visible = false;
+          if (tint && standard.color) standard.color.multiply(new THREE.Color(tint));
           if ('envMapIntensity' in standard) standard.envMapIntensity = neutralize ? 0.35 : 0.85;
           if (standard.map) standard.map.anisotropy = 8;
           if (neutralize && 'color' in standard) {
@@ -39,8 +43,14 @@ function GlbScene({ url, neutralize = false }: { url: string; neutralize?: boole
         });
       }
     });
+    if (ground) {
+      // Exact grounding: shift so the model's lowest point (wheel/leg
+      // bottom) sits at local y=0, whatever its authored bbox offset.
+      const box = new THREE.Box3().setFromObject(clone);
+      if (Number.isFinite(box.min.y)) clone.position.y -= box.min.y;
+    }
     return clone;
-  }, [gltf, neutralize]);
+  }, [gltf, neutralize, ground, tint, hideDark]);
   return <primitive object={scene} />;
 }
 
@@ -67,11 +77,11 @@ export function preloadGlb(url: string) {
   });
 }
 
-export function GlbModel({ url, fallback, neutralize = false }: { url: string; fallback: ReactNode; neutralize?: boolean }) {
+export function GlbModel({ url, fallback, neutralize = false, ground = false, tint, hideDark = false }: { url: string; fallback: ReactNode; neutralize?: boolean; ground?: boolean; tint?: string; hideDark?: boolean }) {
   return (
     <GlbErrorBoundary fallback={fallback}>
       <Suspense fallback={fallback}>
-        <GlbScene key={url} url={url} neutralize={neutralize} />
+        <GlbScene key={url} url={url} neutralize={neutralize} ground={ground} tint={tint} hideDark={hideDark} />
       </Suspense>
     </GlbErrorBoundary>
   );

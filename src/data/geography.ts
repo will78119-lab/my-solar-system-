@@ -26,9 +26,9 @@ oberon:[f('Hamlet Crater',['မီးတောင်ပေါက်ရာ','Crat
 triton:[f('Sputnik Planitia-like Cantaloupe Terrain',['ရေခဲမြေ','Cantaloupe terrain'],['အပေါက်ငယ်များစွာရှိသော ထူးခြားမြေမျက်နှာပြင်။','Dimpled terrain unlike anywhere else.'],[-24,7,-60]),f('Hili',['မီးတောင်ချိုင့်','Caldera'],['ရေခဲမီးတောင်လှုပ်ရှားမှု သက်သေ။','Evidence of cryovolcanism.'],[26,8,-66]),f('Nitrogen Geysers',['ရေငွေ့ဖြာထွက်မှု','Geysers'],['အနက်ရောင်အစင်းများ လေကြောင့် ဆန့်ထွက်ပါတယ်။','Dark streaks blown downwind.'],[0,9,-44])],
 };
 export const MARS_FEATURES:GeoFeature[]=[
- f('Olympus Mons',['အမြင့်ဆုံး မီးတောင်/တောင်','Tallest volcano/mountain'],['အမြင့် ၂၁.၉ km (ပျမ်းမျှမျက်နှာပြင်အထက်)၊ အကျယ် ၆၀၀ km ခန့်၊ caldera အကျယ် ၈၀ km ခန့်။ Everest ထက် ၂.၅ ဆ မြင့်ပါတယ်။','21.9 km above datum, about 600 km wide, caldera about 80 km across — 2.5x Everest.'],[-52,16,-96]),
- f('Valles Marineris',['ချိုင့်ဝှမ်းဧရာမ','Grand canyon system'],['အရှည် ၄,၀၀၀ km၊ အကျယ် ၂၀၀ km၊ အနက် ၇ km အထိ။','4,000 km long, 200 km wide, up to 7 km deep.'],[0,10,-82]),
- f('Hellas Planitia',['တိုက်မိချိုင့်','Impact basin'],['အချင်း ၂,၃၀၀ km၊ အနက် ၇ km ခန့်။','2,300 km across and about 7 km deep.'],[48,9,-70]),
- f('Tharsis Montes',['မီးတောင်သုံးလုံး','Three volcanoes'],['Arsia၊ Pavonis၊ Ascraeus Mons — တစ်ခုချင်း ၁၄–၁၈ km မြင့်ပါတယ်။','Arsia, Pavonis and Ascraeus Mons, each 14–18 km high.'],[-28,13,-88]),
- f('North Polar Cap',['ဝင်ရိုးစွန်းရေခဲ','Polar cap'],['ရေခဲနှင့် CO₂ ရေခဲများ ရာသီအလိုက် ပြောင်းလဲပါတယ်။','Water and CO₂ ice that grows and shrinks with seasons.'],[34,12,-96]),
+ f('Olympus Mons',['အမြင့်ဆုံး မီးတောင်/တောင်','Tallest volcano/mountain'],['အမြင့် ၂၁.၉ km (ပျမ်းမျှမျက်နှာပြင်အထက်)၊ အကျယ် ၆၀၀ km ခန့်၊ caldera အကျယ် ၈၀ km ခန့်။ Everest ထက် ၂.၅ ဆ မြင့်ပါတယ်။','21.9 km above datum, about 600 km wide, caldera about 80 km across — 2.5x Everest.'],[-30,17,-238]),
+ f('Valles Marineris',['ချိုင့်ဝှမ်းဧရာမ','Grand canyon system'],['အရှည် ၄,၀၀၀ km၊ အကျယ် ၂၀၀ km၊ အနက် ၇ km အထိ။','4,000 km long, 200 km wide, up to 7 km deep.'],[18,8,-150]),
+ f('Hellas Planitia',['တိုက်မိချိုင့်','Impact basin'],['အချင်း ၂,၃၀၀ km၊ အနက် ၇ km ခန့်။','2,300 km across and about 7 km deep.'],[58,7,-140]),
+ f('Tharsis Montes',['မီးတောင်သုံးလုံး','Three volcanoes'],['Arsia၊ Pavonis၊ Ascraeus Mons — တစ်ခုချင်း ၁၄–၁၈ km မြင့်ပါတယ်။','Arsia, Pavonis and Ascraeus Mons, each 14–18 km high.'],[-72,10,-170]),
+ f('North Polar Cap',['ဝင်ရိုးစွန်းရေခဲ','Polar cap'],['ရေခဲနှင့် CO₂ ရေခဲများ ရာသီအလိုက် ပြောင်းလဲပါတယ်။','Water and CO₂ ice that grows and shrinks with seasons.'],[72,10,-180]),
 ];

@@ -723,7 +723,7 @@ export function CameraRig({ command, scaleMode, onFlightStart, onFlightEnd, deta
           ? // Station switches barely move the camera: cut quickly instead
             // of replaying a near-static 0.9s flight.
             THREE.MathUtils.clamp(longest * 0.35, 0.25, 0.9)
-          : fixedDuration ?? THREE.MathUtils.clamp(2.0 + longest * 0.03, 2.2, 3.6);
+          : fixedDuration ?? THREE.MathUtils.clamp(1.7 + longest * 0.02, 1.9, 2.6);
 
       const viewDirection = destination.position.clone().sub(startPosition);
       viewDirection.y = 0;

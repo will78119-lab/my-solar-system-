@@ -268,8 +268,8 @@ function MoonBall({ moon, phase, onDescend }: { moon: NonNullable<(typeof MAJOR_
 function SurfaceTerrain({ def }: { def: MoonSurfaceDef }) {
   const tex = useLoader(THREE.TextureLoader, def.id === 'titan' ? '/textures/4k_titan.webp' : def.id === 'moon' ? '/textures/moon_nearside_lroc.webp' : '/textures/4k_moon.webp');
   useMemo(() => {
-    tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(def.id === 'moon' ? 1 : 10, def.id === 'moon' ? 1 : 7); tex.anisotropy = 16;
+    tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.MirroredRepeatWrapping; tex.wrapT = THREE.MirroredRepeatWrapping;
+    tex.repeat.set(def.id === 'moon' ? 5 : 10, def.id === 'moon' ? 4 : 7); tex.anisotropy = 16;
   }, [tex]);
   const geometry = useMemo(() => {
     const geo = new THREE.PlaneGeometry(340, 260, 180, 140);
@@ -352,7 +352,7 @@ function SurfaceCraft({ id, position, onOpen, single }: {
 
 function SurfaceFeatures({def}:{def:MoonSurfaceDef}){
  const items=useMemo(()=>Array.from({length:90},(_,i)=>{const a=i*2.399;const r=18+(i%37)*2.4;return{x:Math.cos(a)*r,z:-20+Math.sin(a)*r*0.55,s:0.5+((i*37)%10)/7};}),[]);
- return <group>{items.map((it,i)=><mesh key={i} position={[it.x,-0.7,it.z]} scale={[it.s,it.s*(def.feature==='cliffs'?2.2:0.7),it.s]} castShadow receiveShadow>
+ return <group>{items.map((it,i)=><mesh key={i} position={[it.x,-1.05,it.z]} scale={[it.s,it.s*(def.feature==='cliffs'?2.2:0.7),it.s]} castShadow receiveShadow>
    {def.feature==='volcano'||def.feature==='plumes'?<coneGeometry args={[1.6,3.2,7]}/>:<dodecahedronGeometry args={[1.3,0]}/>}
    <meshStandardMaterial color={i%5?def.ground:def.accent} roughness={1} flatShading/></mesh>)}
   {(def.feature==='ice'||def.feature==='plumes')&&[-28,-8,14,34].map((x,i)=><mesh key={x} position={[x,-0.55,-24-i*7]} rotation={[-Math.PI/2,0,0.5+i*0.35]}>
@@ -386,15 +386,23 @@ export function SurfaceStage({ kind, singleId, onOpenCraft }: {
   return (
     <DescentGroup>
       <SkyDome def={def} />
-      <Suspense fallback={null}><SurfaceTerrain def={def} /><SurfaceFeatures def={def} />{(MOON_GEOGRAPHY[def.id]??[]).map(g=><LabelPill key={g.name} position={g.pos} text={`📍 ${g.name}`} accent="#fbbf24" />)}</Suspense>
+      <Suspense fallback={null}><SurfaceTerrain def={def} /><SurfaceFeatures def={def} />{(MOON_GEOGRAPHY[def.id]??[]).map(g=><LabelPill key={g.name} position={[Math.max(-30,Math.min(30,g.pos[0])),g.pos[1],g.pos[2]]} text={`📍 ${g.name}`} accent="#fbbf24" />)}</Suspense>
       {/* Earth Moon: William's supplied real surface scan (Apollo 15 & 17
           Moon 15–26°N textured scan, Sketchfab CC-BY-4.0 by -Arthur-),
           lazy-loaded over the LROC apron. Bounds x[-37,22.7] y[-0.56,21.4]
           z[-6.2,9]; scaled/offset so the scan surface sits at craft level. */}
-      {def.id === 'moon' && (
-        <group position={[21.6, -4.67, -48]} scale={[3, 0.18, 6]}>
-          <GlbModel url="/models/moon-surface-william.glb" fallback={null} />
-        </group>
+      {def.id === 'moon' && [-179.1, 0, 179.1].flatMap((cx, ix) =>
+        [-130.8, -39.6].map((cz, iz) => {
+          const sx = ix % 2 ? -3 : 3;
+          const sz = iz % 2 ? -6 : 6;
+          return (
+            <group key={`${ix}-${iz}`}
+              position={[cx + (sx > 0 ? 21.6 : -21.45), -4.67, cz + (sz > 0 ? -8.4 : 8.4)]}
+              scale={[sx, 0.18, sz]}>
+              <GlbModel url="/models/moon-surface-william.glb" fallback={null} />
+            </group>
+          );
+        }),
       )}
       <directionalLight position={[30, 42, 18]} intensity={def.id === 'titan' ? 2.2 : 3.2}
         color={def.id === 'titan' ? '#ffd9a8' : '#ffffff'} castShadow
