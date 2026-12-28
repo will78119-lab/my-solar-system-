@@ -420,6 +420,10 @@
     "williamModels": {
       "title": "Spirit နှင့် Mio model — William ပေးပို့",
       "desc": "Spirit Rover နှင့် BepiColombo Mio 3D model များကို William ပေးပို့ပြီး web အတွက် ချုံ့ထားပါတယ်။"
+    },
+    "moonMaps": {
+      "title": "လမျက်နှာပြင် မြေပုံများ (NASA 3D Resources / USGS)",
+      "desc": "လတစ်လုံးချင်းစီမှာ NASA 3D Resources က Voyager/Galileo/Cassini မြေပုံအစစ် ကိုယ်စီ သုံးထားပါတယ် (USGS/JPL, public domain)။ Uranus လများနှင့် Triton က တစ်ခြမ်းပဲ ရိုက်ထားတာမို့ မမြင်ရတဲ့နေရာတွေကို မှန်ပြန်ဖြည့်ထားပါတယ်။"
     }
   },
   "earth": {

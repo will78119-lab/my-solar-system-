@@ -420,6 +420,10 @@
     "williamModels": {
       "title": "Spirit & Mio models supplied by William",
       "desc": "Spirit Rover and BepiColombo Mio 3D models supplied by William and optimized for the web."
+    },
+    "moonMaps": {
+      "title": "Moon surface maps (NASA 3D Resources / USGS)",
+      "desc": "Each moon uses its own real Voyager/Galileo/Cassini mosaic map from NASA 3D Resources (USGS/JPL, public domain). Uranus moons and Triton were only partly imaged, so unimaged areas are mirror-filled."
     }
   },
   "earth": {

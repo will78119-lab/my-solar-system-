@@ -4,6 +4,7 @@ import { useFrame, useLoader, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { OUTER_BODIES, MOON_SURFACE, type OuterBodyId, type OuterView } from '../../data/outer';
 import { MOON_SURFACES, type MoonSurfaceDef } from '../../data/moonSurfaces';
+import { MOON_TEXTURES } from '../../data/moonTextures';
 import { MOON_GEOGRAPHY } from '../../data/geography';
 import { SPACECRAFT_BY_ID, SPACECRAFT_DEF_BY_ID } from '../../data/spacecraft';
 import { useI18n } from '../../i18n';
@@ -248,6 +249,14 @@ const MAJOR_MOONS: Partial<Record<OuterBodyId, { name: string; r: number; dist: 
 
 function MoonBall({ moon, phase, onDescend }: { moon: NonNullable<(typeof MAJOR_MOONS)[OuterBodyId]>[number]; phase: number; onDescend?: (id:string)=>void }) {
   const ref = useRef<THREE.Group>(null);
+  const texUrl = MOON_TEXTURES[moon.name.toLowerCase()];
+  const tex = useMemo(() => {
+    if (!texUrl) return null;
+    const t = new THREE.TextureLoader().load(texUrl);
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+  }, [texUrl]);
+  const shape: [number, number, number] = moon.name === 'Proteus' ? [1.3, 0.82, 0.95]
+    : moon.name === 'Nereid' ? [1.18, 0.9, 1] : moon.name === 'Mimas' ? [1.05, 0.95, 1] : [1, 1, 1];
   const angle = useRef(phase);
   useFrame((_, delta) => {
     angle.current += Math.min(delta, 0.05) * moon.speed;
@@ -255,9 +264,10 @@ function MoonBall({ moon, phase, onDescend }: { moon: NonNullable<(typeof MAJOR_
   });
   return (
     <group ref={ref}>
-      <mesh castShadow receiveShadow onClick={(e)=>{e.stopPropagation();onDescend?.(moon.name.toLowerCase());}}>
-        <sphereGeometry args={[moon.r, 40, 28]} />
-        <meshStandardMaterial color={moon.color} roughness={0.95} />
+      <mesh castShadow receiveShadow scale={shape} onClick={(e)=>{e.stopPropagation();onDescend?.(moon.name.toLowerCase());}}>
+        <sphereGeometry args={[moon.r, 48, 32]} />
+        <meshStandardMaterial map={tex ?? undefined} bumpMap={tex ?? undefined} bumpScale={0.6}
+          color={tex ? '#ffffff' : moon.color} roughness={0.95} />
       </mesh>
       <LabelPill position={[0, moon.r + 0.3, 0]} text={`⬇ ${moon.name}`} accent="#fbbf24" onClick={()=>onDescend?.(moon.name.toLowerCase())} />
     </group>
@@ -266,7 +276,7 @@ function MoonBall({ moon, phase, onDescend }: { moon: NonNullable<(typeof MAJOR_
 
 // ---------------------------------------------------------- Titan / Moon surface
 function SurfaceTerrain({ def }: { def: MoonSurfaceDef }) {
-  const tex = useLoader(THREE.TextureLoader, def.id === 'titan' ? '/textures/4k_titan.webp' : def.id === 'moon' ? '/textures/moon_nearside_lroc.webp' : '/textures/4k_moon.webp');
+  const tex = useLoader(THREE.TextureLoader, def.id === 'moon' ? '/textures/moon_nearside_lroc.webp' : (MOON_TEXTURES[def.id] ?? '/textures/4k_moon.webp'));
   useMemo(() => {
     tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.MirroredRepeatWrapping; tex.wrapT = THREE.MirroredRepeatWrapping;
     tex.repeat.set(def.id === 'moon' ? 5 : 10, def.id === 'moon' ? 4 : 7); tex.anisotropy = 16;
@@ -287,7 +297,7 @@ function SurfaceTerrain({ def }: { def: MoonSurfaceDef }) {
   }, []);
   return (
     <mesh geometry={geometry} receiveShadow frustumCulled={false}>
-      <meshStandardMaterial map={tex} color={def.ground} roughness={1} metalness={0} />
+      <meshStandardMaterial map={tex} color={def.id === 'moon' ? def.ground : '#ffffff'} roughness={1} metalness={0} />
     </mesh>
   );
 }

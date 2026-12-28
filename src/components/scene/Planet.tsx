@@ -31,6 +31,7 @@ import { getRingTexture, type PlanetTextureSet, type SceneTextureAssets } from '
 import type { QualitySettings } from './quality';
 import { EarthCutaway } from './EarthCutaway';
 import { GlbModel, preloadGlb } from './SpacecraftStage';
+import { MOON_TEXTURES } from '../../data/moonTextures';
 
 // v2.8: Mercury/Venus/Mars use ONE model everywhere — William's supplied
 // GLBs — in the solar-system view and the dedicated views alike,
@@ -224,6 +225,12 @@ function Moon({
 }) {
   const orbitRef = useRef<THREE.Group>(null);
   const meshRef = useRef<THREE.Mesh>(null);
+  const ownTex = useMemo(() => {
+    const url = MOON_TEXTURES[moon.id];
+    if (!url) return null;
+    const t = new THREE.TextureLoader().load(url);
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+  }, [moon.id]);
   // Visual moon angle: seeded from the date, then advanced at a dampened
   // rate so fast moons (e.g. Phobos) do not blur at high time speeds.
   const angleRef = useRef<number | null>(null);
@@ -248,7 +255,10 @@ function Moon({
       orbitRef.current.position.set(Math.cos(angle) * distance, 0, -Math.sin(angle) * distance);
     }
     if (meshRef.current) {
-      meshRef.current.scale.setScalar(Math.max(r * moon.sizeFactor, 0.004));
+      const base = Math.max(r * moon.sizeFactor, 0.004);
+      if (moon.id === 'phobos') meshRef.current.scale.set(base * 1.35, base * 0.85, base);
+      else if (moon.id === 'deimos') meshRef.current.scale.set(base * 1.2, base * 0.9, base);
+      else meshRef.current.scale.setScalar(base);
       // Tidally locked look: the same face keeps pointing at the planet.
       meshRef.current.rotation.y = -angle;
     }
@@ -260,10 +270,10 @@ function Moon({
         <mesh ref={meshRef} castShadow receiveShadow>
           <sphereGeometry args={[1, 24, 16]} />
           <meshStandardMaterial
-            map={assets.moonMap}
-            bumpMap={assets.moonBump}
+            map={ownTex ?? assets.moonMap}
+            bumpMap={ownTex ?? assets.moonBump}
             bumpScale={0.012}
-            color={moon.color}
+            color={ownTex ? '#ffffff' : moon.color}
             roughness={0.96}
             metalness={0}
           />

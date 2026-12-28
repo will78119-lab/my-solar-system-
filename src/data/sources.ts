@@ -85,6 +85,13 @@ export const DATA_SOURCES: DataSource[] = [
     descKey: 'sources.moonSurfaceModel.desc',
   },
   {
+    id: 'moonMaps',
+    url: 'https://science.nasa.gov/3d-resources/',
+    host: 'science.nasa.gov',
+    titleKey: 'sources.moonMaps.title',
+    descKey: 'sources.moonMaps.desc',
+  },
+  {
     id: 'williamModels',
     url: 'https://my-solar-system-psxl.vercel.app',
     host: 'my-solar-system-psxl.vercel.app',
